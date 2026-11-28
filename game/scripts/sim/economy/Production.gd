@@ -149,7 +149,7 @@ static func total_hourly_production(village: Dictionary) -> float:
 ##   • `capped`  → en az bir hammadde tavana ulaştı (üretim kayboldu).
 static func produce(village: Dictionary, delta_seconds: float) -> Dictionary:
 	var gained := {"wood": 0, "stone": 0, "iron": 0}
-	if delta_seconds <= 0.0:
+	if delta_seconds <= 0.0 or bool(village.get("is_bandit", false)):
 		return {"gained": gained, "capped": false}
 
 	var res := ensure_resources(village)

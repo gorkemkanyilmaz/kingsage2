@@ -407,6 +407,8 @@ func _apply_offline_catchup(gs: Node, saved_unix: int) -> void:
 			for v in state_dict.get("villages", []):
 				if typeof(v) == TYPE_DICTIONARY:
 					var vd_p := v as Dictionary
+					if bool(vd_p.get("is_bandit", false)):
+						continue
 					var v_lr := int(vd_p.get("last_resource_unix", cursor))
 					var eff_start := maxi(cursor, v_lr if v_lr > 0 else cursor)
 					var eff_dt := float(seg_end - eff_start)
@@ -454,6 +456,8 @@ func _apply_offline_catchup(gs: Node, saved_unix: int) -> void:
 			for v in state_dict.get("villages", []):
 				if typeof(v) == TYPE_DICTIONARY:
 					var vd_r := v as Dictionary
+					if bool(vd_r.get("is_bandit", false)):
+						continue
 					var r_lr := int(vd_r.get("last_resource_unix", cursor))
 					var r_start := maxi(cursor, r_lr if r_lr > 0 else cursor)
 					var eff_rem := float(now - r_start)

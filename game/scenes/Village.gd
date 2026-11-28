@@ -294,6 +294,8 @@ func _ready() -> void:
 
 	# Arka plan ve binalar dinamik ResourceBar altından başlar; yatayda en sola (sağ kenar tam görünür) kenetlenir
 	_sync_top_bar_layout()
+	if building_panel != null and building_panel.has_method("_prime_horizontal_layout_width"):
+		building_panel.call("_prime_horizontal_layout_width")
 	if village_area != null:
 		var init_vp := _get_view_size()
 		var init_eff := _effective_zoom()
@@ -459,7 +461,6 @@ func _process(delta: float) -> void:
 		_queue_ui_accum = 0.0
 		_update_queue_ui()
 		_update_building_views_progress()
-		_update_alliance_badge()
 	_lord_hud_accum += dt
 	if _lord_hud_accum >= 5.0:
 		_lord_hud_accum = 0.0
@@ -1307,6 +1308,7 @@ func _setup_overscan_bg() -> void:
 	bg_fill.color = Color(0.055, 0.075, 0.055, 1.0)
 	bg_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg_fill.z_index = -60
 	add_child(bg_fill)
 	move_child(bg_fill, 0)
 	_overscan_bg = bg_fill
@@ -1649,6 +1651,8 @@ func _update_incoming_attack_alarm(delta: float, force_scan: bool = false) -> vo
 
 func _on_layout_resized() -> void:
 	_sync_top_bar_layout()
+	if building_panel != null and building_panel.has_method("_prime_horizontal_layout_width"):
+		building_panel.call("_prime_horizontal_layout_width")
 	_clamp_village_area()
 
 

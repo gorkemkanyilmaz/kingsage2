@@ -102,6 +102,14 @@ static func _complete(state: Dictionary, item: Dictionary) -> Dictionary:
 	var key := str(item.get("key", ""))
 	var type := str(item.get("type", ""))
 	var village := _find_village(state, village_id)
+	if bool(village.get("is_bandit", false)):
+		return {
+			"type": "research_completed" if type == TYPE_RESEARCH else "training_completed",
+			"village_id": village_id,
+			"key": key,
+			"unit_key": key,
+			"count": 0 if type == TYPE_RESEARCH else int(item.get("count", 0)),
+		}
 
 	if type == TYPE_RESEARCH:
 		if not village.is_empty() and not key.is_empty():

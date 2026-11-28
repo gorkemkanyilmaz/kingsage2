@@ -3381,8 +3381,13 @@ static func _apply_bandit_level_to_dict(vd: Dictionary, lvl: int) -> void:
 	vd["name"] = str(tmpl.get("name", "Haydut Köyü Sv.%d" % lvl))
 	vd["buildings"] = (tmpl.get("buildings", {}) as Dictionary).duplicate(true)
 	vd["units"] = (tmpl.get("units", {}) as Dictionary).duplicate(true)
+	vd["resources"] = (tmpl.get("resources", {"wood": 1000, "stone": 1000, "iron": 1000}) as Dictionary).duplicate(true)
+	vd["bandit_resources_fixed"] = true
 	vd["points"] = int(tmpl.get("points", 300))
 	vd["realm_of_power"] = int(tmpl.get("points", 300))
+	vd.erase("_prod_frac")
+	vd.erase("last_resource_unix")
+	vd.erase("next_bot_think_unix")
 	vd["protection_until"] = 0
 	vd["protection_until_unix"] = 0
 	vd["conquest_protection_until"] = 0

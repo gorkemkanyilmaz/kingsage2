@@ -133,20 +133,26 @@ static func _resolve_battle(
 		_refresh_points(target)
 	var points := int(target.get("points", 0))
 
-	# --- Yağma (gizli depo zaten A-SAVAS'ta düşülür) ---
+	# --- Yağma (gizli depo zaten A-SAVAS'ta düşülür; haydut köylerinin kaynakları sabit kalır) ---
 	var loot := _normalize_resources(result.get("loot", {}))
-	_subtract_resources(target, loot)
+	if not is_bandit:
+		_subtract_resources(target, loot)
 
-	# --- Haydut Köyü: asla fethedilemez ve ordusu savaş bitince anında yenilenir ---
+	# --- Haydut Köyü: asla fethedilemez, askerleri/binaları/kaynakları sabit kalır ---
 	if is_bandit:
 		var tmpl := LordModelScript.bandit_template(bandit_lvl)
 		target["is_bandit"] = true
 		target["is_bot"] = true
 		target["bandit_level"] = bandit_lvl
 		target["bandit_initialized"] = true
+		target["bandit_resources_fixed"] = true
 		target["owner"] = str(tmpl.get("owner", "Haydutlar"))
 		target["units"] = (tmpl.get("units", {}) as Dictionary).duplicate(true)
 		target["buildings"] = (tmpl.get("buildings", {}) as Dictionary).duplicate(true)
+		target["resources"] = (tmpl.get("resources", {"wood": 1000, "stone": 1000, "iron": 1000}) as Dictionary).duplicate(true)
+		target.erase("_prod_frac")
+		target.erase("last_resource_unix")
+		target.erase("next_bot_think_unix")
 		target["points"] = int(tmpl.get("points", points))
 		target["realm_of_power"] = int(tmpl.get("points", points))
 		points = int(target["points"])

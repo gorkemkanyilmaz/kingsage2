@@ -184,6 +184,9 @@ static func can_start(state: Dictionary, village: Dictionary, key: String) -> Di
 	if maxl <= 0:
 		result["reason"] = "unknown_building"
 		return result
+	if bool(village.get("is_bandit", false)):
+		result["reason"] = "bandit_static"
+		return result
 	if cur >= maxl:
 		result["reason"] = "max_level"
 		return result
@@ -361,8 +364,8 @@ static func advance(state: Dictionary, now_unix: int) -> Array:
 		var vid := int(item.get("village_id", -1))
 		var village := _village_of(state, vid)
 		var item_id := int(item.get("id", -1))
-		if village.is_empty():
-			# Köy artık yok (fetih/terk) → öğeyi sessizce düşür (tutarlılık).
+		if village.is_empty() or bool(village.get("is_bandit", false)):
+			# Köy artık yok veya statik haydut köyü → öğeyi sessizce düşür (tutarlılık).
 			_remove_by_id(q, item_id)
 			continue
 		var key := str(item.get("key", ""))

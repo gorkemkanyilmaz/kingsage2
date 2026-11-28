@@ -545,6 +545,8 @@ static func bandit_template(level: int) -> Dictionary:
 		"statue": 0,
 	}
 	var pts := 120 + lvl * 220
+	var res_amt := 600 + lvl * 400
+	var fixed_resources := {"wood": res_amt, "stone": res_amt, "iron": res_amt}
 	var lord_atk := 75 + lvl * 22
 	var lord_def := 70 + lvl * 24
 	var lord_hp := 360 + lvl * 85
@@ -555,6 +557,7 @@ static func bandit_template(level: int) -> Dictionary:
 		"wall_level": wall_lvl,
 		"units": units,
 		"buildings": b_buildings,
+		"resources": fixed_resources,
 		"points": pts,
 		"lord": {
 			"present": true,

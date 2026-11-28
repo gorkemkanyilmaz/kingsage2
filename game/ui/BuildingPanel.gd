@@ -537,6 +537,7 @@ func _ensure_description_and_production_nodes() -> void:
 
 		_desc_label = Label.new()
 		_desc_label.name = "DescriptionLabel"
+		_desc_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_desc_label.add_theme_font_override("font", FontNunitoSemiBold)
 		_desc_label.add_theme_font_size_override("font_size", 26)
@@ -1372,18 +1373,18 @@ func _on_bus_research_completed(_vid: int, _ukey: String) -> void:
 
 
 func _on_bus_unit_trained(_vid: int, _ukey: String, _count: int) -> void:
-	if visible and not _in_action_emit:
+	if visible and not _in_action_emit and mouse_filter != Control.MOUSE_FILTER_IGNORE:
 		_last_special_box_sig = ""
 		refresh()
 
 
 func _on_bus_resources_changed(_vid: int) -> void:
-	if visible and not _in_action_emit:
+	if visible and not _in_action_emit and mouse_filter != Control.MOUSE_FILTER_IGNORE:
 		refresh()
 
 
 func _on_bus_state_changed() -> void:
-	if visible and not _in_action_emit:
+	if visible and not _in_action_emit and mouse_filter != Control.MOUSE_FILTER_IGNORE:
 		_last_special_box_sig = ""
 		refresh()
 
@@ -1426,6 +1427,7 @@ func _sync_quest_visibility() -> void:
 
 func _on_close_pressed() -> void:
 	_open_layout_seq += 1
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	modulate.a = 1.0
 	_focused_train_unit = ""
 	_focused_train_line = null
@@ -1483,6 +1485,41 @@ func _switch_tab(tab_idx: int) -> void:
 		2, Tab.TRAIN: _on_tab_train_pressed()
 
 
+func _prime_horizontal_layout_width() -> void:
+	if not is_inside_tree() or get_viewport() == null:
+		return
+	var vp_w := get_viewport().get_visible_rect().size.x
+	if vp_w < 100.0:
+		return
+	anchor_left = 0.0
+	anchor_top = 1.0
+	anchor_right = 1.0
+	anchor_bottom = 1.0
+	grow_horizontal = Control.GROW_DIRECTION_BOTH
+	grow_vertical = Control.GROW_DIRECTION_BEGIN
+	scale = Vector2.ONE
+	var margin_x := 16.0
+	var max_w := maxf(320.0, vp_w - margin_x * 2.0)
+	offset_left = margin_x
+	offset_right = -margin_x
+
+	var inner_w := maxf(260.0, max_w - 60.0)
+	var vbox_ctrl := get_node_or_null("VBox") as Control
+	if vbox_ctrl != null:
+		vbox_ctrl.size.x = inner_w
+	if _desc_box != null:
+		_desc_box.size.x = inner_w
+	if _desc_label != null:
+		_desc_label.size.x = maxf(200.0, inner_w - 36.0)
+	if _special_box != null:
+		_special_box.size.x = inner_w
+	if _special_vbox != null:
+		_special_vbox.size.x = maxf(200.0, inner_w - 36.0)
+	var meta_ctrl := get_node_or_null("VBox/MetaContainer") as Control
+	if meta_ctrl != null:
+		meta_ctrl.size.x = inner_w
+
+
 func show_building(village: Dictionary, key: String) -> void:
 	_ensure_nodes()
 	_open_layout_seq += 1
@@ -1502,27 +1539,50 @@ func show_building(village: Dictionary, key: String) -> void:
 	_last_train_sig = ""
 	_last_prod_table_sig = ""
 	_last_special_box_sig = ""
-	var vp_pre := get_viewport()
-	if vp_pre != null:
-		var vp_w := vp_pre.get_visible_rect().size.x
-		if vp_w >= 100.0:
-			var mx := 16.0
-			var mw := maxf(320.0, vp_w - mx * 2.0)
-			offset_left = mx
-			offset_right = -mx if anchor_right > anchor_left else (mx + mw)
-			size.x = mw
 	modulate.a = 0.0
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prime_horizontal_layout_width()
 	refresh()
 	show()
+	_prime_horizontal_layout_width()
 	_clamp_panel_to_viewport()
-	call_deferred("_finish_show_building_layout", seq)
+	_reveal_after_layout_settles(seq)
 	_sync_quest_visibility()
+
+
+func _reveal_after_layout_settles(seq: int) -> void:
+	var tree := get_tree()
+	if tree != null:
+		await tree.process_frame
+		if seq != _open_layout_seq or not is_inside_tree() or not visible:
+			return
+		_prime_horizontal_layout_width()
+		_clamp_panel_to_viewport()
+		await tree.process_frame
+		if seq != _open_layout_seq or not is_inside_tree() or not visible:
+			return
+		_prime_horizontal_layout_width()
+		_clamp_panel_to_viewport()
+		var vbox_ctrl := get_node_or_null("VBox") as Control
+		var v_min_h: float = (vbox_ctrl.get_combined_minimum_size().y + 54.0) if vbox_ctrl != null else get_combined_minimum_size().y
+		var vp_h: float = get_viewport().get_visible_rect().size.y if get_viewport() != null else 1920.0
+		var eff_bottom: float = offset_bottom if is_train_input_focused() else -256.0
+		var max_allowed_h := maxf(300.0, vp_h + eff_bottom - 148.0)
+		if v_min_h > max_allowed_h + 24.0 or absf(offset_bottom - eff_bottom) > 1.0 or absf(v_min_h - size.y) > 4.0:
+			await tree.process_frame
+			if seq != _open_layout_seq or not is_inside_tree() or not visible:
+				return
+			_prime_horizontal_layout_width()
+			_clamp_panel_to_viewport()
+	_finish_show_building_layout(seq)
 
 
 func _finish_show_building_layout(seq: int) -> void:
 	if seq != _open_layout_seq or not visible:
 		return
+	_prime_horizontal_layout_width()
 	_clamp_panel_to_viewport()
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	modulate.a = 1.0
 	_sync_quest_visibility()
 
@@ -1938,14 +1998,19 @@ func _clamp_panel_to_viewport() -> void:
 	var vp_size := get_viewport().get_visible_rect().size
 	if vp_size.x < 100.0 or vp_size.y < 100.0:
 		return
+	anchor_left = 0.0
+	anchor_top = 1.0
+	anchor_right = 1.0
+	anchor_bottom = 1.0
+	grow_horizontal = Control.GROW_DIRECTION_BOTH
+	grow_vertical = Control.GROW_DIRECTION_BEGIN
+	scale = Vector2.ONE
 	var margin_x: float = 16.0
 	var max_w: float = maxf(320.0, vp_size.x - margin_x * 2.0)
-	if anchor_right > anchor_left:
-		offset_left = margin_x
-		offset_right = -margin_x
-	else:
-		offset_left = margin_x
-		offset_right = margin_x + max_w
+	offset_left = margin_x
+	offset_right = -margin_x
+	if not is_train_input_focused():
+		offset_bottom = -256.0
 
 	var safe_top_limit: float = 148.0
 	var gc = Engine.get_main_loop().root.get_node_or_null("GameConfig") if Engine.get_main_loop() is SceneTree else null
@@ -1955,12 +2020,12 @@ func _clamp_panel_to_viewport() -> void:
 	var vbox_ctrl := get_node_or_null("VBox") as Control
 	if vbox_ctrl != null:
 		vbox_ctrl.custom_minimum_size.y = 0.0
+		vbox_ctrl.size.x = maxf(260.0, max_w - 60.0)
 	custom_minimum_size.y = 0.0
 	var content_min_h: float = (vbox_ctrl.get_combined_minimum_size().y + 54.0) if vbox_ctrl != null else get_combined_minimum_size().y
 	var max_allowed_h: float = maxf(300.0, vp_size.y + offset_bottom - safe_top_limit)
 	var desired_h: float = clampf(content_min_h, 340.0, max_allowed_h)
 	offset_top = offset_bottom - desired_h
-	size = Vector2(max_w, desired_h)
 
 
 func _clear_req_container() -> void:
@@ -3904,6 +3969,8 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 
 	var hdr := Label.new()
 	hdr.text = "🏰 KÖY GARNİZONU VE DESTEK BİRLİKLERİ"
+	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr.add_theme_font_override("font", FontNunitoBold)
 	hdr.add_theme_font_size_override("font_size", 26)
 	hdr.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
@@ -3928,6 +3995,8 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 	# 1. Köyün Kendi Mevcut Askerleri (Kategorize Kart Grid)
 	var own_hdr := Label.new()
 	own_hdr.name = "OwnGarrisonUnitsLabel"
+	own_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	own_hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	own_hdr.text = "🏠 Köyün Kendi Birlikleri (%s Asker)" % _format_number(_sum_units_map(own_units))
 	own_hdr.add_theme_font_override("font", FontNunitoBold)
 	own_hdr.add_theme_font_size_override("font_size", 22)
@@ -4082,6 +4151,9 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 	var grand_total := _sum_units_map(total_units)
 	var tot_lbl := Label.new()
 	tot_lbl.name = "TotalGarrisonUnitsLabel"
+	tot_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _special_vbox != null and _special_vbox.size.x > 100.0:
+		tot_lbl.size.x = maxf(200.0, _special_vbox.size.x - 24.0)
 	tot_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tot_lbl.add_theme_font_override("font", FontNunitoBold)
 	tot_lbl.add_theme_font_size_override("font_size", 21)

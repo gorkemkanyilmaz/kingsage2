@@ -107,10 +107,10 @@ func _run_all() -> void:
 		gclk.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
 
 	# 4. GameClock clean integer divisors
-	_assert(int(gclk.get("ADAPTIVE_MOBILE_DRAG_FPS")) == 60 and int(gclk.get("ADAPTIVE_MOBILE_TAP_FPS")) == 30 and int(gclk.get("ADAPTIVE_IDLE_FPS")) == 20 and int(gclk.get("ADAPTIVE_STATIC_IDLE_FPS")) == 4, "GameClock tüm mobil FPS kademeleri 60/120Hz tam böleni")
+	_assert(int(gclk.get("ADAPTIVE_MOBILE_DRAG_FPS")) == 60 and int(gclk.get("ADAPTIVE_MOBILE_TAP_FPS")) == 30 and int(gclk.get("ADAPTIVE_IDLE_FPS")) == 30 and int(gclk.get("ADAPTIVE_STATIC_IDLE_FPS")) == 4, "GameClock tüm mobil FPS kademeleri 60/120Hz tam böleni")
 	gclk.set("_fps_boost_remaining", 0.0)
 	gclk.call("_apply_adaptive_fps", true)
-	_assert(int(gclk.call("get_current_target_fps")) == 20, "Köy ekranında boştayken GameClock = 20 FPS")
+	_assert(int(gclk.call("get_current_target_fps")) == 30, "Köy ekranında boştayken GameClock = 30 FPS")
 
 	current_scene = prev_scene
 	v_node.queue_free()
@@ -122,6 +122,7 @@ func _run_all() -> void:
 	bandit_v["is_bot"] = true
 	bandit_v["bandit_level"] = 3
 	bandit_v["bandit_initialized"] = true
+	bandit_v["bandit_resources_fixed"] = true
 	bandit_v["resources"] = {"wood": 500.0, "stone": 500.0, "iron": 500.0}
 	bandit_v["buildings"] = {"main": 3, "wood": 5, "stone": 5, "iron": 5, "wall": 3, "storage": 5, "farm": 5}
 	var sim_player_v := VillageModelScript.create(100, "Başkent", 100, 100, "Lord44", false)

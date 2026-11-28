@@ -27,6 +27,7 @@ offset_right = 1080.0
 offset_bottom = 2036.0
 
 [node name="Background" type="TextureRect" parent="VillageArea"]
+z_index = -50
 texture_filter = 2
 custom_minimum_size = Vector2(1080, 1920)
 layout_mode = 0
@@ -37,6 +38,7 @@ expand_mode = 1
 stretch_mode = 6
 
 [node name="AmbientLayer" type="Node2D" parent="VillageArea"]
+z_index = -40
 script = ExtResource("7_ambient")
 
 [node name="BuildingsContainer" type="Control" parent="VillageArea"]

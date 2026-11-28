@@ -542,6 +542,7 @@ static func _make_village(
 	var is_bandit := false
 	var bandit_level := 0
 	var custom_name := _unique_name(rng, NAME_A, NAME_B, used_names, true)
+	var v_resources := starting_resources()
 	if is_bot:
 		is_bandit = true
 		bandit_level = LordModelScript.BANDIT_LEVEL_POOL[posmod(id - 1, LordModelScript.BANDIT_LEVEL_POOL.size())]
@@ -550,6 +551,7 @@ static func _make_village(
 		custom_name = str(btmpl.get("name", "Haydut Köyü Sv.%d" % bandit_level))
 		buildings = (btmpl.get("buildings", buildings) as Dictionary).duplicate(true)
 		units = (btmpl.get("units", units) as Dictionary).duplicate(true)
+		v_resources = (btmpl.get("resources", v_resources) as Dictionary).duplicate(true)
 		researched = researched_for_units(units)
 	elif is_bonus:
 		owner = BONUS_OWNER
@@ -575,7 +577,7 @@ static func _make_village(
 		"bandit_initialized": is_bandit,
 		"is_barbarian": is_barbarian,
 		"buildings": buildings,
-		"resources": starting_resources(),
+		"resources": v_resources,
 		"units": units,
 		"researched": researched,
 		"realm_of_power": points,

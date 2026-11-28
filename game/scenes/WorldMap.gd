@@ -11,6 +11,19 @@ const IncomingAttackAlert := preload("res://ui/IncomingAttackAlert.gd")
 
 const TexHarita1 := preload("res://assets/sprites/map/harita-1.jpg")
 const TexHarita2 := preload("res://assets/sprites/map/harita-2.jpg")
+const TexMarchHorseBody := preload("res://assets/sprites/map/march/knight_horse_body.png")
+const TexMarchHorseLegF := preload("res://assets/sprites/map/march/knight_horse_leg_front.png")
+const TexMarchHorseLegH := preload("res://assets/sprites/map/march/knight_horse_leg_hind.png")
+const TexMarchHorseTail := preload("res://assets/sprites/map/march/knight_horse_tail.png")
+const TexMarchKnightTorso := preload("res://assets/sprites/map/march/knight_rider_torso.png")
+const TexMarchKnightLance := preload("res://assets/sprites/map/march/knight_lance_arm.png")
+const TexMarchFootLeg := preload("res://assets/sprites/map/march/foot_leg.png")
+const TexMarchFootCape := preload("res://assets/sprites/map/march/foot_cape.png")
+const TexMarchFootTorso := preload("res://assets/sprites/map/march/foot_torso.png")
+const TexMarchFootShield := preload("res://assets/sprites/map/march/foot_shield_arm.png")
+const TexMarchFootWeapon := preload("res://assets/sprites/map/march/foot_weapon_arm.png")
+const TexMarchMuleBody := preload("res://assets/sprites/map/march/mule_body.png")
+const TexMarchMuleLeg := preload("res://assets/sprites/map/march/mule_leg.png")
 
 # 4 Sütun x 6 Satır Harita Boyutları (harita-1 ve harita-2 tabanlı, 2 katına çıkartılmış)
 const MAP_WIDTH := 10120.0
@@ -356,7 +369,7 @@ func _process(delta: float) -> void:
 	if movements_layer != null:
 		if _has_visible_movs_cache:
 			_mov_redraw_accum += maxf(delta, 0.0)
-			if _mov_redraw_accum >= 0.10 or not _had_movements_drawn:
+			if _mov_redraw_accum >= 0.033 or not _had_movements_drawn:
 				_mov_redraw_accum = 0.0
 				movements_layer.queue_redraw()
 			_had_movements_drawn = true
@@ -1359,11 +1372,121 @@ func _on_draw_movements() -> void:
 
 		var banner_w := 284.0
 		var banner_h := 50.0
-		var banner_rect := Rect2(current_march_pos.x - banner_w * 0.5, current_march_pos.y - 114.0, banner_w, banner_h)
+		var banner_rect := Rect2(current_march_pos.x - banner_w * 0.5, current_march_pos.y - 134.0, banner_w, banner_h)
 		movements_layer.draw_rect(banner_rect, Color(0.08, 0.07, 0.12, 0.95), true)
 		movements_layer.draw_rect(banner_rect, line_color, false, 3.0)
-		movements_layer.draw_string_outline(FontNunitoBold, Vector2(current_march_pos.x - banner_w * 0.5, current_march_pos.y - 80.0), banner_txt, HORIZONTAL_ALIGNMENT_CENTER, int(banner_w), 24, 3, Color(0, 0, 0, 1.0))
-		movements_layer.draw_string(FontNunitoBold, Vector2(current_march_pos.x - banner_w * 0.5, current_march_pos.y - 80.0), banner_txt, HORIZONTAL_ALIGNMENT_CENTER, int(banner_w), 24, Color(1.0, 0.96, 0.88))
+		movements_layer.draw_string_outline(FontNunitoBold, Vector2(current_march_pos.x - banner_w * 0.5, current_march_pos.y - 100.0), banner_txt, HORIZONTAL_ALIGNMENT_CENTER, int(banner_w), 24, 3, Color(0, 0, 0, 1.0))
+		movements_layer.draw_string(FontNunitoBold, Vector2(current_march_pos.x - banner_w * 0.5, current_march_pos.y - 100.0), banner_txt, HORIZONTAL_ALIGNMENT_CENTER, int(banner_w), 24, Color(1.0, 0.96, 0.88))
+
+
+func _draw_textured_part(
+	canvas: Control,
+	tex: Texture2D,
+	world_pivot: Vector2,
+	rot: float,
+	u_scale: float,
+	facing: float,
+	col: Color
+) -> void:
+	canvas.draw_set_transform(world_pivot, rot * facing, Vector2(u_scale * facing, u_scale))
+	canvas.draw_texture(tex, -tex.get_size() * 0.5, col)
+
+
+func _draw_mounted_knight(canvas: Control, ground_pos: Vector2, facing: float, phase: float, anim_t: float, accent_col: Color) -> void:
+	var u := 0.95
+	# 4-zamanlı doğal savaş atı yürüyüş/tırıs döngüsü + toz parçacıkları
+	var bounce := (0.5 - 0.5 * cos(phase * 2.0)) * 3.8 * u
+	var body_pitch := sin(phase) * 0.045
+	var hip_y := -34.0 * u - bounce
+	var body_center := ground_pos + Vector2(0.0, hip_y - 8.0 * u)
+
+	canvas.draw_circle(ground_pos + Vector2(0.0, 2.0 * u), 34.0 * u, Color(0.0, 0.0, 0.0, 0.36))
+	# Yürüyüş tozu
+	for di in range(2):
+		var dt_ph := fposmod(phase / TAU + float(di) * 0.5, 1.0)
+		canvas.draw_circle(ground_pos + Vector2(-facing * (14.0 + dt_ph * 26.0) * u, -dt_ph * 8.0 * u), (4.5 - dt_ph * 3.0) * u, Color(0.86, 0.78, 0.62, 0.24 * (1.0 - dt_ph)))
+
+	var dark_tint := Color(0.76, 0.72, 0.70, accent_col.a)
+	var norm_tint := Color(1.0, 1.0, 1.0, accent_col.a)
+	var herald_tint := accent_col.lerp(Color.WHITE, 0.35)
+	herald_tint.a = accent_col.a
+
+	# 1. Arka bacaklar (uzak taraf, 4 faz kaymalı)
+	var sw_hb := sin(phase + PI * 0.75) * 0.42
+	var sw_fb := sin(phase + PI * 0.25) * 0.46
+	_draw_textured_part(canvas, TexMarchHorseLegH, body_center + Vector2(-26.0 * facing * u, (6.0 - maxf(0.0, cos(phase + PI * 0.75)) * 3.5) * u), sw_hb, u, facing, dark_tint)
+	_draw_textured_part(canvas, TexMarchHorseLegF, body_center + Vector2(18.0 * facing * u, (4.0 - maxf(0.0, cos(phase + PI * 0.25)) * 4.0) * u), sw_fb, u, facing, dark_tint)
+
+	# 2. Savrulan kuyruk
+	var tail_rot := 0.14 + 0.12 * sin(phase * 2.0 + 0.6)
+	_draw_textured_part(canvas, TexMarchHorseTail, body_center + Vector2(-34.0 * facing * u, -2.0 * u), tail_rot, u, facing, norm_tint)
+
+	# 3. Zırhlı savaş atı gövdesi
+	_draw_textured_part(canvas, TexMarchHorseBody, body_center, body_pitch, u, facing, norm_tint)
+
+	# 4. Ön bacaklar (yakın taraf)
+	var sw_hf := sin(phase + PI * 1.75) * 0.42
+	var sw_ff := sin(phase + PI * 1.25) * 0.46
+	_draw_textured_part(canvas, TexMarchHorseLegH, body_center + Vector2(-23.0 * facing * u, (7.0 - maxf(0.0, cos(phase + PI * 1.75)) * 3.5) * u), sw_hf, u, facing, norm_tint)
+	_draw_textured_part(canvas, TexMarchHorseLegF, body_center + Vector2(16.0 * facing * u, (5.0 - maxf(0.0, cos(phase + PI * 1.25)) * 4.0) * u), sw_ff, u, facing, norm_tint)
+
+	# 5. Şövalye gövde + miğfer sorgucu + arma kalkanı
+	var rider_bounce := (0.5 - 0.5 * cos(phase * 2.0 - 0.5)) * 2.5 * u
+	var rider_pos := body_center + Vector2(-2.0 * facing * u, -17.0 * u - rider_bounce)
+	var rider_rot := body_pitch * 0.6 + 0.04 * sin(phase)
+	_draw_textured_part(canvas, TexMarchKnightTorso, rider_pos, rider_rot, u, facing, herald_tint)
+
+	# 6. Kargı kolu & dalgalanan sancak
+	var lance_rot := sin(phase * 2.0) * 0.045 + 0.03 * sin(anim_t * 7.5)
+	_draw_textured_part(canvas, TexMarchKnightLance, rider_pos + Vector2(-3.0 * facing * u, -15.0 * u), lance_rot, u, facing, herald_tint)
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_foot_knight(canvas: Control, ground_pos: Vector2, facing: float, phase: float, accent_col: Color, u: float) -> void:
+	var step := sin(phase)
+	var lift_f := maxf(0.0, cos(phase)) * 3.8 * u
+	var lift_b := maxf(0.0, -cos(phase)) * 3.8 * u
+	var bob := absf(step) * 3.4 * u
+	var dark_tint := Color(0.75, 0.72, 0.70, accent_col.a)
+	var norm_tint := Color(1.0, 1.0, 1.0, accent_col.a)
+	var tabard_tint := accent_col.lerp(Color.WHITE, 0.40)
+	tabard_tint.a = accent_col.a
+
+	canvas.draw_circle(ground_pos + Vector2(0.0, 2.0 * u), 18.0 * u, Color(0.0, 0.0, 0.0, 0.36))
+	var hip_pos := ground_pos + Vector2(0.0, -34.0 * u - bob)
+
+	# 1. Uzak bacak + pelerin
+	_draw_textured_part(canvas, TexMarchFootLeg, hip_pos + Vector2(-2.0 * facing * u, -lift_b), -step * 0.48, u, facing, dark_tint)
+	_draw_textured_part(canvas, TexMarchFootCape, hip_pos + Vector2(-4.0 * facing * u, -21.0 * u), 0.08 + step * 0.10, u, facing, tabard_tint)
+
+	# 2. Çelik göğüslük + miğferli gövde
+	var torso_pos := hip_pos + Vector2(0.0, -8.0 * u)
+	_draw_textured_part(canvas, TexMarchFootTorso, torso_pos, 0.05 + absf(step) * 0.03, u, facing, tabard_tint)
+
+	# 3. Yakın bacak
+	_draw_textured_part(canvas, TexMarchFootLeg, hip_pos + Vector2(2.0 * facing * u, -lift_f), step * 0.48, u, facing, norm_tint)
+
+	# 4. Kalkan ve teber/mızrak kolu (ters faz salınımı)
+	var sh_pos := torso_pos + Vector2(2.0 * facing * u, -12.0 * u)
+	_draw_textured_part(canvas, TexMarchFootShield, sh_pos, -step * 0.18, u, facing, tabard_tint)
+	_draw_textured_part(canvas, TexMarchFootWeapon, sh_pos + Vector2(-2.0 * facing * u, 1.0 * u), step * 0.22, u, facing, norm_tint)
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_pack_mule(canvas: Control, ground_pos: Vector2, facing: float, phase: float, col: Color) -> void:
+	var u := 0.92
+	var bob := absf(sin(phase)) * 2.5 * u
+	var hip_pos := ground_pos + Vector2(0.0, -18.0 * u - bob)
+	var dark_tint := Color(0.76, 0.72, 0.70, col.a)
+	var norm_tint := Color(1.0, 1.0, 1.0, col.a)
+
+	canvas.draw_circle(ground_pos + Vector2(0.0, 2.0 * u), 24.0 * u, Color(0.0, 0.0, 0.0, 0.36))
+	_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(-15.0 * facing * u, 0.0), sin(phase + PI * 0.75) * 0.36, u, facing, dark_tint)
+	_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(14.0 * facing * u, 0.0), sin(phase + PI * 0.25) * 0.36, u, facing, dark_tint)
+	_draw_textured_part(canvas, TexMarchMuleBody, hip_pos + Vector2(0.0, -9.0 * u), sin(phase) * 0.03, u, facing, norm_tint)
+	_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(-12.0 * facing * u, 1.0 * u), sin(phase + PI * 1.75) * 0.36, u, facing, norm_tint)
+	_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(12.0 * facing * u, 1.0 * u), sin(phase + PI * 1.25) * 0.36, u, facing, norm_tint)
+	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_marching_soldiers(
@@ -1379,78 +1502,35 @@ func _draw_marching_soldiers(
 ) -> void:
 	var facing := 1.0 if dir.x >= 0.0 else -1.0
 	var perp := Vector2(-dir.y, dir.x)
-	var sc := 2.45
 
 	if is_trade:
-		# Yürüyen büyük katır kervanı
 		for idx in range(2):
-			var offset := perp * ((16.0 if idx == 0 else -16.0) * sc) - dir * (float(idx) * 16.0 * sc)
-			var p := pos + offset
-			var bob := absf(sin(anim_t * 8.0 + float(idx) * 1.4)) * 4.5 * sc
-			canvas.draw_circle(p + Vector2(0, 14.0 * sc), 11.0 * sc, Color(0, 0, 0, 0.48))
-			canvas.draw_rect(Rect2(p.x - 13.0 * sc, p.y - 8.0 * sc - bob, 26.0 * sc, 14.0 * sc), Color(0.55, 0.36, 0.18), true)
-			canvas.draw_rect(Rect2(p.x - 8.0 * sc, p.y - 16.0 * sc - bob, 16.0 * sc, 10.0 * sc), Color(0.95, 0.78, 0.24), true)
-			canvas.draw_circle(p + Vector2(13.0 * sc * facing, -10.0 * sc - bob), 6.0 * sc, Color(0.48, 0.30, 0.15))
+			var mp := pos + perp * (18.0 if idx == 0 else -18.0) - dir * (float(idx) * 28.0)
+			_draw_pack_mule(canvas, mp, facing, anim_t * 7.8 + float(idx) * 1.6, accent_col)
 		return
 
 	var total_u := 0
 	for uk in units.keys():
 		total_u += int(units.get(uk, 0))
-	var squad_count := 1 if total_u < 10 else (2 if total_u < 40 else 3)
+	var has_cav := int(units.get("light", 0)) + int(units.get("heavy", 0)) + int(units.get("snob", 0)) > 0
+	var use_knight := has_cav or total_u >= 10
 
-	var offsets: Array[Vector2] = [Vector2.ZERO]
-	if squad_count == 2:
-		offsets = [perp * 15.0 * sc + dir * 6.0 * sc, -perp * 15.0 * sc - dir * 8.0 * sc]
-	elif squad_count >= 3:
-		offsets = [dir * 16.0 * sc, perp * 16.0 * sc - dir * 10.0 * sc, -perp * 16.0 * sc - dir * 10.0 * sc]
-
-	for i in range(offsets.size()):
-		var p := pos + offsets[i]
-		var walk_phase := anim_t * 10.5 + float(i) * 1.7
-		var step := sin(walk_phase)
-		var bob := absf(step) * 4.5 * sc
-
-		# Zemin gölgesi
-		canvas.draw_circle(p + Vector2(0.0, 15.0 * sc), 12.0 * sc, Color(0.0, 0.0, 0.0, 0.48))
-
-		# Yürüyen bacaklar (sağ ve sol adım animasyonu)
-		var stride := step * 7.5 * sc * facing
-		var hip := p + Vector2(0.0, 4.0 * sc - bob)
-		canvas.draw_line(hip, p + Vector2(stride, 16.0 * sc), Color(0.14, 0.12, 0.12), 4.2 * sc, true)
-		canvas.draw_line(hip, p + Vector2(-stride, 16.0 * sc), Color(0.24, 0.20, 0.18), 4.2 * sc, true)
-
-		# Zırhlı gövde / pelerin
-		var body_col := Color(0.18, 0.62, 0.85) if is_returning else accent_col
-		canvas.draw_rect(Rect2(p.x - 7.5 * sc, p.y - 12.5 * sc - bob, 15.0 * sc, 17.5 * sc), Color(0.08, 0.08, 0.12), true)
-		canvas.draw_rect(Rect2(p.x - 5.5 * sc, p.y - 10.5 * sc - bob, 11.0 * sc, 14.0 * sc), body_col, true)
-
-		# Dönüşte ganimet kesesi, gidişte omuz sancağı
-		if is_returning:
-			canvas.draw_circle(p + Vector2(-7.5 * sc * facing, -3.0 * sc - bob), 5.5 * sc, Color(0.95, 0.80, 0.24))
-		elif i == 0:
-			var flag_base := p + Vector2(-5.0 * sc * facing, -12.0 * sc - bob)
-			var flag_top := flag_base + Vector2(0.0, -18.0 * sc)
-			canvas.draw_line(flag_base, flag_top, Color(0.45, 0.30, 0.15), 2.2 * sc, true)
-			var flutter := sin(anim_t * 12.0) * 3.0 * sc
-			canvas.draw_colored_polygon(PackedVector2Array([
-				flag_top,
-				flag_top + Vector2(-14.0 * sc * facing, 4.0 * sc + flutter),
-				flag_top + Vector2(-2.0 * sc * facing, 9.0 * sc)
-			]), accent_col)
-
-		# Miğfer ve baş
-		canvas.draw_circle(p + Vector2(0.0, -17.5 * sc - bob), 6.8 * sc, Color(0.78, 0.82, 0.88))
-		canvas.draw_arc(p + Vector2(0.0, -17.5 * sc - bob), 6.8 * sc, 0.0, TAU, 16, Color(0.10, 0.08, 0.12), 2.0 * sc)
-
-		# Kalkan
-		canvas.draw_circle(p + Vector2(6.5 * sc * facing, -4.0 * sc - bob), 6.2 * sc, Color(0.94, 0.78, 0.30))
-		canvas.draw_circle(p + Vector2(6.5 * sc * facing, -4.0 * sc - bob), 3.4 * sc, Color(0.62, 0.14, 0.14))
-
-		# Hareket yönüne uzanan mızrak / kılıç
-		var hand_pt := p + Vector2(3.5 * sc * facing, -6.0 * sc - bob)
-		var spear_tip := hand_pt + Vector2(16.0 * sc * facing, -16.0 * sc + step * 2.5 * sc)
-		canvas.draw_line(hand_pt - Vector2(6.0 * sc * facing, -6.0 * sc), spear_tip, Color(0.42, 0.28, 0.16), 2.4 * sc, true)
-		canvas.draw_line(spear_tip - Vector2(4.5 * sc * facing, -4.5 * sc), spear_tip, Color(0.95, 0.97, 1.0), 3.2 * sc, true)
+	var banner_tint := Color(0.28, 0.72, 0.92, accent_col.a) if is_returning else accent_col
+	if use_knight:
+		# Öncü Zırhlı Süvari Şövalye + arkasında eşlikçi mızraklı piyadeler
+		_draw_mounted_knight(canvas, pos + dir * 18.0, facing, anim_t * 8.4, anim_t, banner_tint)
+		var foot_n := 1 if total_u < 25 else 2
+		for fi in range(foot_n):
+			var side := -1.0 if fi == 0 else 1.0
+			var fp := pos - dir * 18.0 + perp * (side * 24.0)
+			_draw_foot_knight(canvas, fp, facing, anim_t * 9.6 + float(fi) * 1.4, banner_tint, 0.88)
+	else:
+		var squad_count := 1 if total_u <= 3 else 2
+		if squad_count == 1:
+			_draw_foot_knight(canvas, pos + Vector2(0.0, 12.0), facing, anim_t * 9.8, banner_tint, 0.96)
+		else:
+			_draw_foot_knight(canvas, pos + perp * 16.0 + dir * 10.0, facing, anim_t * 9.8, banner_tint, 0.92)
+			_draw_foot_knight(canvas, pos - perp * 16.0 - dir * 12.0, facing, anim_t * 9.8 + 1.5, banner_tint, 0.92)
 
 
 # ---------------------------------------------------------------- Üst Bar Hareket Durumu

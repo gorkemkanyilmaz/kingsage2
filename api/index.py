@@ -592,13 +592,18 @@ def get_effective_speed(conn: sqlite3.Connection, v_dict: Dict[str, Any], now: i
     return 1.0
 
 def simulate_village_lazy(v_dict: Dict[str, Any], now: int, conn: sqlite3.Connection) -> Dict[str, Any]:
-    """Sunucu taraflı lazy catch-up: maden üretimi ve tamamlanan kuyrukların işlenmesi."""
-    last_calc = int(v_dict.get("last_calc_unix", now))
-    elapsed = max(0, now - last_calc)
-
+    """Sunucu taraflı lazy catch-up: maden üretimi ve tamamlanan kuyrukların işlenmesi (haydut köyler sabit kalır)."""
     blds = json.loads(v_dict["buildings_json"]) if isinstance(v_dict["buildings_json"], str) else v_dict["buildings_json"]
     res = json.loads(v_dict["resources_json"]) if isinstance(v_dict["resources_json"], str) else v_dict["resources_json"]
     units = json.loads(v_dict["units_json"]) if isinstance(v_dict["units_json"], str) else v_dict["units_json"]
+    if bool(v_dict.get("is_bot", False)) or bool(v_dict.get("is_bandit", False)):
+        v_dict["buildings"] = blds
+        v_dict["resources"] = res
+        v_dict["units"] = units
+        return v_dict
+
+    last_calc = int(v_dict.get("last_calc_unix", now))
+    elapsed = max(0, now - last_calc)
 
     # 1. Maden Üretimi (İlk 7 gün 2x başlangıç hızı destekli)
     if elapsed > 0:
@@ -919,12 +924,14 @@ def _bandit_template_py(lvl: int) -> Dict[str, Any]:
         "statue": 0,
     }
     pts = 120 + lvl * 220
+    res_amt = 600 + lvl * 400
     return {
         "bandit_level": lvl,
         "name": f"Haydut Köyü Sv.{lvl}",
         "owner": "Haydutlar",
         "buildings": blds,
         "units": units,
+        "resources": {"wood": res_amt, "stone": res_amt, "iron": res_amt},
         "points": pts,
     }
 
@@ -967,7 +974,8 @@ def _build_world1_bot_villages(now: int) -> List[Dict[str, Any]]:
             "is_barbarian": False,
             "bonus_type": "",
             "buildings": copy.deepcopy(tmpl["buildings"]),
-            "resources": {"wood": 800, "stone": 800, "iron": 800},
+            "resources": copy.deepcopy(tmpl["resources"]),
+            "bandit_resources_fixed": True,
             "units": copy.deepcopy(tmpl["units"]),
             "researched": {"spear": True, "sword": True, "axe": True, "bow": True},
             "support": [],
@@ -1094,16 +1102,21 @@ def _simulate_server_bots(w_data: Dict[str, Any], cursor, now: int) -> bool:
         if lvl <= 0:
             lvl = BANDIT_LEVEL_POOL[(vid - 1) % len(BANDIT_LEVEL_POOL)]
         tmpl = _bandit_template_py(lvl)
-        if not bool(v.get("is_bandit", False)) or not bool(v.get("bandit_initialized", False)) or int(v.get("bandit_level", 0) or 0) != lvl:
+        if not bool(v.get("is_bandit", False)) or not bool(v.get("bandit_initialized", False)) or not bool(v.get("bandit_resources_fixed", False)) or int(v.get("bandit_level", 0) or 0) != lvl:
             v["is_bot"] = True
             v["is_bandit"] = True
             v["is_barbarian"] = False
             v["bandit_level"] = lvl
             v["bandit_initialized"] = True
+            v["bandit_resources_fixed"] = True
             v["owner"] = tmpl["owner"]
             v["name"] = tmpl["name"]
             v["buildings"] = copy.deepcopy(tmpl["buildings"])
             v["units"] = copy.deepcopy(tmpl["units"])
+            v["resources"] = copy.deepcopy(tmpl["resources"])
+            v.pop("_prod_frac", None)
+            v.pop("last_resource_unix", None)
+            v.pop("next_bot_think_unix", None)
             v["points"] = tmpl["points"]
             v["realm_of_power"] = tmpl["points"]
             v["protection_until"] = 0
@@ -1188,10 +1201,14 @@ def _ensure_starter_bandits_near(w_data: Dict[str, Any], px: int, py: int) -> bo
         vd["is_barbarian"] = False
         vd["bandit_level"] = lvl
         vd["bandit_initialized"] = True
+        vd["bandit_resources_fixed"] = True
         vd["owner"] = tmpl["owner"]
         vd["name"] = tmpl["name"]
         vd["buildings"] = copy.deepcopy(tmpl["buildings"])
         vd["units"] = copy.deepcopy(tmpl["units"])
+        vd["resources"] = copy.deepcopy(tmpl["resources"])
+        vd.pop("_prod_frac", None)
+        vd.pop("last_resource_unix", None)
         vd["points"] = tmpl["points"]
         vd["realm_of_power"] = tmpl["points"]
         changed = True
@@ -1778,7 +1795,7 @@ def _player_speed_mult(w_data: Optional[Dict[str, Any]], owner_name: str, now: i
 
 
 def _advance_village_resources(v: Dict[str, Any], now: int, speed_mult: float = 1.0, fallback_ts: int = 0) -> bool:
-    if not isinstance(v, dict) or now <= 0:
+    if not isinstance(v, dict) or now <= 0 or bool(v.get("is_bandit", False)):
         return False
     last_ts = int(v.get("last_resource_unix", 0) or 0)
     if last_ts <= 0:
