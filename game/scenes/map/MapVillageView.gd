@@ -162,7 +162,7 @@ static func _ensure_shared_styles() -> void:
 func _init() -> void:
 	custom_minimum_size = TOTAL_SIZE
 	size = TOTAL_SIZE
-	mouse_filter = MOUSE_FILTER_PASS
+	mouse_filter = MOUSE_FILTER_IGNORE
 
 
 func setup(v_data: Dictionary, is_own: bool, is_ally: bool = false, ally_tag: String = "") -> void:
@@ -185,12 +185,12 @@ func _build_ui() -> void:
 	if _btn != null:
 		return
 
-	# 0) Şeffaf tıklama butonu (tüm kart yüzeyini kaplar, MOUSE_FILTER_PASS ile harita sürüklemeyi engellemez)
+	# 0) Uyumluluk butonu (tıklama ve sürükleme ayrımı yalnızca WorldMap üzerinden yönetilir)
 	_btn = Button.new()
 	_btn.anchors_preset = PRESET_FULL_RECT
 	_btn.size = size
 	_btn.flat = true
-	_btn.mouse_filter = MOUSE_FILTER_PASS
+	_btn.mouse_filter = MOUSE_FILTER_IGNORE
 	_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var empty_sb := StyleBoxEmpty.new()
 	_btn.add_theme_stylebox_override("normal", empty_sb)
@@ -198,9 +198,6 @@ func _build_ui() -> void:
 	_btn.add_theme_stylebox_override("pressed", empty_sb)
 	_btn.add_theme_stylebox_override("focus", empty_sb)
 	_btn.add_theme_stylebox_override("disabled", empty_sb)
-	_btn.pressed.connect(func(): clicked.emit())
-	_btn.mouse_entered.connect(_on_mouse_enter)
-	_btn.mouse_exited.connect(_on_mouse_exit)
 	add_child(_btn)
 
 	# 1) Köy Görseli (2 KAT BÜYÜK - 296x296, Mipmap destekli ultra keskin)

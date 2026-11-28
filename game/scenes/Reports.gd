@@ -145,6 +145,20 @@ func _sync_top_bar_layout() -> void:
 	var cont := get_node_or_null("Container") as Control
 	if cont != null:
 		cont.offset_top = bar_h + 114.0
+	if detail_panel != null:
+		detail_panel.offset_left = 20.0
+		detail_panel.offset_right = -20.0
+		detail_panel.offset_top = bar_h + 12.0
+		detail_panel.offset_bottom = -256.0
+
+
+func _make_scrollable_tree(node: Node) -> void:
+	if node is Control:
+		var ctrl := node as Control
+		if ctrl.mouse_filter == Control.MOUSE_FILTER_STOP:
+			ctrl.mouse_filter = Control.MOUSE_FILTER_PASS
+	for ch in node.get_children():
+		_make_scrollable_tree(ch)
 
 
 func _style_detail_panel() -> void:
@@ -752,6 +766,15 @@ func _show_message_detail(msg: Dictionary) -> void:
 	del_msg_btn.add_theme_color_override("font_color", Color(1.0, 0.88, 0.86))
 	del_msg_btn.pressed.connect(func(): _delete_message(msg))
 	btn_row.add_child(del_msg_btn)
+
+	var msg_spacer := Control.new()
+	msg_spacer.custom_minimum_size = Vector2(0, 28)
+	msg_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_box.add_child(msg_spacer)
+	_make_scrollable_tree(content_box)
+	var d_scroll := get_node_or_null("DetailPanel/VBox/Scroll") as ScrollContainer
+	if d_scroll != null:
+		d_scroll.scroll_vertical = 0
 
 	detail_panel.show()
 
@@ -1456,6 +1479,15 @@ func _show_detail(rep: Dictionary) -> void:
 	else:
 		_render_generic_report(content_box, rep)
 
+	var bot_spacer := Control.new()
+	bot_spacer.custom_minimum_size = Vector2(0, 28)
+	bot_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_box.add_child(bot_spacer)
+	_make_scrollable_tree(content_box)
+	var d_scroll := get_node_or_null("DetailPanel/VBox/Scroll") as ScrollContainer
+	if d_scroll != null:
+		d_scroll.scroll_vertical = 0
+
 	if _current_tab == "reports":
 		_populate_reports()
 	detail_panel.show()
@@ -1893,10 +1925,12 @@ func _make_army_table_card(header: String, units: Dictionary, losses: Dictionary
 		pc.add_child(vb)
 		return pc
 
+	var is_compact := all_keys.size() > 6
 	var grid := GridContainer.new()
 	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 8 if is_compact else 12)
+	grid.add_theme_constant_override("v_separation", 8 if is_compact else 12)
 
 	for k in all_keys:
 		var u_key: String = str(k)
@@ -1913,22 +1947,25 @@ func _make_army_table_card(header: String, units: Dictionary, losses: Dictionary
 		u_sb.border_color = Color(0.40, 0.35, 0.28, 0.8)
 		u_sb.set_border_width_all(1)
 		u_sb.set_corner_radius_all(12)
-		u_sb.set_content_margin_all(10)
+		u_sb.set_content_margin_all(8 if is_compact else 10)
 		u_card.add_theme_stylebox_override("panel", u_sb)
 
 		var u_vb := VBoxContainer.new()
-		u_vb.add_theme_constant_override("separation", 4)
+		u_vb.add_theme_constant_override("separation", 2 if is_compact else 4)
 
 		var title_row := HBoxContainer.new()
 		var icon_lbl := Label.new()
 		icon_lbl.text = u_icon
-		icon_lbl.add_theme_font_size_override("font_size", 28)
+		icon_lbl.add_theme_font_size_override("font_size", 22 if is_compact else 28)
 		title_row.add_child(icon_lbl)
 
 		var name_lbl := Label.new()
 		name_lbl.text = u_name
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		name_lbl.add_theme_font_override("font", FontNunitoBold)
-		name_lbl.add_theme_font_size_override("font_size", 24)
+		name_lbl.add_theme_font_size_override("font_size", 21 if is_compact else 24)
 		name_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
 		title_row.add_child(name_lbl)
 		u_vb.add_child(title_row)
@@ -1993,9 +2030,11 @@ func _make_loot_card(loot: Dictionary, carry_cap: int, dropped_item: Dictionary 
 	var i: int = int(loot.get("iron", 0))
 	var total_loot := w + s + i
 
-	var res_row := HBoxContainer.new()
-	res_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	res_row.add_theme_constant_override("separation", 24)
+	var res_row := GridContainer.new()
+	res_row.columns = 3
+	res_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	res_row.add_theme_constant_override("h_separation", 10)
+	res_row.add_theme_constant_override("v_separation", 8)
 
 	res_row.add_child(_make_res_badge(IconWood, "Odun", w))
 	res_row.add_child(_make_res_badge(IconStone, "Taş", s))
@@ -2106,6 +2145,7 @@ func _make_loot_card(loot: Dictionary, carry_cap: int, dropped_item: Dictionary 
 
 func _make_res_badge(tex: Texture2D, res_name: String, amount: int) -> PanelContainer:
 	var pc := PanelContainer.new()
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.18, 0.16, 0.22, 0.90)
 	sb.border_color = Color(0.40, 0.35, 0.25, 0.80)
@@ -2115,20 +2155,24 @@ func _make_res_badge(tex: Texture2D, res_name: String, amount: int) -> PanelCont
 	pc.add_theme_stylebox_override("panel", sb)
 
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 8)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 6)
 
 	if tex != null:
 		var tr := TextureRect.new()
 		tr.texture = tex
-		tr.custom_minimum_size = Vector2(36, 36)
+		tr.custom_minimum_size = Vector2(30, 30)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		hb.add_child(tr)
 
 	var lbl := Label.new()
 	lbl.text = "%s: %s" % [res_name, _format_number(amount)]
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.clip_text = true
+	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	lbl.add_theme_font_override("font", FontNunitoBold)
-	lbl.add_theme_font_size_override("font_size", 26)
+	lbl.add_theme_font_size_override("font_size", 22)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
 	hb.add_child(lbl)
 

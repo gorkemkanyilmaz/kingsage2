@@ -11,19 +11,71 @@ const IncomingAttackAlert := preload("res://ui/IncomingAttackAlert.gd")
 
 const TexHarita1 := preload("res://assets/sprites/map/harita-1.jpg")
 const TexHarita2 := preload("res://assets/sprites/map/harita-2.jpg")
-const TexMarchHorseBody := preload("res://assets/sprites/map/march/knight_horse_body.png")
 const TexMarchHorseLegF := preload("res://assets/sprites/map/march/knight_horse_leg_front.png")
 const TexMarchHorseLegH := preload("res://assets/sprites/map/march/knight_horse_leg_hind.png")
+const TexMarchHorseLegFB := preload("res://assets/sprites/map/march/knight_horse_leg_fb.png")
 const TexMarchHorseTail := preload("res://assets/sprites/map/march/knight_horse_tail.png")
-const TexMarchKnightTorso := preload("res://assets/sprites/map/march/knight_rider_torso.png")
-const TexMarchKnightLance := preload("res://assets/sprites/map/march/knight_lance_arm.png")
+const TexMarchHorseTailFB := preload("res://assets/sprites/map/march/knight_horse_tail_fb.png")
 const TexMarchFootLeg := preload("res://assets/sprites/map/march/foot_leg.png")
-const TexMarchFootCape := preload("res://assets/sprites/map/march/foot_cape.png")
-const TexMarchFootTorso := preload("res://assets/sprites/map/march/foot_torso.png")
-const TexMarchFootShield := preload("res://assets/sprites/map/march/foot_shield_arm.png")
-const TexMarchFootWeapon := preload("res://assets/sprites/map/march/foot_weapon_arm.png")
-const TexMarchMuleBody := preload("res://assets/sprites/map/march/mule_body.png")
+const TexMarchFootLegFB := preload("res://assets/sprites/map/march/foot_leg_fb.png")
 const TexMarchMuleLeg := preload("res://assets/sprites/map/march/mule_leg.png")
+
+const MARCH_HORSE_BODY := {
+	"e": preload("res://assets/sprites/map/march/knight_horse_body_e.png"),
+	"se": preload("res://assets/sprites/map/march/knight_horse_body_se.png"),
+	"s": preload("res://assets/sprites/map/march/knight_horse_body_s.png"),
+	"ne": preload("res://assets/sprites/map/march/knight_horse_body_ne.png"),
+	"n": preload("res://assets/sprites/map/march/knight_horse_body_n.png"),
+}
+const MARCH_KNIGHT_TORSO := {
+	"e": preload("res://assets/sprites/map/march/knight_rider_e.png"),
+	"se": preload("res://assets/sprites/map/march/knight_rider_se.png"),
+	"s": preload("res://assets/sprites/map/march/knight_rider_s.png"),
+	"ne": preload("res://assets/sprites/map/march/knight_rider_ne.png"),
+	"n": preload("res://assets/sprites/map/march/knight_rider_n.png"),
+}
+const MARCH_KNIGHT_LANCE := {
+	"e": preload("res://assets/sprites/map/march/knight_lance_e.png"),
+	"se": preload("res://assets/sprites/map/march/knight_lance_se.png"),
+	"s": preload("res://assets/sprites/map/march/knight_lance_s.png"),
+	"ne": preload("res://assets/sprites/map/march/knight_lance_ne.png"),
+	"n": preload("res://assets/sprites/map/march/knight_lance_n.png"),
+}
+const MARCH_FOOT_TORSO := {
+	"e": preload("res://assets/sprites/map/march/foot_torso_e.png"),
+	"se": preload("res://assets/sprites/map/march/foot_torso_se.png"),
+	"s": preload("res://assets/sprites/map/march/foot_torso_s.png"),
+	"ne": preload("res://assets/sprites/map/march/foot_torso_ne.png"),
+	"n": preload("res://assets/sprites/map/march/foot_torso_n.png"),
+}
+const MARCH_FOOT_CAPE := {
+	"e": preload("res://assets/sprites/map/march/foot_cape_e.png"),
+	"se": preload("res://assets/sprites/map/march/foot_cape_se.png"),
+	"s": preload("res://assets/sprites/map/march/foot_cape_s.png"),
+	"ne": preload("res://assets/sprites/map/march/foot_cape_ne.png"),
+	"n": preload("res://assets/sprites/map/march/foot_cape_n.png"),
+}
+const MARCH_FOOT_SHIELD := {
+	"e": preload("res://assets/sprites/map/march/foot_shield_e.png"),
+	"se": preload("res://assets/sprites/map/march/foot_shield_se.png"),
+	"s": preload("res://assets/sprites/map/march/foot_shield_s.png"),
+	"ne": preload("res://assets/sprites/map/march/foot_shield_ne.png"),
+	"n": preload("res://assets/sprites/map/march/foot_shield_n.png"),
+}
+const MARCH_FOOT_WEAPON := {
+	"e": preload("res://assets/sprites/map/march/foot_weapon_e.png"),
+	"se": preload("res://assets/sprites/map/march/foot_weapon_se.png"),
+	"s": preload("res://assets/sprites/map/march/foot_weapon_s.png"),
+	"ne": preload("res://assets/sprites/map/march/foot_weapon_ne.png"),
+	"n": preload("res://assets/sprites/map/march/foot_weapon_n.png"),
+}
+const MARCH_MULE_BODY := {
+	"e": preload("res://assets/sprites/map/march/mule_body_e.png"),
+	"se": preload("res://assets/sprites/map/march/mule_body_se.png"),
+	"s": preload("res://assets/sprites/map/march/mule_body_s.png"),
+	"ne": preload("res://assets/sprites/map/march/mule_body_ne.png"),
+	"n": preload("res://assets/sprites/map/march/mule_body_n.png"),
+}
 
 # 4 Sütun x 6 Satır Harita Boyutları (harita-1 ve harita-2 tabanlı, 2 katına çıkartılmış)
 const MAP_WIDTH := 10120.0
@@ -60,10 +112,15 @@ var _total_drag_dist: float = 0.0
 var _camera_tween: Tween
 
 # Çoklu dokunmatik (Pinch-to-zoom)
+const MAP_TAP_DEADZONE := 12.0
 var _touch_points: Dictionary = {}
 var _initial_pinch_dist: float = 0.0
 var _initial_pinch_zoom: float = 1.0
 var _last_touch_ms: int = -10000
+var _touch_start_pos: Vector2 = Vector2.ZERO
+var _touch_was_drag_or_pinch: bool = false
+var _last_drag_end_ms: int = -10000
+var _mouse_was_drag: bool = false
 
 # ScrollContainer uyumluluğu için
 @onready var map_scroll: ScrollContainer = $MapContainer/Scroll
@@ -891,7 +948,7 @@ func _center_on_pos(target_pos: Vector2, animated: bool = true) -> void:
 # ---------------------------------------------------------------- Giriş Olayları (Touch / Drag / Pinch / Wheel)
 func _on_map_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		if not _touch_points.is_empty() or (Time.get_ticks_msec() - _last_touch_ms) < 250:
+		if not _touch_points.is_empty() or (Time.get_ticks_msec() - _last_touch_ms) < 450:
 			return
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -900,9 +957,12 @@ func _on_map_gui_input(event: InputEvent) -> void:
 				_drag_start_mouse = mb.position
 				_drag_start_cam = _camera_pos
 				_total_drag_dist = 0.0
+				_mouse_was_drag = false
 			else:
-				var was_drag := (_total_drag_dist > 20.0)
+				var net_move := mb.position.distance_to(_drag_start_mouse)
+				var was_drag := _mouse_was_drag or _total_drag_dist > MAP_TAP_DEADZONE or net_move > MAP_TAP_DEADZONE
 				_is_dragging = false
+				_mouse_was_drag = false
 				call_deferred("_reset_drag_dist")
 				if not was_drag:
 					if (send_troops_panel != null and send_troops_panel.visible) or (movement_detail_panel != null and movement_detail_panel.visible):
@@ -915,12 +975,15 @@ func _on_map_gui_input(event: InputEvent) -> void:
 			_zoom_at(mb.position, 1.0 / 1.15)
 
 	elif event is InputEventMouseMotion:
-		if not _touch_points.is_empty() or (Time.get_ticks_msec() - _last_touch_ms) < 250:
+		if not _touch_points.is_empty() or (Time.get_ticks_msec() - _last_touch_ms) < 450:
 			return
 		var mm := event as InputEventMouseMotion
 		if _is_dragging:
 			var delta: Vector2 = mm.position - _drag_start_mouse
-			_total_drag_dist += delta.length()
+			_total_drag_dist += mm.relative.length()
+			if _total_drag_dist > MAP_TAP_DEADZONE or delta.length() > MAP_TAP_DEADZONE:
+				_mouse_was_drag = true
+				_last_drag_end_ms = Time.get_ticks_msec()
 			_camera_pos = _drag_start_cam - (delta / _zoom)
 			_update_camera_transform()
 
@@ -932,38 +995,54 @@ func _on_map_gui_input(event: InputEvent) -> void:
 			if _touch_points.size() == 1:
 				_is_dragging = true
 				_drag_start_mouse = st.position
+				_touch_start_pos = st.position
 				_drag_start_cam = _camera_pos
 				_total_drag_dist = 0.0
-			elif _touch_points.size() == 2:
+				_touch_was_drag_or_pinch = false
+			else:
 				var pts = _touch_points.values()
-				_initial_pinch_dist = pts[0].distance_to(pts[1])
-				_initial_pinch_zoom = _zoom
+				if pts.size() >= 2:
+					_initial_pinch_dist = pts[0].distance_to(pts[1])
+					_initial_pinch_zoom = _zoom
+				_touch_was_drag_or_pinch = true
 				_total_drag_dist = 999.0
+				_last_drag_end_ms = Time.get_ticks_msec()
 		else:
 			_touch_points.erase(st.index)
 			if _touch_points.is_empty():
-				var was_drag := (_total_drag_dist > 20.0)
+				var net_move := st.position.distance_to(_touch_start_pos)
+				var recent_drag := (Time.get_ticks_msec() - _last_drag_end_ms) <= 250
+				var was_drag := _touch_was_drag_or_pinch or recent_drag or _total_drag_dist > MAP_TAP_DEADZONE or net_move > MAP_TAP_DEADZONE
 				_is_dragging = false
+				_touch_was_drag_or_pinch = false
 				call_deferred("_reset_drag_dist")
 				if not was_drag:
 					if (send_troops_panel != null and send_troops_panel.visible) or (movement_detail_panel != null and movement_detail_panel.visible):
 						return
 					if not _try_select_village_at_screen_pos(st.position):
 						_check_movement_click(st.position)
+			else:
+				_touch_was_drag_or_pinch = true
+				_last_drag_end_ms = Time.get_ticks_msec()
 
 	elif event is InputEventScreenDrag:
 		_last_touch_ms = Time.get_ticks_msec()
 		var sd := event as InputEventScreenDrag
-		if _touch_points.size() == 2:
-			_touch_points[sd.index] = sd.position
+		_touch_points[sd.index] = sd.position
+		if _touch_points.size() >= 2:
 			var pts = _touch_points.values()
 			var cur_dist: float = pts[0].distance_to(pts[1])
+			_touch_was_drag_or_pinch = true
 			_total_drag_dist = 999.0
+			_last_drag_end_ms = Time.get_ticks_msec()
 			if _initial_pinch_dist > 10.0:
 				_set_zoom(_initial_pinch_zoom * (cur_dist / _initial_pinch_dist))
 		else:
 			_camera_pos -= sd.relative / _zoom
 			_total_drag_dist += sd.relative.length()
+			if _total_drag_dist > MAP_TAP_DEADZONE or sd.position.distance_to(_touch_start_pos) > MAP_TAP_DEADZONE:
+				_touch_was_drag_or_pinch = true
+				_last_drag_end_ms = Time.get_ticks_msec()
 			_update_camera_transform()
 
 
@@ -1081,14 +1160,17 @@ func _try_select_village_at_screen_pos(screen_pos: Vector2) -> bool:
 		view_size = Vector2(1080.0, 1920.0)
 	var world_pos := _camera_pos + (screen_pos - view_size * 0.5) / _zoom
 	var best_v: Dictionary = {}
-	var best_dist: float = 155.0
+	var best_dist: float = 148.0
 	for vid in _village_views:
 		var v_view = _village_views[vid]
-		if v_view == null or not is_instance_valid(v_view):
+		if v_view == null or not is_instance_valid(v_view) or not v_view.has_meta("village_dict"):
 			continue
 		var center: Vector2 = v_view.position + Vector2(180.0, 156.0)
+		var card_rect := Rect2(v_view.position + Vector2(40.0, 312.0), Vector2(280.0, 76.0))
 		var d: float = world_pos.distance_to(center)
-		if d <= best_dist and v_view.has_meta("village_dict"):
+		if card_rect.has_point(world_pos):
+			d = minf(d, 40.0)
+		if d <= best_dist:
 			best_dist = d
 			best_v = v_view.get_meta("village_dict")
 	if not best_v.is_empty():
@@ -1346,37 +1428,49 @@ func _on_draw_movements() -> void:
 		var hide_enemy_intel := (not is_owned_draw and not is_trade and not is_support)
 		var units_dict: Dictionary = m.get("units", {}) if (not hide_enemy_intel and typeof(m.get("units")) == TYPE_DICTIONARY) else {}
 		var draw_units := {"spear": 1} if hide_enemy_intel else units_dict
+		var has_trail := (vis_dist * progress > 76.0)
+		var trail_pos := current_march_pos - line_dir * 58.0
+		# Y derinlik sırası: güneye (- dir.y <= 0 kuzeydeyken ön/arka) doğru çizim sırası
+		if has_trail and line_dir.y >= 0.0:
+			_draw_marching_soldiers(movements_layer, trail_pos, line_dir, m_type, is_returning, is_trade, draw_units, anim_t + 0.4, Color(line_color.r, line_color.g, line_color.b, 0.88))
 		_draw_marching_soldiers(movements_layer, current_march_pos, line_dir, m_type, is_returning, is_trade, draw_units, anim_t, line_color)
-		# Uzun rotada arka takip birliği (kolon yürüyüş derinliği)
-		if vis_dist * progress > 76.0:
-			var trail_pos := current_march_pos - line_dir * 54.0
-			_draw_marching_soldiers(movements_layer, trail_pos, line_dir, m_type, is_returning, is_trade, draw_units, anim_t + 0.4, Color(line_color.r, line_color.g, line_color.b, 0.85))
+		if has_trail and line_dir.y < 0.0:
+			_draw_marching_soldiers(movements_layer, trail_pos, line_dir, m_type, is_returning, is_trade, draw_units, anim_t + 0.4, Color(line_color.r, line_color.g, line_color.b, 0.88))
 
-		# 4) Kalan Varış Zamanı Plaketi (süre 00:00 olduğunda rakip/ev köyüne varır)
-		var rem_secs := maxi(0, arrive_unix - now)
-		var time_str := _fmt_duration(rem_secs)
-		var total_units := 0
-		for uk in units_dict.keys():
-			total_units += int(units_dict.get(uk, 0))
-		var banner_txt := ""
-		if hide_enemy_intel:
-			banner_txt = ("🚨 Casus %s" % time_str) if m_type == "spy" else ("🚨 Saldırı %s" % time_str)
-		elif is_returning:
-			banner_txt = "↩ Dönüş %s (%d)" % [time_str, total_units]
-		elif is_trade:
-			banner_txt = "⚖ Katır %s" % time_str
-		elif is_support:
-			banner_txt = "🛡 Destek %s (%d)" % [time_str, total_units]
-		else:
-			banner_txt = "⚔ Varış %s (%d)" % [time_str, total_units]
 
-		var banner_w := 284.0
-		var banner_h := 50.0
-		var banner_rect := Rect2(current_march_pos.x - banner_w * 0.5, current_march_pos.y - 134.0, banner_w, banner_h)
-		movements_layer.draw_rect(banner_rect, Color(0.08, 0.07, 0.12, 0.95), true)
-		movements_layer.draw_rect(banner_rect, line_color, false, 3.0)
-		movements_layer.draw_string_outline(FontNunitoBold, Vector2(current_march_pos.x - banner_w * 0.5, current_march_pos.y - 100.0), banner_txt, HORIZONTAL_ALIGNMENT_CENTER, int(banner_w), 24, 3, Color(0, 0, 0, 1.0))
-		movements_layer.draw_string(FontNunitoBold, Vector2(current_march_pos.x - banner_w * 0.5, current_march_pos.y - 100.0), banner_txt, HORIZONTAL_ALIGNMENT_CENTER, int(banner_w), 24, Color(1.0, 0.96, 0.88))
+static func _dir_to_view_info(dir: Vector2) -> Dictionary:
+	var n_dir := dir.normalized() if dir.length() > 0.001 else Vector2.RIGHT
+	var ang := atan2(n_dir.y, n_dir.x) # -PI..PI; 0=E, +PI/2=S, +-PI=W, -PI/2=N
+	var sector := wrapi(int(round(ang / (PI * 0.25))), 0, 8)
+	# 0:E, 1:SE, 2:S, 3:SW, 4:W, 5:NW, 6:N, 7:NE
+	var view_key := "e"
+	var mirror := 1.0
+	var canonical_ang := 0.0
+	match sector:
+		0:
+			view_key = "e"; mirror = 1.0; canonical_ang = 0.0
+		1:
+			view_key = "se"; mirror = 1.0; canonical_ang = PI * 0.25
+		2:
+			view_key = "s"; mirror = 1.0; canonical_ang = PI * 0.5
+		3:
+			view_key = "se"; mirror = -1.0; canonical_ang = PI * 0.75
+		4:
+			view_key = "e"; mirror = -1.0; canonical_ang = PI
+		5:
+			view_key = "ne"; mirror = -1.0; canonical_ang = -PI * 0.75
+		6:
+			view_key = "n"; mirror = 1.0; canonical_ang = -PI * 0.5
+		7:
+			view_key = "ne"; mirror = 1.0; canonical_ang = -PI * 0.25
+	var diff := wrapf(ang - canonical_ang, -PI, PI)
+	return {
+		"key": view_key,
+		"mirror": mirror,
+		"dir": n_dir,
+		"rem_rot": clampf(diff * 0.65, -0.26, 0.26),
+		"away": (view_key == "n" or view_key == "ne"),
+	}
 
 
 func _draw_textured_part(
@@ -1385,68 +1479,139 @@ func _draw_textured_part(
 	world_pivot: Vector2,
 	rot: float,
 	u_scale: float,
-	facing: float,
+	mirror: float,
 	col: Color
 ) -> void:
-	canvas.draw_set_transform(world_pivot, rot * facing, Vector2(u_scale * facing, u_scale))
+	canvas.draw_set_transform(world_pivot, rot * mirror, Vector2(u_scale * mirror, u_scale))
 	canvas.draw_texture(tex, -tex.get_size() * 0.5, col)
 
 
-func _draw_mounted_knight(canvas: Control, ground_pos: Vector2, facing: float, phase: float, anim_t: float, accent_col: Color) -> void:
-	var u := 0.95
-	# 4-zamanlı doğal savaş atı yürüyüş/tırıs döngüsü + toz parçacıkları
-	var bounce := (0.5 - 0.5 * cos(phase * 2.0)) * 3.8 * u
-	var body_pitch := sin(phase) * 0.045
+func _draw_mounted_knight(canvas: Control, ground_pos: Vector2, dir: Vector2, phase: float, anim_t: float, accent_col: Color) -> void:
+	var vi := _dir_to_view_info(dir)
+	var vkey := str(vi["key"])
+	var mir := float(vi["mirror"])
+	var n_dir := vi["dir"] as Vector2
+	var away := bool(vi["away"])
+	var rem_rot := float(vi["rem_rot"])
+
+	var u := 0.94
+	var bounce := (0.5 - 0.5 * cos(phase * 2.0)) * 3.6 * u
+	var stride_horiz := absf(n_dir.x)
+	var body_pitch := sin(phase) * (0.045 * stride_horiz)
 	var hip_y := -34.0 * u - bounce
 	var body_center := ground_pos + Vector2(0.0, hip_y - 8.0 * u)
 
-	canvas.draw_circle(ground_pos + Vector2(0.0, 2.0 * u), 34.0 * u, Color(0.0, 0.0, 0.0, 0.36))
-	# Yürüyüş tozu
+	canvas.draw_circle(ground_pos + Vector2(0.0, 2.0 * u), 33.0 * u, Color(0.0, 0.0, 0.0, 0.36))
 	for di in range(2):
 		var dt_ph := fposmod(phase / TAU + float(di) * 0.5, 1.0)
-		canvas.draw_circle(ground_pos + Vector2(-facing * (14.0 + dt_ph * 26.0) * u, -dt_ph * 8.0 * u), (4.5 - dt_ph * 3.0) * u, Color(0.86, 0.78, 0.62, 0.24 * (1.0 - dt_ph)))
+		canvas.draw_circle(ground_pos - n_dir * ((16.0 + dt_ph * 26.0) * u) + Vector2(0.0, -dt_ph * 7.0 * u), (4.4 - dt_ph * 2.8) * u, Color(0.86, 0.78, 0.62, 0.24 * (1.0 - dt_ph)))
 
 	var dark_tint := Color(0.76, 0.72, 0.70, accent_col.a)
 	var norm_tint := Color(1.0, 1.0, 1.0, accent_col.a)
 	var herald_tint := accent_col.lerp(Color.WHITE, 0.35)
 	herald_tint.a = accent_col.a
 
-	# 1. Arka bacaklar (uzak taraf, 4 faz kaymalı)
-	var sw_hb := sin(phase + PI * 0.75) * 0.42
-	var sw_fb := sin(phase + PI * 0.25) * 0.46
-	_draw_textured_part(canvas, TexMarchHorseLegH, body_center + Vector2(-26.0 * facing * u, (6.0 - maxf(0.0, cos(phase + PI * 0.75)) * 3.5) * u), sw_hb, u, facing, dark_tint)
-	_draw_textured_part(canvas, TexMarchHorseLegF, body_center + Vector2(18.0 * facing * u, (4.0 - maxf(0.0, cos(phase + PI * 0.25)) * 4.0) * u), sw_fb, u, facing, dark_tint)
+	# Soket ofsetleri (görüş açısına göre tam anatomik hizalama)
+	var hind_far := Vector2(-24.0, 6.0)
+	var hind_near := Vector2(-21.0, 7.0)
+	var front_far := Vector2(17.0, 4.0)
+	var front_near := Vector2(15.0, 5.0)
+	var tail_off := Vector2(-32.0, -2.0)
+	var rider_off := Vector2(-2.0, -17.0)
+	var lance_off := Vector2(-3.0, -15.0)
+	var leg_tex_h: Texture2D = TexMarchHorseLegH
+	var leg_tex_f: Texture2D = TexMarchHorseLegF
+	var tail_tex: Texture2D = TexMarchHorseTail
+	if vkey == "se":
+		hind_far = Vector2(-17.0, 6.0); hind_near = Vector2(-13.0, 8.0)
+		front_far = Vector2(15.0, 6.0); front_near = Vector2(8.0, 9.0)
+		tail_off = Vector2(-26.0, -2.0); rider_off = Vector2(-2.0, -17.0); lance_off = Vector2(4.0, -14.0)
+	elif vkey == "s":
+		hind_far = Vector2(-14.0, 6.0); hind_near = Vector2(14.0, 6.0)
+		front_far = Vector2(-11.0, 9.0); front_near = Vector2(11.0, 9.0)
+		tail_off = Vector2(0.0, -4.0); rider_off = Vector2(0.0, -17.0); lance_off = Vector2(10.0, -13.0)
+		leg_tex_h = TexMarchHorseLegFB; leg_tex_f = TexMarchHorseLegFB; tail_tex = TexMarchHorseTailFB
+	elif vkey == "ne":
+		hind_far = Vector2(-18.0, 6.0); hind_near = Vector2(-10.0, 9.0)
+		front_far = Vector2(16.0, 3.0); front_near = Vector2(10.0, 5.0)
+		tail_off = Vector2(-22.0, 0.0); rider_off = Vector2(-1.0, -17.0); lance_off = Vector2(4.0, -15.0)
+	elif vkey == "n":
+		hind_far = Vector2(-12.0, 9.0); hind_near = Vector2(12.0, 9.0)
+		front_far = Vector2(-14.0, 4.0); front_near = Vector2(14.0, 4.0)
+		tail_off = Vector2(0.0, 3.0); rider_off = Vector2(0.0, -17.0); lance_off = Vector2(10.0, -15.0)
+		leg_tex_h = TexMarchHorseLegFB; leg_tex_f = TexMarchHorseLegFB; tail_tex = TexMarchHorseTailFB
 
-	# 2. Savrulan kuyruk
-	var tail_rot := 0.14 + 0.12 * sin(phase * 2.0 + 0.6)
-	_draw_textured_part(canvas, TexMarchHorseTail, body_center + Vector2(-34.0 * facing * u, -2.0 * u), tail_rot, u, facing, norm_tint)
+	var ph_hb := phase + PI * 0.75
+	var ph_fb := phase + PI * 0.25
+	var ph_hf := phase + PI * 1.75
+	var ph_ff := phase + PI * 1.25
+	var swing_scale := lerpf(0.14, 0.44, stride_horiz)
+	var step_vec_amp := 4.5 * u
 
-	# 3. Zırhlı savaş atı gövdesi
-	_draw_textured_part(canvas, TexMarchHorseBody, body_center, body_pitch, u, facing, norm_tint)
+	var pos_hb := body_center + Vector2(hind_far.x * mir * u, hind_far.y * u) + n_dir * (sin(ph_hb) * step_vec_amp) + Vector2(0.0, -maxf(0.0, cos(ph_hb)) * 3.5 * u)
+	var pos_fb := body_center + Vector2(front_far.x * mir * u, front_far.y * u) + n_dir * (sin(ph_fb) * step_vec_amp) + Vector2(0.0, -maxf(0.0, cos(ph_fb)) * 4.0 * u)
+	var pos_hf := body_center + Vector2(hind_near.x * mir * u, hind_near.y * u) + n_dir * (sin(ph_hf) * step_vec_amp) + Vector2(0.0, -maxf(0.0, cos(ph_hf)) * 3.5 * u)
+	var pos_ff := body_center + Vector2(front_near.x * mir * u, front_near.y * u) + n_dir * (sin(ph_ff) * step_vec_amp) + Vector2(0.0, -maxf(0.0, cos(ph_ff)) * 4.0 * u)
 
-	# 4. Ön bacaklar (yakın taraf)
-	var sw_hf := sin(phase + PI * 1.75) * 0.42
-	var sw_ff := sin(phase + PI * 1.25) * 0.46
-	_draw_textured_part(canvas, TexMarchHorseLegH, body_center + Vector2(-23.0 * facing * u, (7.0 - maxf(0.0, cos(phase + PI * 1.75)) * 3.5) * u), sw_hf, u, facing, norm_tint)
-	_draw_textured_part(canvas, TexMarchHorseLegF, body_center + Vector2(16.0 * facing * u, (5.0 - maxf(0.0, cos(phase + PI * 1.25)) * 4.0) * u), sw_ff, u, facing, norm_tint)
+	var tail_rot := (0.12 if vkey != "n" else 0.0) + 0.12 * sin(phase * 2.0 + 0.6)
+	var body_tex: Texture2D = MARCH_HORSE_BODY.get(vkey, MARCH_HORSE_BODY["e"])
+	var rider_tex: Texture2D = MARCH_KNIGHT_TORSO.get(vkey, MARCH_KNIGHT_TORSO["e"])
+	var lance_tex: Texture2D = MARCH_KNIGHT_LANCE.get(vkey, MARCH_KNIGHT_LANCE["e"])
 
-	# 5. Şövalye gövde + miğfer sorgucu + arma kalkanı
+	if vkey == "n":
+		# Kuzeye giderken ön bacaklar gövdenin önünde kalmaz; arka bacaklar & kuyruk önde
+		_draw_textured_part(canvas, leg_tex_f, pos_fb, sin(ph_fb) * 0.12, u, mir, dark_tint)
+		_draw_textured_part(canvas, leg_tex_f, pos_ff, sin(ph_ff) * 0.12, u, mir, dark_tint)
+		_draw_textured_part(canvas, body_tex, body_center, body_pitch, u, mir, norm_tint)
+		_draw_textured_part(canvas, leg_tex_h, pos_hb, sin(ph_hb) * 0.12, u, mir, norm_tint)
+		_draw_textured_part(canvas, leg_tex_h, pos_hf, sin(ph_hf) * 0.12, u, mir, norm_tint)
+		_draw_textured_part(canvas, tail_tex, body_center + Vector2(tail_off.x * mir * u, tail_off.y * u), tail_rot, u, mir, norm_tint)
+	elif vkey == "s":
+		# Güneye gelirken kuyruk gizli; arka bacaklar gövde arkasında, ön bacaklar önde
+		_draw_textured_part(canvas, leg_tex_h, pos_hb, sin(ph_hb) * 0.12, u, mir, dark_tint)
+		_draw_textured_part(canvas, leg_tex_h, pos_hf, sin(ph_hf) * 0.12, u, mir, dark_tint)
+		_draw_textured_part(canvas, body_tex, body_center, body_pitch, u, mir, norm_tint)
+		_draw_textured_part(canvas, leg_tex_f, pos_fb, sin(ph_fb) * 0.12, u, mir, norm_tint)
+		_draw_textured_part(canvas, leg_tex_f, pos_ff, sin(ph_ff) * 0.12, u, mir, norm_tint)
+	else:
+		# E / W / SE / SW / NE / NW
+		_draw_textured_part(canvas, leg_tex_h, pos_hb, sin(ph_hb) * swing_scale, u, mir, dark_tint)
+		_draw_textured_part(canvas, leg_tex_f, pos_fb, sin(ph_fb) * swing_scale, u, mir, dark_tint)
+		_draw_textured_part(canvas, tail_tex, body_center + Vector2(tail_off.x * mir * u, tail_off.y * u), tail_rot, u, mir, norm_tint)
+		_draw_textured_part(canvas, body_tex, body_center, body_pitch, u, mir, norm_tint)
+		_draw_textured_part(canvas, leg_tex_h, pos_hf, sin(ph_hf) * swing_scale, u, mir, norm_tint)
+		_draw_textured_part(canvas, leg_tex_f, pos_ff, sin(ph_ff) * swing_scale, u, mir, norm_tint)
+
 	var rider_bounce := (0.5 - 0.5 * cos(phase * 2.0 - 0.5)) * 2.5 * u
-	var rider_pos := body_center + Vector2(-2.0 * facing * u, -17.0 * u - rider_bounce)
-	var rider_rot := body_pitch * 0.6 + 0.04 * sin(phase)
-	_draw_textured_part(canvas, TexMarchKnightTorso, rider_pos, rider_rot, u, facing, herald_tint)
+	var rider_pos := body_center + Vector2(rider_off.x * mir * u, rider_off.y * u - rider_bounce)
+	var rider_rot := body_pitch * 0.5 + 0.035 * sin(phase) * stride_horiz
+	var lance_rot := sin(phase * 2.0) * 0.04 + 0.03 * sin(anim_t * 7.5) + rem_rot * 0.55
 
-	# 6. Kargı kolu & dalgalanan sancak
-	var lance_rot := sin(phase * 2.0) * 0.045 + 0.03 * sin(anim_t * 7.5)
-	_draw_textured_part(canvas, TexMarchKnightLance, rider_pos + Vector2(-3.0 * facing * u, -15.0 * u), lance_rot, u, facing, herald_tint)
+	if away:
+		_draw_textured_part(canvas, lance_tex, rider_pos + Vector2(lance_off.x * mir * u, lance_off.y * u), lance_rot, u, mir, herald_tint)
+		_draw_textured_part(canvas, rider_tex, rider_pos, rider_rot, u, mir, herald_tint)
+	else:
+		_draw_textured_part(canvas, rider_tex, rider_pos, rider_rot, u, mir, herald_tint)
+		_draw_textured_part(canvas, lance_tex, rider_pos + Vector2(lance_off.x * mir * u, lance_off.y * u), lance_rot, u, mir, herald_tint)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _draw_foot_knight(canvas: Control, ground_pos: Vector2, facing: float, phase: float, accent_col: Color, u: float) -> void:
+func _draw_foot_knight(canvas: Control, ground_pos: Vector2, dir: Vector2, phase: float, accent_col: Color, u: float) -> void:
+	var vi := _dir_to_view_info(dir)
+	var vkey := str(vi["key"])
+	var mir := float(vi["mirror"])
+	var n_dir := vi["dir"] as Vector2
+	var away := bool(vi["away"])
+	var rem_rot := float(vi["rem_rot"])
+
 	var step := sin(phase)
+	var stride_horiz := absf(n_dir.x)
+	var swing_amp := lerpf(0.14, 0.48, stride_horiz)
+	var step_vec_amp := 4.2 * u
 	var lift_f := maxf(0.0, cos(phase)) * 3.8 * u
 	var lift_b := maxf(0.0, -cos(phase)) * 3.8 * u
-	var bob := absf(step) * 3.4 * u
+	var bob := absf(step) * 3.2 * u
+
 	var dark_tint := Color(0.75, 0.72, 0.70, accent_col.a)
 	var norm_tint := Color(1.0, 1.0, 1.0, accent_col.a)
 	var tabard_tint := accent_col.lerp(Color.WHITE, 0.40)
@@ -1454,38 +1619,67 @@ func _draw_foot_knight(canvas: Control, ground_pos: Vector2, facing: float, phas
 
 	canvas.draw_circle(ground_pos + Vector2(0.0, 2.0 * u), 18.0 * u, Color(0.0, 0.0, 0.0, 0.36))
 	var hip_pos := ground_pos + Vector2(0.0, -34.0 * u - bob)
-
-	# 1. Uzak bacak + pelerin
-	_draw_textured_part(canvas, TexMarchFootLeg, hip_pos + Vector2(-2.0 * facing * u, -lift_b), -step * 0.48, u, facing, dark_tint)
-	_draw_textured_part(canvas, TexMarchFootCape, hip_pos + Vector2(-4.0 * facing * u, -21.0 * u), 0.08 + step * 0.10, u, facing, tabard_tint)
-
-	# 2. Çelik göğüslük + miğferli gövde
 	var torso_pos := hip_pos + Vector2(0.0, -8.0 * u)
-	_draw_textured_part(canvas, TexMarchFootTorso, torso_pos, 0.05 + absf(step) * 0.03, u, facing, tabard_tint)
 
-	# 3. Yakın bacak
-	_draw_textured_part(canvas, TexMarchFootLeg, hip_pos + Vector2(2.0 * facing * u, -lift_f), step * 0.48, u, facing, norm_tint)
+	var leg_tex: Texture2D = TexMarchFootLegFB if (vkey == "n" or vkey == "s") else TexMarchFootLeg
+	var leg_l_off := Vector2(-4.5, 0.0) if (vkey == "n" or vkey == "s") else Vector2(-2.0, 0.0)
+	var leg_r_off := Vector2(4.5, 0.0) if (vkey == "n" or vkey == "s") else Vector2(2.0, 0.0)
+	var p_leg_b := hip_pos + Vector2(leg_l_off.x * mir * u, -lift_b) - n_dir * (step * step_vec_amp)
+	var p_leg_f := hip_pos + Vector2(leg_r_off.x * mir * u, -lift_f) + n_dir * (step * step_vec_amp)
 
-	# 4. Kalkan ve teber/mızrak kolu (ters faz salınımı)
-	var sh_pos := torso_pos + Vector2(2.0 * facing * u, -12.0 * u)
-	_draw_textured_part(canvas, TexMarchFootShield, sh_pos, -step * 0.18, u, facing, tabard_tint)
-	_draw_textured_part(canvas, TexMarchFootWeapon, sh_pos + Vector2(-2.0 * facing * u, 1.0 * u), step * 0.22, u, facing, norm_tint)
+	var cape_tex: Texture2D = MARCH_FOOT_CAPE.get(vkey, MARCH_FOOT_CAPE["e"])
+	var torso_tex: Texture2D = MARCH_FOOT_TORSO.get(vkey, MARCH_FOOT_TORSO["e"])
+	var shield_tex: Texture2D = MARCH_FOOT_SHIELD.get(vkey, MARCH_FOOT_SHIELD["e"])
+	var weapon_tex: Texture2D = MARCH_FOOT_WEAPON.get(vkey, MARCH_FOOT_WEAPON["e"])
+
+	var sh_off := Vector2(2.0, -12.0)
+	var wp_off := Vector2(0.0, -11.0)
+	if vkey == "s":
+		sh_off = Vector2(-9.0, -12.0); wp_off = Vector2(9.0, -11.0)
+	elif vkey == "n":
+		sh_off = Vector2(-9.0, -12.0); wp_off = Vector2(9.0, -12.0)
+
+	_draw_textured_part(canvas, leg_tex, p_leg_b, -step * swing_amp, u, mir, dark_tint)
+	if not away:
+		_draw_textured_part(canvas, cape_tex, hip_pos + Vector2(-3.0 * mir * u, -21.0 * u), (0.06 + step * 0.10) * stride_horiz, u, mir, tabard_tint)
+	_draw_textured_part(canvas, torso_tex, torso_pos, (0.04 + absf(step) * 0.03) * stride_horiz, u, mir, tabard_tint)
+	_draw_textured_part(canvas, leg_tex, p_leg_f, step * swing_amp, u, mir, norm_tint)
+	if away:
+		_draw_textured_part(canvas, shield_tex, torso_pos + Vector2(sh_off.x * mir * u, sh_off.y * u), -step * 0.14, u, mir, tabard_tint)
+		_draw_textured_part(canvas, weapon_tex, torso_pos + Vector2(wp_off.x * mir * u, wp_off.y * u), step * 0.16 + rem_rot * 0.5, u, mir, norm_tint)
+		_draw_textured_part(canvas, cape_tex, hip_pos + Vector2(0.0, -21.0 * u), step * 0.06, u, mir, tabard_tint)
+	else:
+		_draw_textured_part(canvas, shield_tex, torso_pos + Vector2(sh_off.x * mir * u, sh_off.y * u), -step * 0.16, u, mir, tabard_tint)
+		_draw_textured_part(canvas, weapon_tex, torso_pos + Vector2(wp_off.x * mir * u, wp_off.y * u), step * 0.18 + rem_rot * 0.5, u, mir, norm_tint)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-func _draw_pack_mule(canvas: Control, ground_pos: Vector2, facing: float, phase: float, col: Color) -> void:
+func _draw_pack_mule(canvas: Control, ground_pos: Vector2, dir: Vector2, phase: float, col: Color) -> void:
+	var vi := _dir_to_view_info(dir)
+	var vkey := str(vi["key"])
+	var mir := float(vi["mirror"])
+	var n_dir := vi["dir"] as Vector2
+	var stride_horiz := absf(n_dir.x)
+
 	var u := 0.92
-	var bob := absf(sin(phase)) * 2.5 * u
+	var bob := absf(sin(phase)) * 2.4 * u
 	var hip_pos := ground_pos + Vector2(0.0, -18.0 * u - bob)
 	var dark_tint := Color(0.76, 0.72, 0.70, col.a)
 	var norm_tint := Color(1.0, 1.0, 1.0, col.a)
+	var m_body_tex: Texture2D = MARCH_MULE_BODY.get(vkey, MARCH_MULE_BODY["e"])
 
-	canvas.draw_circle(ground_pos + Vector2(0.0, 2.0 * u), 24.0 * u, Color(0.0, 0.0, 0.0, 0.36))
-	_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(-15.0 * facing * u, 0.0), sin(phase + PI * 0.75) * 0.36, u, facing, dark_tint)
-	_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(14.0 * facing * u, 0.0), sin(phase + PI * 0.25) * 0.36, u, facing, dark_tint)
-	_draw_textured_part(canvas, TexMarchMuleBody, hip_pos + Vector2(0.0, -9.0 * u), sin(phase) * 0.03, u, facing, norm_tint)
-	_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(-12.0 * facing * u, 1.0 * u), sin(phase + PI * 1.75) * 0.36, u, facing, norm_tint)
-	_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(12.0 * facing * u, 1.0 * u), sin(phase + PI * 1.25) * 0.36, u, facing, norm_tint)
+	canvas.draw_circle(ground_pos + Vector2(0.0, 2.0 * u), 23.0 * u, Color(0.0, 0.0, 0.0, 0.36))
+	var swing_m := lerpf(0.14, 0.36, stride_horiz)
+	if vkey == "s" or vkey == "n":
+		_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(-8.0 * u, 0.0) + n_dir * (sin(phase) * 3.0 * u), sin(phase) * 0.12, u, mir, dark_tint)
+		_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(8.0 * u, 0.0) - n_dir * (sin(phase) * 3.0 * u), -sin(phase) * 0.12, u, mir, dark_tint)
+		_draw_textured_part(canvas, m_body_tex, hip_pos + Vector2(0.0, -9.0 * u), 0.0, u, mir, norm_tint)
+	else:
+		_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(-14.0 * mir * u, 0.0), sin(phase + PI * 0.75) * swing_m, u, mir, dark_tint)
+		_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(13.0 * mir * u, 0.0), sin(phase + PI * 0.25) * swing_m, u, mir, dark_tint)
+		_draw_textured_part(canvas, m_body_tex, hip_pos + Vector2(0.0, -9.0 * u), sin(phase) * 0.03 * stride_horiz, u, mir, norm_tint)
+		_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(-11.0 * mir * u, 1.0 * u), sin(phase + PI * 1.75) * swing_m, u, mir, norm_tint)
+		_draw_textured_part(canvas, TexMarchMuleLeg, hip_pos + Vector2(11.0 * mir * u, 1.0 * u), sin(phase + PI * 1.25) * swing_m, u, mir, norm_tint)
 	canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -1500,37 +1694,50 @@ func _draw_marching_soldiers(
 	anim_t: float,
 	accent_col: Color
 ) -> void:
-	var facing := 1.0 if dir.x >= 0.0 else -1.0
-	var perp := Vector2(-dir.y, dir.x)
+	var n_dir := dir.normalized() if dir.length() > 0.001 else Vector2.RIGHT
+	var perp := Vector2(-n_dir.y, n_dir.x)
 
+	var queue: Array = []
 	if is_trade:
 		for idx in range(2):
-			var mp := pos + perp * (18.0 if idx == 0 else -18.0) - dir * (float(idx) * 28.0)
-			_draw_pack_mule(canvas, mp, facing, anim_t * 7.8 + float(idx) * 1.6, accent_col)
-		return
-
-	var total_u := 0
-	for uk in units.keys():
-		total_u += int(units.get(uk, 0))
-	var has_cav := int(units.get("light", 0)) + int(units.get("heavy", 0)) + int(units.get("snob", 0)) > 0
-	var use_knight := has_cav or total_u >= 10
-
-	var banner_tint := Color(0.28, 0.72, 0.92, accent_col.a) if is_returning else accent_col
-	if use_knight:
-		# Öncü Zırhlı Süvari Şövalye + arkasında eşlikçi mızraklı piyadeler
-		_draw_mounted_knight(canvas, pos + dir * 18.0, facing, anim_t * 8.4, anim_t, banner_tint)
-		var foot_n := 1 if total_u < 25 else 2
-		for fi in range(foot_n):
-			var side := -1.0 if fi == 0 else 1.0
-			var fp := pos - dir * 18.0 + perp * (side * 24.0)
-			_draw_foot_knight(canvas, fp, facing, anim_t * 9.6 + float(fi) * 1.4, banner_tint, 0.88)
+			var mp := pos + perp * (18.0 if idx == 0 else -18.0) - n_dir * (float(idx) * 28.0)
+			queue.append({"kind": "mule", "pos": mp, "phase": anim_t * 7.8 + float(idx) * 1.6, "col": accent_col, "u": 0.92})
 	else:
-		var squad_count := 1 if total_u <= 3 else 2
-		if squad_count == 1:
-			_draw_foot_knight(canvas, pos + Vector2(0.0, 12.0), facing, anim_t * 9.8, banner_tint, 0.96)
+		var total_u := 0
+		for uk in units.keys():
+			total_u += int(units.get(uk, 0))
+		var has_cav := int(units.get("light", 0)) + int(units.get("heavy", 0)) + int(units.get("snob", 0)) > 0
+		var use_knight := has_cav or total_u >= 10
+
+		var banner_tint := Color(0.28, 0.72, 0.92, accent_col.a) if is_returning else accent_col
+		if use_knight:
+			queue.append({"kind": "knight", "pos": pos + n_dir * 18.0, "phase": anim_t * 8.4, "col": banner_tint, "u": 0.94})
+			var foot_n := 1 if total_u < 25 else 2
+			for fi in range(foot_n):
+				var side := -1.0 if fi == 0 else 1.0
+				var fp := pos - n_dir * 18.0 + perp * (side * 24.0)
+				queue.append({"kind": "foot", "pos": fp, "phase": anim_t * 9.6 + float(fi) * 1.4, "col": banner_tint, "u": 0.88})
 		else:
-			_draw_foot_knight(canvas, pos + perp * 16.0 + dir * 10.0, facing, anim_t * 9.8, banner_tint, 0.92)
-			_draw_foot_knight(canvas, pos - perp * 16.0 - dir * 12.0, facing, anim_t * 9.8 + 1.5, banner_tint, 0.92)
+			var squad_count := 1 if total_u <= 3 else 2
+			if squad_count == 1:
+				queue.append({"kind": "foot", "pos": pos + Vector2(0.0, 12.0), "phase": anim_t * 9.8, "col": banner_tint, "u": 0.96})
+			else:
+				queue.append({"kind": "foot", "pos": pos + perp * 16.0 + n_dir * 10.0, "phase": anim_t * 9.8, "col": banner_tint, "u": 0.92})
+				queue.append({"kind": "foot", "pos": pos - perp * 16.0 - n_dir * 12.0, "phase": anim_t * 9.8 + 1.5, "col": banner_tint, "u": 0.92})
+
+	# Gerçekçi 2.5D Y-sıralaması (yukarıdaki birim altta kalır)
+	queue.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["pos"] as Vector2).y < (b["pos"] as Vector2).y)
+	for item in queue:
+		var k := str(item["kind"])
+		var ipos: Vector2 = item["pos"]
+		var iphase := float(item["phase"])
+		var icol: Color = item["col"]
+		if k == "knight":
+			_draw_mounted_knight(canvas, ipos, n_dir, iphase, anim_t, icol)
+		elif k == "mule":
+			_draw_pack_mule(canvas, ipos, n_dir, iphase, icol)
+		else:
+			_draw_foot_knight(canvas, ipos, n_dir, iphase, icol, float(item["u"]))
 
 
 # ---------------------------------------------------------------- Üst Bar Hareket Durumu
@@ -1740,20 +1947,17 @@ func _refresh_movement_status_bar() -> void:
 	var now: int = _effective_now()
 	var my_movements: Array = _collect_my_movements(gs)
 
-	if my_movements.is_empty():
-		movement_status_bar.hide()
-		if bottom_march_bar != null:
-			bottom_march_bar.hide()
-		var legend = get_node_or_null("Legend")
-		if legend != null:
-			legend.show()
-		return
-
+	# Üstteki hareket çubuğu kaldırıldı; haritada sadece alttaki sefer bilgi barı gösterilir.
+	movement_status_bar.hide()
 	var legend_node = get_node_or_null("Legend")
 	if legend_node != null:
-		legend_node.hide()
+		legend_node.show()
 
-	movement_status_bar.show()
+	if my_movements.is_empty():
+		if bottom_march_bar != null:
+			bottom_march_bar.hide()
+		return
+
 	var send_panel_open := (send_troops_panel != null and send_troops_panel.visible)
 	if bottom_march_bar != null:
 		if send_panel_open:
@@ -2002,11 +2206,7 @@ func _check_movement_click(screen_click_pos: Vector2) -> void:
 		var current_march_pos := vis_start.lerp(vis_end, progress)
 
 		var screen_march_pos := (current_march_pos - _camera_pos) * _zoom + map_container.size * 0.5
-		var banner_w := 240.0 * _zoom
-		var banner_h := 46.0 * _zoom
-		var banner_rect := Rect2(screen_march_pos.x - banner_w * 0.5, screen_march_pos.y - 62.0 * _zoom, banner_w, banner_h)
-
-		if screen_click_pos.distance_to(screen_march_pos) <= 55.0 or banner_rect.grow(12.0).has_point(screen_click_pos):
+		if screen_click_pos.distance_to(screen_march_pos) <= 64.0:
 			_open_movement_details(m)
 			return
 
