@@ -109,6 +109,26 @@ func _run_tests() -> void:
 		"Keşif sabit adresi ve canlı tünelleri aday listesine ekliyor")
 	nm2.queue_free()
 
+	# 6c) Gerçek ağ arızası: erişilemeyen ilk adresten sabit adrese otomatik geçiş.
+	var nm3 = NM_SCRIPT.new()
+	root.add_child(nm3)
+	await process_frame
+	nm3._server_candidates = ["https://127.0.0.1:1", STABLE]
+	nm3.server_url = "https://127.0.0.1:1"
+	var reachable := [false]
+	nm3.server_status_changed.connect(func(ok: bool, _data: Dictionary):
+		if ok:
+			reachable[0] = true
+	)
+	nm3.check_server()
+	var waited_failover := 0
+	while not reachable[0] and waited_failover < 100:
+		await create_timer(0.1).timeout
+		waited_failover += 1
+	_check(reachable[0], "Erişilemeyen ilk adresten sabit adrese otomatik geçiş yapılıyor")
+	_check(nm3.server_url == STABLE, "Arıza sonrası aktif adres sabit Tailscale adresi oluyor")
+	nm3.queue_free()
+
 	# 7) Keşif ucu üç adresi de yayınlıyor.
 	var ep = await _http_get(PRIMARY + "/api/endpoints")
 	var ep_data = JSON.parse_string(str(ep[1]))
