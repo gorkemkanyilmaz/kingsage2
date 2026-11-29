@@ -366,6 +366,19 @@ func get_diamonds() -> int:
 	return maxi(0, int(player_dict.get("diamonds", STARTER_DIAMONDS)))
 
 
+func grant_reward_diamonds(amount: int) -> int:
+	if amount <= 0:
+		return get_diamonds()
+	var gs := _game_state()
+	if gs == null:
+		return get_diamonds()
+	_ensure_player_wallet(gs)
+	var p := gs.get("player") as Dictionary
+	p["diamonds"] = maxi(0, int(p.get("diamonds", STARTER_DIAMONDS))) + amount
+	_emit_wallet_and_state(true)
+	return get_diamonds()
+
+
 func get_scrolls() -> Dictionary:
 	return _normalized_scrolls()
 

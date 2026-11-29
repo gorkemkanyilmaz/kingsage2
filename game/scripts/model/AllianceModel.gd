@@ -68,13 +68,13 @@ static func _generate_id(state: Dictionary) -> int:
 
 ## Oyuncunun ait olduğu ittifakı döndürür (yoksa boş sözlük).
 static func get_player_alliance(state: Dictionary, player_name: String) -> Dictionary:
-	if player_name.is_empty():
+	if player_name.strip_edges().is_empty():
 		return {}
 	for a in state.get("alliances", []):
 		if typeof(a) != TYPE_DICTIONARY:
 			continue
 		for m in (a as Dictionary).get("members", []):
-			if typeof(m) == TYPE_DICTIONARY and str((m as Dictionary).get("name", "")) == player_name:
+			if typeof(m) == TYPE_DICTIONARY and _matches(str((m as Dictionary).get("name", "")), player_name):
 				return a as Dictionary
 	return {}
 
@@ -151,6 +151,7 @@ static func create_alliance(
 		],
 		"invitations": [],
 		"join_requests": [],
+		"join_requests_resolved": {},
 		"join_requests_updated_unix": now,
 		"chat_messages": [
 			{
@@ -765,6 +766,14 @@ static func _calculate_player_points(state: Dictionary, p_name: String) -> int:
 	return maxi(total, 110)
 
 
+static func _ensure_jr_resolved(alliance: Dictionary) -> Dictionary:
+	var res = alliance.get("join_requests_resolved", {})
+	if typeof(res) != TYPE_DICTIONARY:
+		res = {}
+	alliance["join_requests_resolved"] = res
+	return res as Dictionary
+
+
 static func _remove_player_join_requests_everywhere(state: Dictionary, player_name: String) -> void:
 	var target_l := player_name.strip_edges().to_lower()
 	if target_l.is_empty():
@@ -784,6 +793,8 @@ static func _remove_player_join_requests_everywhere(state: Dictionary, player_na
 				arr.remove_at(i)
 				removed = true
 		if removed:
+			var jr_res := _ensure_jr_resolved(ad)
+			jr_res[target_l] = now
 			ad["join_requests_updated_unix"] = now
 
 
@@ -805,7 +816,13 @@ static func get_pending_join_request_count(state: Dictionary, player_name: Strin
 	if alliance.is_empty() or not is_leader(alliance, player_name):
 		return 0
 	var jrs = alliance.get("join_requests", [])
-	return (jrs as Array).size() if typeof(jrs) == TYPE_ARRAY else 0
+	if typeof(jrs) != TYPE_ARRAY:
+		return 0
+	var cnt := 0
+	for r in (jrs as Array):
+		if typeof(r) == TYPE_DICTIONARY and not str((r as Dictionary).get("player_name", "")).strip_edges().is_empty():
+			cnt += 1
+	return cnt
 
 
 static func request_join_alliance(state: Dictionary, player_name: String, alliance_id: int) -> Dictionary:
@@ -823,13 +840,16 @@ static func request_join_alliance(state: Dictionary, player_name: String, allian
 		return {"ok": false, "message": "Bu ittifaka zaten bekleyen bir isteğiniz var."}
 
 	var now := int(Time.get_unix_time_from_system())
+	var jr_res := _ensure_jr_resolved(alliance)
+	var prev_res := int(jr_res.get(clean_p.to_lower(), 0))
+	var req_ts := maxi(now, prev_res + 1)
 	var pts := _calculate_player_points(state, clean_p)
 	(alliance["join_requests"] as Array).append({
 		"player_name": clean_p,
 		"points": pts,
-		"created_unix": now,
+		"created_unix": req_ts,
 	})
-	alliance["join_requests_updated_unix"] = now
+	alliance["join_requests_updated_unix"] = req_ts
 
 	var leader_n := str(alliance.get("leader", "")).strip_edges()
 	if not leader_n.is_empty():
@@ -861,8 +881,11 @@ static func cancel_join_request(state: Dictionary, player_name: String, alliance
 	var arr := jrs as Array
 	for i in range(arr.size() - 1, -1, -1):
 		if typeof(arr[i]) == TYPE_DICTIONARY and str((arr[i] as Dictionary).get("player_name", "")).strip_edges().to_lower() == target_l:
+			var c_u := int((arr[i] as Dictionary).get("created_unix", 0))
+			var now := maxi(int(Time.get_unix_time_from_system()), c_u)
 			arr.remove_at(i)
-			alliance["join_requests_updated_unix"] = int(Time.get_unix_time_from_system())
+			_ensure_jr_resolved(alliance)[target_l] = now
+			alliance["join_requests_updated_unix"] = now
 			return {"ok": true, "message": "Katılma isteği iptal edildi."}
 	return {"ok": false, "message": "Bekleyen istek bulunamadı."}
 
@@ -896,9 +919,12 @@ static func respond_join_request(
 	if found_idx < 0:
 		return {"ok": false, "message": "Başvuru bulunamadı."}
 
+	var req_c_u := int(req_dict.get("created_unix", 0))
 	arr.remove_at(found_idx)
 	var now := int(Time.get_unix_time_from_system())
-	alliance["join_requests_updated_unix"] = now
+	var res_ts := maxi(now, req_c_u)
+	_ensure_jr_resolved(alliance)[app_l] = res_ts
+	alliance["join_requests_updated_unix"] = res_ts
 
 	if not accept:
 		if typeof(state.get("messages")) != TYPE_ARRAY:

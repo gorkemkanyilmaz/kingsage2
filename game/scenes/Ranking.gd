@@ -188,10 +188,12 @@ static func compute_player_rankings(state: Dictionary) -> Array[Dictionary]:
 		if typeof(v_raw) != TYPE_DICTIONARY:
 			continue
 		var v: Dictionary = v_raw
+		if bool(v.get("is_bandit", false)) or bool(v.get("is_abandoned", false)) or bool(v.get("is_barbarian", false)):
+			continue
 		var owner := str(v.get("owner", "")).strip_edges()
-		if owner.is_empty():
-			owner = "Barbar"
 		var owner_key := owner.to_lower()
+		if owner.is_empty() or owner_key.begins_with("haydut") or owner_key == "barbar" or owner_key == "terk edilmiş köy":
+			continue
 		var pts := int(v.get("points", 0))
 		if not by_owner.has(owner_key):
 			by_owner[owner_key] = {

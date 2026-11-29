@@ -2151,6 +2151,56 @@ func _merge_alliance_chat(base_chat: Variant, inc_chat: Variant) -> Array:
 	return out
 
 
+func _merge_alliance_join_requests(target_a: Dictionary, other_a: Dictionary) -> void:
+	var t_res_raw = target_a.get("join_requests_resolved", {})
+	var o_res_raw = other_a.get("join_requests_resolved", {})
+	var merged_res: Dictionary = {}
+	if typeof(t_res_raw) == TYPE_DICTIONARY:
+		for rk in (t_res_raw as Dictionary).keys():
+			merged_res[str(rk).strip().to_lower()] = int((t_res_raw as Dictionary)[rk])
+	if typeof(o_res_raw) == TYPE_DICTIONARY:
+		for rk in (o_res_raw as Dictionary).keys():
+			var k_l := str(rk).strip().to_lower()
+			merged_res[k_l] = maxi(int(merged_res.get(k_l, 0)), int((o_res_raw as Dictionary)[rk]))
+
+	var mem_keys: Dictionary = {}
+	var mems_arr = target_a.get("members", [])
+	if typeof(mems_arr) == TYPE_ARRAY:
+		for m in (mems_arr as Array):
+			if typeof(m) == TYPE_DICTIONARY:
+				var mn := str((m as Dictionary).get("name", "")).strip().to_lower()
+				if not mn.is_empty():
+					mem_keys[mn] = true
+
+	var merged_jrs: Dictionary = {}
+	for src_a in [other_a, target_a]:
+		var jrs = src_a.get("join_requests", [])
+		if typeof(jrs) != TYPE_ARRAY:
+			continue
+		for jr_raw in (jrs as Array):
+			if typeof(jr_raw) != TYPE_DICTIONARY:
+				continue
+			var jr := (jr_raw as Dictionary).duplicate(true)
+			var jk := str(jr.get("player_name", "")).strip().to_lower()
+			if jk.is_empty() or mem_keys.has(jk):
+				continue
+			var c_ts := int(jr.get("created_unix", 0))
+			if int(merged_res.get(jk, 0)) >= c_ts and c_ts > 0:
+				continue
+			if not merged_jrs.has(jk) or c_ts >= int((merged_jrs[jk] as Dictionary).get("created_unix", 0)):
+				merged_jrs[jk] = jr
+
+	var out_jrs: Array = []
+	for jk in merged_jrs.keys():
+		out_jrs.append(merged_jrs[jk])
+	target_a["join_requests"] = out_jrs
+	target_a["join_requests_resolved"] = merged_res
+	target_a["join_requests_updated_unix"] = maxi(
+		int(target_a.get("join_requests_updated_unix", 0)),
+		int(other_a.get("join_requests_updated_unix", 0))
+	)
+
+
 func _merge_alliances_arrays(local_allies: Array, cloud_allies: Array, p_name: String, prefer_local_player: bool) -> Array:
 	var merged_map: Dictionary = {}
 	var order: Array[String] = []
@@ -2199,11 +2249,7 @@ func _merge_alliances_arrays(local_allies: Array, cloud_allies: Array, p_name: S
 					if int(prev_ca.get("diplomacy_updated_unix", 0)) > int(lad.get("diplomacy_updated_unix", 0)):
 						lad["diplomacy"] = prev_ca.get("diplomacy", lad.get("diplomacy", {}))
 						lad["diplomacy_updated_unix"] = prev_ca.get("diplomacy_updated_unix", 0)
-					var l_jr_ts := int(lad.get("join_requests_updated_unix", 0))
-					var c_jr_ts := int(prev_ca.get("join_requests_updated_unix", 0))
-					if c_jr_ts > l_jr_ts:
-						lad["join_requests"] = (prev_ca.get("join_requests", []) as Array).duplicate(true) if typeof(prev_ca.get("join_requests")) == TYPE_ARRAY else []
-						lad["join_requests_updated_unix"] = c_jr_ts
+					_merge_alliance_join_requests(lad, prev_ca)
 					merged_map[lk] = lad
 				else:
 					order.append(lk)
@@ -2224,9 +2270,7 @@ func _merge_alliances_arrays(local_allies: Array, cloud_allies: Array, p_name: S
 				if int(lad.get("diplomacy_updated_unix", 0)) > int(existing_other.get("diplomacy_updated_unix", 0)):
 					existing_other["diplomacy"] = lad.get("diplomacy", existing_other.get("diplomacy", {}))
 					existing_other["diplomacy_updated_unix"] = lad.get("diplomacy_updated_unix", 0)
-				if int(lad.get("join_requests_updated_unix", 0)) > int(existing_other.get("join_requests_updated_unix", 0)):
-					existing_other["join_requests"] = (lad.get("join_requests", []) as Array).duplicate(true) if typeof(lad.get("join_requests")) == TYPE_ARRAY else []
-					existing_other["join_requests_updated_unix"] = lad.get("join_requests_updated_unix", 0)
+				_merge_alliance_join_requests(existing_other, lad)
 			elif not merged_map.has(lk):
 				var cr := int(lad.get("created_unix", 0))
 				if cr > 0 and int(Time.get_unix_time_from_system()) - cr <= 30:
@@ -2847,11 +2891,17 @@ func _compute_cloud_poll_sig(res_data: Dictionary, cloud_w: Dictionary, cloud_ts
 			var ad := ra as Dictionary
 			var mems = ad.get("members", [])
 			var jrs = ad.get("join_requests", [])
-			ally_parts.append("%s:%d:%d:%d" % [
+			var jr_names: Array[String] = []
+			if typeof(jrs) == TYPE_ARRAY:
+				for j_it in (jrs as Array):
+					if typeof(j_it) == TYPE_DICTIONARY:
+						jr_names.append(str((j_it as Dictionary).get("player_name", "")).strip_edges().to_lower())
+			ally_parts.append("%s:%d:%d:%d:%s" % [
 				str(ad.get("id", ad.get("tag", ""))),
 				(mems as Array).size() if typeof(mems) == TYPE_ARRAY else 0,
 				(jrs as Array).size() if typeof(jrs) == TYPE_ARRAY else 0,
-				int(ad.get("join_requests_updated_unix", 0))
+				int(ad.get("join_requests_updated_unix", 0)),
+				";".join(jr_names),
 			])
 	return "%s|%d|%s|%d|%d|%d|%d|%d|%d|%d|%s|%s|%s" % [
 		str(res_data.get("updated_unix", 0)),

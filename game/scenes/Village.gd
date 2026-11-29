@@ -2046,9 +2046,11 @@ func _refresh_lord_hud() -> void:
 func _ensure_alliance_notif_badge() -> void:
 	if btn_alliance == null or (_alliance_notif_badge != null and is_instance_valid(_alliance_notif_badge)):
 		return
+	btn_alliance.clip_contents = false
 	var b := PanelContainer.new()
 	b.name = "AllianceNotifBadge"
 	b.visible = false
+	b.z_index = 10
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.anchor_left = 1.0
 	b.anchor_right = 1.0

@@ -12,6 +12,7 @@ const FontCinzelBold := preload("res://assets/fonts/Cinzel-Bold.ttf")
 var _active_tab: String = "chat"
 var _non_member_tab: String = "create"
 var _last_rendered_alliance_id: int = -999
+var _last_rendered_join_req_sig: String = ""
 var _is_member_view_rendered: bool = false
 var _suppress_state_refresh: bool = false
 var _create_name_input: LineEdit = null
@@ -110,6 +111,22 @@ func _capture_input_drafts() -> void:
 		_draft_diplo_search = _diplo_search_input.text
 
 
+func _join_req_sig(alliance: Dictionary) -> String:
+	if alliance.is_empty():
+		return ""
+	var jrs = alliance.get("join_requests", [])
+	if typeof(jrs) != TYPE_ARRAY:
+		return ""
+	var names: Array[String] = []
+	for r in (jrs as Array):
+		if typeof(r) == TYPE_DICTIONARY:
+			var pn := str((r as Dictionary).get("player_name", "")).strip_edges().to_lower()
+			if not pn.is_empty():
+				names.append(pn)
+	names.sort()
+	return ",".join(names)
+
+
 func _on_state_changed() -> void:
 	if _suppress_state_refresh:
 		return
@@ -119,13 +136,15 @@ func _on_state_changed() -> void:
 	var p_name := str(gs.player.get("name", "Kral"))
 	var alliance: Dictionary = AllianceModelScript.get_player_alliance(gs.to_dict(), p_name)
 	var aid: int = int(alliance.get("id", -1)) if not alliance.is_empty() else -1
+	var cur_jr_sig := _join_req_sig(alliance)
 	if aid == _last_rendered_alliance_id:
 		if _editing_announcement or _has_focused_text_input():
 			return
 		if not _is_member_view_rendered and _non_member_tab == "create":
 			return
 		if _is_member_view_rendered and _active_tab in ["invite", "diplomacy"]:
-			return
+			if _active_tab != "invite" or cur_jr_sig == _last_rendered_join_req_sig:
+				return
 	refresh_view()
 
 
@@ -150,6 +169,7 @@ func refresh_view() -> void:
 	var state: Dictionary = gs.to_dict()
 	var alliance: Dictionary = AllianceModelScript.get_player_alliance(state, p_name)
 	_last_rendered_alliance_id = int(alliance.get("id", -1)) if not alliance.is_empty() else -1
+	_last_rendered_join_req_sig = _join_req_sig(alliance)
 	_is_member_view_rendered = not alliance.is_empty()
 
 	if alliance.is_empty():

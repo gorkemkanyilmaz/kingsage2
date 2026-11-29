@@ -13,6 +13,7 @@ extends CanvasLayer
 const RulesEngineScript := preload("res://scripts/rules/RulesEngine.gd")
 const GameDataScript := preload("res://autoload/GameData.gd")
 const AllianceModelScript := preload("res://scripts/model/AllianceModel.gd")
+const LordModelScript := preload("res://scripts/model/LordModel.gd")
 
 const FontNunitoBold := preload("res://assets/fonts/Nunito-Bold.ttf")
 const FontNunitoSemiBold := preload("res://assets/fonts/Nunito-SemiBold.ttf")
@@ -24,6 +25,17 @@ const TexRoyalSeal := preload("res://assets/sprites/ui/tutorial/royal_decree_sea
 const IconWood := preload("res://assets/sprites/ui/nano_banana/sharp_icon_wood.png")
 const IconStone := preload("res://assets/sprites/ui/nano_banana/sharp_icon_stone.png")
 const IconIron := preload("res://assets/sprites/ui/nano_banana/sharp_icon_iron.png")
+const IconDiamond := preload("res://assets/sprites/ui/nano_banana/sharp_icon_diamond.png")
+
+const LORD_SET_SLOTS: Array[Dictionary] = [
+	{"key": "helmet", "label": "Kask"},
+	{"key": "chest", "label": "Göğüslük"},
+	{"key": "pants", "label": "Pantolon"},
+	{"key": "gloves", "label": "Eldiven"},
+	{"key": "boots", "label": "Ayakkabı"},
+	{"key": "shield", "label": "Kalkan"},
+	{"key": "sword", "label": "Kılıç"},
+]
 
 ## Testler tarafından headless modda görev HUD'unu aktif etmek için kullanılır.
 var quest_enabled_in_headless: bool = false
@@ -59,6 +71,9 @@ var _empty_banner: Label
 var _modal_backdrop: ColorRect
 var _modal_center: CenterContainer
 var _detail_modal: PanelContainer
+var _modal_stylebox: StyleBoxFlat
+var _modal_premium_banner: PanelContainer
+var _modal_premium_label: Label
 var _modal_seal: TextureRect
 var _modal_category: Label
 var _modal_title: Label
@@ -67,6 +82,7 @@ var _modal_vizier_text: RichTextLabel
 var _modal_req_label: RichTextLabel
 var _modal_prog_bar: ProgressBar
 var _modal_prog_label: Label
+var _modal_rew_stylebox: StyleBoxFlat
 var _modal_reward_row: HBoxContainer
 var _modal_goto_box: VBoxContainer
 var _modal_btn_goto: Button
@@ -472,6 +488,20 @@ const QUEST_DEFS: Array[Dictionary] = [
 		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] [b]Akıncı[/b] (Kışla Sv.7) saat gibi hızlı akınlar yapıp bol ganimet taşır; [b]Kara Şövalye[/b] (Kışla Sv.16) ise en zırhlı elit süvaridir. Toplam [b]20 Süvari[/b] yetiştirin!"
 	},
 	{
+		"id": "q_lord_full_set_equip",
+		"is_premium": true,
+		"icon": "👑",
+		"category": "PREMİUM GÖREV • LORD EKİPMANI",
+		"title": "Lordun Tam Setini Kuşan (7 Parça)",
+		"target": 7,
+		"check_type": "lord_set_min_plus",
+		"min_plus": 0,
+		"goto_type": "lord_modal",
+		"goto_target": "",
+		"reward": {"diamonds": 50},
+		"vizier_desc": "[b][color=#66F2FF]Lordum, büyük bir krallık ödülü sizi bekliyor![/color][/b] Haritadaki [b]Haydut Köylerine[/b] saldırarak Lordunuz için kıyafet, kalkan ve silah parçaları (Kask, Göğüslük, Pantolon, Eldiven, Ayakkabı, Kalkan ve Kılıç) elde edin ve hepsini Lord ekranından kuşanın. Tüm seti tamamladığınızda [b][color=#66F2FF]50 Elmas[/color][/b] kazanacaksınız!"
+	},
+	{
 		"id": "q_train_spy_100",
 		"icon": "🦅",
 		"category": "KRALİYET İSTİHBARATI",
@@ -509,6 +539,20 @@ const QUEST_DEFS: Array[Dictionary] = [
 		"goto_target": "storage",
 		"reward": {"wood": 15000, "stone": 15000, "iron": 13000},
 		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] kuşatma silahları, Köşk ve Altın Zırh yüksek kaynak rezervleri gerektirir. Hem [b]Depo[/b] hem de [b]Değirmen[/b] binalarını [b]Seviye 12[/b]'ye çıkararak ambarları genişletin."
+	},
+	{
+		"id": "q_lord_full_set_plus3",
+		"is_premium": true,
+		"icon": "✨",
+		"category": "PREMİUM GÖREV • SET GELİŞTİRME",
+		"title": "Lordun Tüm Setini +3 Yap",
+		"target": 7,
+		"check_type": "lord_set_min_plus",
+		"min_plus": 3,
+		"goto_type": "lord_modal",
+		"goto_target": "",
+		"reward": {"diamonds": 30},
+		"vizier_desc": "[b][color=#66F2FF]Lordum,[/color][/b] zırhınızı ve silahlarınızı güçlendirme zamanı! Lord ekranında [b]Lord Geliştirme Parşömeni[/b] kullanarak Kask, Göğüslük, Pantolon, Eldiven, Ayakkabı, Kalkan ve Kılıç slotlarındaki tüm ekipmanları en az [b]+3[/b] seviyesine yükseltin ve üzerinizde kuşanılı tutun. Ödülünüz: [b][color=#66F2FF]30 Elmas[/color][/b]!"
 	},
 	{
 		"id": "q_garage_5",
@@ -552,6 +596,20 @@ const QUEST_DEFS: Array[Dictionary] = [
 		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] yüksek surları yıkacak [b]Şahmerdan[/b] kuşatma koçbaşlarını üretebilmek için önce [b]Kışla Seviye 20[/b]'ye ulaşmalı ve Şahmerdan teknolojisini araştırmalısınız."
 	},
 	{
+		"id": "q_lord_full_set_plus5",
+		"is_premium": true,
+		"icon": "🔥",
+		"category": "PREMİUM GÖREV • USTA DEMİRCİLİK",
+		"title": "Lordun Tüm Setini +5 Yap",
+		"target": 7,
+		"check_type": "lord_set_min_plus",
+		"min_plus": 5,
+		"goto_type": "lord_modal",
+		"goto_target": "",
+		"reward": {"diamonds": 50},
+		"vizier_desc": "[b][color=#66F2FF]Lordum,[/color][/b] krallığın en kudretli savaşçısına yaraşır bir donanım için Kask, Göğüslük, Pantolon, Eldiven, Ayakkabı, Kalkan ve Kılıç parçalarının tamamını en az [b]+5[/b] seviyesine yükseltip kuşanarak savaş gücünüzü katlayın. Bu büyük ustalığın ödülü: [b][color=#66F2FF]50 Elmas[/color][/b]!"
+	},
+	{
 		"id": "q_siege_weapons",
 		"icon": "🎯",
 		"category": "KUŞATMA SANATI",
@@ -590,6 +648,19 @@ const QUEST_DEFS: Array[Dictionary] = [
 		"goto_target": "smith",
 		"reward": {"wood": 32000, "stone": 42000, "iron": 36000},
 		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] bir asilzade zırhsız tahta çıkmaz! [b]Kuyumcu[/b] binasında Kont eğitebilmek için gereken değerli [b]Altın Zırh[/b] setleri basılır. [b]Köşk Sv.1[/b] tamamlandıktan sonra Kuyumcu'yu açabilirsiniz."
+	},
+	{
+		"id": "q_lord_rare_equipped",
+		"is_premium": true,
+		"icon": "💎",
+		"category": "PREMİUM GÖREV • NADİR GANİMET",
+		"title": "Lorda 1 Adet Nadir Eşya Kuşan",
+		"target": 1,
+		"check_type": "lord_rare_equipped",
+		"goto_type": "map",
+		"goto_target": "",
+		"reward": {"diamonds": 40},
+		"vizier_desc": "[b][color=#66F2FF]Lordum,[/color][/b] sıradan ganimetlerle yetinmeyin! [b]Nadir (Rare)[/b] dereceli özel ekipmanlar yalnızca haritadaki [b]seviyesi yüksek haydut köylerinden (Sv.6 ve üzeri)[/color][/b] yapılan zaferlerden düşer. Güçlü bir orduyla yüksek seviye Haydut Köylerine saldırın, en az [b]1 adet Nadir eşya[/b] düşürüp Lordunuzun üzerine kuşanın ve [b][color=#66F2FF]40 Elmas[/color][/b] kazanın!"
 	},
 	{
 		"id": "q_mint_gold_armour",
@@ -681,6 +752,11 @@ func _connect_signals() -> void:
 		bus.spy_mission_resolved.connect(_on_spy_resolved)
 	if bus.has_signal("village_conquered") and not bus.village_conquered.is_connected(_on_village_conquered):
 		bus.village_conquered.connect(_on_village_conquered)
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		var lm := (loop as SceneTree).root.get_node_or_null("LordManager")
+		if lm != null and lm.has_signal("lord_changed") and not lm.lord_changed.is_connected(_on_game_event):
+			lm.lord_changed.connect(_on_game_event)
 
 
 func _on_game_event() -> void:
@@ -1130,6 +1206,16 @@ func get_quest_progress(quest_id: String, gs_override: Node = null, skip_sync: b
 		"conquer_village":
 			var conq := maxi(int(stats.get("villages_conquered", 0)), 1 if p_vills.size() >= 2 else 0)
 			current = mini(target, conq)
+		"lord_set_min_plus":
+			var min_p := int(q.get("min_plus", 0))
+			var statuses := get_lord_set_slot_status(gs, min_p)
+			var met_cnt := 0
+			for st_item in statuses:
+				if bool(st_item.get("met", false)):
+					met_cnt += 1
+			current = mini(target, met_cnt)
+		"lord_rare_equipped":
+			current = 1 if _has_rare_lord_item_equipped(gs) else 0
 		_:
 			var fallback_bk := str(q.get("building_key", ""))
 			if not fallback_bk.is_empty():
@@ -1187,23 +1273,45 @@ func claim_quest(quest_id: String, gs_override: Node = null) -> bool:
 	var add_w := int(rew.get("wood", 0))
 	var add_s := int(rew.get("stone", 0))
 	var add_i := int(rew.get("iron", 0))
-	var res: Dictionary = v.get("resources", {})
-	res["wood"] = int(res.get("wood", 0)) + add_w
-	res["stone"] = int(res.get("stone", 0)) + add_s
-	res["iron"] = int(res.get("iron", 0)) + add_i
-	v["resources"] = res
+	var add_d := int(rew.get("diamonds", 0))
+	if add_w > 0 or add_s > 0 or add_i > 0:
+		var res: Dictionary = v.get("resources", {})
+		res["wood"] = int(res.get("wood", 0)) + add_w
+		res["stone"] = int(res.get("stone", 0)) + add_s
+		res["iron"] = int(res.get("iron", 0)) + add_i
+		v["resources"] = res
 
 	var vid := int(v.get("id", -1))
 	gs._emit_resources_changed(vid)
-	gs._emit_state_changed()
+	if add_d > 0:
+		var stm := _store()
+		if stm != null and stm.has_method("grant_reward_diamonds"):
+			stm.call("grant_reward_diamonds", add_d)
+		else:
+			var p_dict: Dictionary = gs.player if typeof(gs.get("player")) == TYPE_DICTIONARY else {}
+			p_dict["diamonds"] = maxi(0, int(p_dict.get("diamonds", 35))) + add_d
+			gs.player = p_dict
+			gs._emit_state_changed()
+	else:
+		gs._emit_state_changed()
 
 	var sm := _sm()
 	if sm != null and sm.has_method("save_game"):
 		sm.save_game()
 
-	_show_toast("🎁 Görev Ödülü Alındı: +%s Odun  +%s Taş  +%s Demir" % [
-		_fmt_num(add_w), _fmt_num(add_s), _fmt_num(add_i)
-	])
+	var toast_parts: Array[String] = []
+	if add_d > 0:
+		toast_parts.append("+%s Elmas" % _fmt_num(add_d))
+	if add_w > 0:
+		toast_parts.append("+%s Odun" % _fmt_num(add_w))
+	if add_s > 0:
+		toast_parts.append("+%s Taş" % _fmt_num(add_s))
+	if add_i > 0:
+		toast_parts.append("+%s Demir" % _fmt_num(add_i))
+	if add_d > 0 and add_w == 0 and add_s == 0 and add_i == 0:
+		_show_toast("💎 Premium Görev Ödülü Alındı: %s!" % "  ".join(toast_parts))
+	else:
+		_show_toast("🎁 Görev Ödülü Alındı: %s" % "  ".join(toast_parts))
 
 	if _open_modal_quest_id == quest_id:
 		close_quest_modal()
@@ -1401,6 +1509,76 @@ func _create_quest_slot(idx: int) -> Dictionary:
 	vbox.add_theme_constant_override("separation", 5)
 	card.add_child(vbox)
 
+	# Premium görev üst rozet şeridi (yalnızca premium görevlerde gösterilir)
+	var prem_row := HBoxContainer.new()
+	prem_row.name = "PremiumHeaderRow_%d" % idx
+	prem_row.add_theme_constant_override("separation", 6)
+	prem_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prem_row.hide()
+	vbox.add_child(prem_row)
+
+	var prem_badge := PanelContainer.new()
+	prem_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pb_sb := StyleBoxFlat.new()
+	pb_sb.bg_color = Color(0.36, 0.16, 0.44, 0.98)
+	pb_sb.border_color = Color(1.0, 0.84, 0.30, 1.0)
+	pb_sb.set_border_width_all(1)
+	pb_sb.set_corner_radius_all(6)
+	pb_sb.content_margin_left = 7
+	pb_sb.content_margin_right = 7
+	pb_sb.content_margin_top = 1
+	pb_sb.content_margin_bottom = 1
+	prem_badge.add_theme_stylebox_override("panel", pb_sb)
+	prem_row.add_child(prem_badge)
+
+	var prem_badge_lbl := Label.new()
+	prem_badge_lbl.text = "👑 PREMİUM GÖREV"
+	prem_badge_lbl.add_theme_font_override("font", FontNunitoBold)
+	prem_badge_lbl.add_theme_font_size_override("font_size", 17)
+	prem_badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	prem_badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prem_badge.add_child(prem_badge_lbl)
+
+	var prem_spacer := Control.new()
+	prem_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prem_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prem_row.add_child(prem_spacer)
+
+	var prem_rew_pill := PanelContainer.new()
+	prem_rew_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pr_sb := StyleBoxFlat.new()
+	pr_sb.bg_color = Color(0.08, 0.24, 0.32, 0.98)
+	pr_sb.border_color = Color(0.42, 0.88, 1.0, 0.95)
+	pr_sb.set_border_width_all(1)
+	pr_sb.set_corner_radius_all(6)
+	pr_sb.content_margin_left = 6
+	pr_sb.content_margin_right = 7
+	pr_sb.content_margin_top = 1
+	pr_sb.content_margin_bottom = 1
+	prem_rew_pill.add_theme_stylebox_override("panel", pr_sb)
+	prem_row.add_child(prem_rew_pill)
+
+	var prem_rew_hb := HBoxContainer.new()
+	prem_rew_hb.add_theme_constant_override("separation", 4)
+	prem_rew_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prem_rew_pill.add_child(prem_rew_hb)
+
+	var prem_d_ico := TextureRect.new()
+	prem_d_ico.texture = IconDiamond
+	prem_d_ico.custom_minimum_size = Vector2(18, 18)
+	prem_d_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	prem_d_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	prem_d_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prem_rew_hb.add_child(prem_d_ico)
+
+	var prem_rew_lbl := Label.new()
+	prem_rew_lbl.text = "+50 Elmas"
+	prem_rew_lbl.add_theme_font_override("font", FontNunitoBold)
+	prem_rew_lbl.add_theme_font_size_override("font_size", 17)
+	prem_rew_lbl.add_theme_color_override("font_color", Color(0.62, 0.96, 1.0))
+	prem_rew_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prem_rew_hb.add_child(prem_rew_lbl)
+
 	# Üst satır: Görev Aç / Detay butonu + X/Y sayaç
 	var top_btn := Button.new()
 	top_btn.name = "QuestRowBtn_%d" % idx
@@ -1488,6 +1666,8 @@ func _create_quest_slot(idx: int) -> Dictionary:
 		"card": card,
 		"stylebox": c_sb,
 		"pfg": pfg,
+		"prem_row": prem_row,
+		"prem_rew_lbl": prem_rew_lbl,
 		"top_btn": top_btn,
 		"hint_btn": hint_btn,
 		"title_lbl": title_lbl,
@@ -1533,6 +1713,7 @@ func _build_detail_modal() -> void:
 	m_sb.content_margin_bottom = 22
 	m_sb.shadow_color = Color(0, 0, 0, 0.75)
 	m_sb.shadow_size = 0
+	_modal_stylebox = m_sb
 	_detail_modal.add_theme_stylebox_override("panel", m_sb)
 	_detail_modal.hide()
 	_modal_center.add_child(_detail_modal)
@@ -1540,6 +1721,28 @@ func _build_detail_modal() -> void:
 	var mv := VBoxContainer.new()
 	mv.add_theme_constant_override("separation", 14)
 	_detail_modal.add_child(mv)
+
+	_modal_premium_banner = PanelContainer.new()
+	_modal_premium_banner.name = "ModalPremiumBanner"
+	var mp_sb := StyleBoxFlat.new()
+	mp_sb.bg_color = Color(0.28, 0.12, 0.38, 0.96)
+	mp_sb.border_color = Color(1.0, 0.84, 0.32, 1.0)
+	mp_sb.set_border_width_all(2)
+	mp_sb.set_corner_radius_all(12)
+	mp_sb.content_margin_left = 14
+	mp_sb.content_margin_right = 14
+	mp_sb.content_margin_top = 8
+	mp_sb.content_margin_bottom = 8
+	_modal_premium_banner.add_theme_stylebox_override("panel", mp_sb)
+	_modal_premium_label = Label.new()
+	_modal_premium_label.text = "👑 PREMİUM KRALİYET GÖREVİ  •  ÖZEL ELMAS ÖDÜLÜ"
+	_modal_premium_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_modal_premium_label.add_theme_font_override("font", FontNunitoBold)
+	_modal_premium_label.add_theme_font_size_override("font_size", 22)
+	_modal_premium_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
+	_modal_premium_banner.add_child(_modal_premium_label)
+	_modal_premium_banner.hide()
+	mv.add_child(_modal_premium_banner)
 
 	# Üst Başlık
 	var hdr := HBoxContainer.new()
@@ -1697,6 +1900,7 @@ func _build_detail_modal() -> void:
 	rw_sb.content_margin_right = 14
 	rw_sb.content_margin_top = 10
 	rw_sb.content_margin_bottom = 10
+	_modal_rew_stylebox = rw_sb
 	rew_box.add_theme_stylebox_override("panel", rw_sb)
 	mv.add_child(rew_box)
 
@@ -1812,7 +2016,12 @@ func refresh_quests(force: bool = false) -> void:
 		var pr: Dictionary = item["progress"]
 		if bool(pr.get("completed", false)):
 			ready_cnt += 1
-		sig_parts.append("%s:%d/%d" % [str(def["id"]), int(pr["current"]), int(pr["target"])])
+		var extra := ""
+		var ct := str(def.get("check_type", ""))
+		if ct == "lord_set_min_plus" or ct == "lord_rare_equipped":
+			var ld_sig := _get_lord_state_dict(gs)
+			extra = ":" + str(ld_sig.get("updated_unix", 0)) + ":" + JSON.stringify(ld_sig.get("equipped", {}))
+		sig_parts.append("%s:%d/%d%s" % [str(def["id"]), int(pr["current"]), int(pr["target"]), extra])
 
 	var sig := "|".join(sig_parts)
 	_has_claimable_quest = (ready_cnt > 0)
@@ -1849,25 +2058,65 @@ func refresh_quests(force: bool = false) -> void:
 			var cur := int(pr["current"])
 			var tgt := int(pr["target"])
 			var completed := bool(pr["completed"])
+			var is_prem := bool(def.get("is_premium", false))
+			var rew_d := int((def.get("reward", {}) as Dictionary).get("diamonds", 0))
 
-			(slot["title_lbl"] as Label).text = "%s %s" % [str(def.get("icon", "📜")), str(def.get("title", ""))]
+			var prem_row := slot["prem_row"] as HBoxContainer
+			var prem_rew_lbl := slot["prem_rew_lbl"] as Label
+			if prem_row != null:
+				prem_row.visible = is_prem
+				if is_prem and prem_rew_lbl != null:
+					prem_rew_lbl.text = "+%s Elmas" % _fmt_num(maxi(0, rew_d))
+
+			var title_lbl := slot["title_lbl"] as Label
+			title_lbl.text = "%s %s" % [str(def.get("icon", "📜")), str(def.get("title", ""))]
+			title_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.66) if is_prem else Color(0.98, 0.94, 0.84))
+
 			var cnt_lbl := slot["count_lbl"] as Label
 			cnt_lbl.text = "%d/%d" % [cur, tgt]
-			cnt_lbl.add_theme_color_override("font_color", Color(0.46, 0.98, 0.56) if completed else Color(1.0, 0.86, 0.42))
+			if completed:
+				cnt_lbl.add_theme_color_override("font_color", Color(0.46, 0.98, 0.56))
+			elif is_prem:
+				cnt_lbl.add_theme_color_override("font_color", Color(0.62, 0.96, 1.0))
+			else:
+				cnt_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
 
 			var pbar := slot["pbar"] as ProgressBar
 			pbar.max_value = float(tgt)
 			pbar.value = float(cur)
 			var pfg := slot["pfg"] as StyleBoxFlat
-			pfg.bg_color = Color(0.24, 0.85, 0.44, 1.0) if completed else Color(0.92, 0.72, 0.24, 1.0)
+			if completed:
+				pfg.bg_color = Color(0.24, 0.85, 0.44, 1.0)
+			elif is_prem:
+				pfg.bg_color = Color(0.34, 0.82, 1.0, 1.0)
+			else:
+				pfg.bg_color = Color(0.92, 0.72, 0.24, 1.0)
 
 			var c_sb := slot["stylebox"] as StyleBoxFlat
-			c_sb.border_color = Color(0.45, 0.92, 0.54, 1.0) if completed else Color(0.45, 0.38, 0.28, 0.90)
-			c_sb.bg_color = Color(0.11, 0.18, 0.14, 0.96) if completed else Color(0.13, 0.11, 0.15, 0.96)
+			if is_prem:
+				c_sb.set_border_width_all(3)
+				c_sb.border_color = Color(0.45, 0.96, 0.58, 1.0) if completed else Color(1.0, 0.80, 0.26, 1.0)
+				c_sb.bg_color = Color(0.11, 0.24, 0.16, 0.98) if completed else Color(0.18, 0.09, 0.24, 0.98)
+			else:
+				c_sb.set_border_width_all(2)
+				c_sb.border_color = Color(0.45, 0.92, 0.54, 1.0) if completed else Color(0.45, 0.38, 0.28, 0.90)
+				c_sb.bg_color = Color(0.11, 0.18, 0.14, 0.96) if completed else Color(0.13, 0.11, 0.15, 0.96)
 
 			var top_btn := slot["top_btn"] as Button
 			var hint_btn := slot["hint_btn"] as Button
 			var claim_btn := slot["claim_btn"] as Button
+
+			if is_prem:
+				hint_btn.text = "💎 Slot İlerlemesi & Vezir Rehberi ▸"
+				hint_btn.add_theme_color_override("font_color", Color(0.64, 0.94, 1.0))
+			else:
+				hint_btn.text = "📜 Vezir Açıklaması İçin Dokun ▸"
+				hint_btn.add_theme_color_override("font_color", Color(0.72, 0.82, 0.94))
+
+			if is_prem and rew_d > 0:
+				claim_btn.text = "💎 +%s Elmas Ödülünü Al" % _fmt_num(rew_d)
+			else:
+				claim_btn.text = "🎁 Ödülünü Al"
 
 			_rebind_btn(top_btn, func(): open_quest_modal(qid))
 			_rebind_btn(hint_btn, func(): open_quest_modal(qid))
@@ -1899,41 +2148,97 @@ func open_quest_modal(quest_id: String) -> void:
 	var cur := int(pr["current"])
 	var tgt := int(pr["target"])
 	var completed := bool(pr["completed"])
+	var is_prem := bool(q.get("is_premium", false))
+	var rew: Dictionary = q.get("reward", {})
+	var rew_d := int(rew.get("diamonds", 0))
 
 	_apply_detail_modal_widths()
+	if _modal_premium_banner != null:
+		_modal_premium_banner.visible = is_prem
+		if is_prem and _modal_premium_label != null and rew_d > 0:
+			_modal_premium_label.text = "👑 PREMİUM KRALİYET GÖREVİ  •  +%s ELMAS ÖDÜLÜ" % _fmt_num(rew_d)
+	if _modal_stylebox != null:
+		if is_prem:
+			_modal_stylebox.bg_color = Color(0.11, 0.07, 0.16, 0.99)
+			_modal_stylebox.border_color = Color(1.0, 0.82, 0.28, 1.0)
+			_modal_stylebox.set_border_width_all(4)
+		else:
+			_modal_stylebox.bg_color = Color(0.09, 0.08, 0.11, 0.98)
+			_modal_stylebox.border_color = Color(0.95, 0.78, 0.34, 1.0)
+			_modal_stylebox.set_border_width_all(3)
+	if _modal_rew_stylebox != null:
+		if is_prem:
+			_modal_rew_stylebox.bg_color = Color(0.09, 0.18, 0.24, 0.98)
+			_modal_rew_stylebox.border_color = Color(0.45, 0.90, 1.0, 0.95)
+		else:
+			_modal_rew_stylebox.bg_color = Color(0.14, 0.13, 0.10, 0.95)
+			_modal_rew_stylebox.border_color = Color(0.70, 0.56, 0.25, 0.85)
+
 	_modal_category.text = "%s  •  %s" % [str(q.get("icon", "📜")), str(q.get("category", "GÖREV"))]
+	_modal_category.add_theme_color_override("font_color", Color(0.64, 0.96, 1.0) if is_prem else Color(0.65, 0.85, 1.0))
 	_modal_title.text = str(q.get("title", ""))
 	_modal_vizier_text.text = str(q.get("vizier_desc", ""))
 
-	# Dinamik bina gereksinim zinciri
+	# Dinamik bina önkoşulları veya Lord ekipman slot ilerlemesi
 	var req_text := ""
-	var bk := str(q.get("building_key", ""))
-	if bk.is_empty() and str(q.get("goto_type", "")) == "building":
-		bk = str(q.get("goto_target", ""))
-	if not bk.is_empty():
-		var active_v: Dictionary = gs.get_active_village()
-		var chain := RulesEngineScript.requirement_chain(active_v.get("buildings", {}), bk, 1)
-		if chain.size() > 1:
-			var parts: Array[String] = []
-			for node in chain:
-				if typeof(node) != TYPE_DICTIONARY:
-					continue
-				var rk := str((node as Dictionary).get("key", ""))
-				if rk == bk:
-					continue
-				var rl := int((node as Dictionary).get("level", 1))
-				var rc := int((node as Dictionary).get("current", 0))
-				var rname := str(RulesEngineScript.building_data(rk).get("name", rk))
-				var tick := "[color=#66FF88]✓[/color]" if rc >= rl else "[color=#FF9966]•[/color]"
-				parts.append("%s %s Sv.%d (%d/%d)" % [tick, rname, rl, mini(rc, rl), rl])
-			if not parts.is_empty():
-				req_text = "[b]Önkoşullar:[/b]  " + "   |   ".join(parts)
+	var c_type_m := str(q.get("check_type", ""))
+	if c_type_m == "lord_set_min_plus":
+		var min_p := int(q.get("min_plus", 0))
+		var statuses := get_lord_set_slot_status(gs, min_p)
+		var slot_parts: Array[String] = []
+		for st_row in statuses:
+			var lbl_s := str(st_row.get("label", ""))
+			var met_s := bool(st_row.get("met", false))
+			var eq_s := bool(st_row.get("equipped", false))
+			var plus_s := int(st_row.get("plus", -1))
+			if min_p <= 0:
+				var tick_0 := "[color=#66FF88]✓[/color]" if met_s else "[color=#FF9966]○[/color]"
+				slot_parts.append("%s %s %d/1" % [tick_0, lbl_s, 1 if met_s else 0])
+			else:
+				var tick_p := "[color=#66FF88]✓[/color]" if met_s else "[color=#FF9966]○[/color]"
+				var cur_str := ("(+%d)" % plus_s) if eq_s else "(Boş)"
+				slot_parts.append("%s %s %s %d/1" % [tick_p, lbl_s, cur_str, 1 if met_s else 0])
+		var hdr_s := "[b]Ekipman Durumu:[/b]\n" if min_p <= 0 else ("[b]Set +%d Durumu:[/b]\n" % min_p)
+		req_text = hdr_s + "   •   ".join(slot_parts)
+	elif c_type_m == "lord_rare_equipped":
+		var has_r := _has_rare_lord_item_equipped(gs)
+		if has_r:
+			req_text = "[b]Nadir Eşya Durumu:[/b]  [color=#66FF88]✓ Nadir Ekipman Kuşanıldı (1/1)[/color]"
+		else:
+			req_text = "[b]Nadir Eşya Durumu:[/b]  [color=#FF9966]○ Nadir Eşya 0/1[/color]  —  [color=#66F2FF]Sv.6+ Haydut Köylerinden düşer[/color]"
+	else:
+		var bk := str(q.get("building_key", ""))
+		if bk.is_empty() and str(q.get("goto_type", "")) == "building":
+			bk = str(q.get("goto_target", ""))
+		if not bk.is_empty():
+			var active_v: Dictionary = gs.get_active_village()
+			var chain := RulesEngineScript.requirement_chain(active_v.get("buildings", {}), bk, 1)
+			if chain.size() > 1:
+				var parts: Array[String] = []
+				for node in chain:
+					if typeof(node) != TYPE_DICTIONARY:
+						continue
+					var rk := str((node as Dictionary).get("key", ""))
+					if rk == bk:
+						continue
+					var rl := int((node as Dictionary).get("level", 1))
+					var rc := int((node as Dictionary).get("current", 0))
+					var rname := str(RulesEngineScript.building_data(rk).get("name", rk))
+					var tick := "[color=#66FF88]✓[/color]" if rc >= rl else "[color=#FF9966]•[/color]"
+					parts.append("%s %s Sv.%d (%d/%d)" % [tick, rname, rl, mini(rc, rl), rl])
+				if not parts.is_empty():
+					req_text = "[b]Önkoşullar:[/b]  " + "   |   ".join(parts)
 
 	_modal_req_label.text = req_text
 	_modal_req_label.visible = not req_text.is_empty()
 
 	_modal_prog_label.text = "İlerleme Durumu:  %d / %d  %s" % [cur, tgt, "(Tamamlandı!)" if completed else ""]
-	_modal_prog_label.add_theme_color_override("font_color", Color(0.45, 0.98, 0.56) if completed else Color(1.0, 0.88, 0.45))
+	if completed:
+		_modal_prog_label.add_theme_color_override("font_color", Color(0.45, 0.98, 0.56))
+	elif is_prem:
+		_modal_prog_label.add_theme_color_override("font_color", Color(0.64, 0.96, 1.0))
+	else:
+		_modal_prog_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 	_modal_prog_bar.max_value = float(tgt)
 	_modal_prog_bar.value = float(cur)
 
@@ -1942,17 +2247,22 @@ func open_quest_modal(quest_id: String) -> void:
 		ch.queue_free()
 
 	var rw_title := Label.new()
-	rw_title.text = "🎁 Görev Ödülü:"
+	rw_title.text = "💎 Premium Ödül:" if (is_prem and rew_d > 0) else "🎁 Görev Ödülü:"
 	rw_title.add_theme_font_override("font", FontNunitoBold)
 	rw_title.add_theme_font_size_override("font_size", 24)
-	rw_title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50))
+	rw_title.add_theme_color_override("font_color", Color(0.64, 0.96, 1.0) if (is_prem and rew_d > 0) else Color(1.0, 0.90, 0.50))
 	_modal_reward_row.add_child(rw_title)
 
-	var rew: Dictionary = q.get("reward", {})
-	_add_reward_pill(IconWood, int(rew.get("wood", 0)))
-	_add_reward_pill(IconStone, int(rew.get("stone", 0)))
-	_add_reward_pill(IconIron, int(rew.get("iron", 0)))
+	if rew_d > 0:
+		_add_reward_pill(IconDiamond, rew_d, " Elmas", Color(0.64, 0.96, 1.0))
+	if int(rew.get("wood", 0)) > 0:
+		_add_reward_pill(IconWood, int(rew.get("wood", 0)))
+	if int(rew.get("stone", 0)) > 0:
+		_add_reward_pill(IconStone, int(rew.get("stone", 0)))
+	if int(rew.get("iron", 0)) > 0:
+		_add_reward_pill(IconIron, int(rew.get("iron", 0)))
 
+	_modal_btn_claim.text = ("💎 +%s Elmas Ödülünü Al" % _fmt_num(rew_d)) if rew_d > 0 else "🎁 Ödülünü Al"
 	_modal_btn_claim.visible = completed
 	var pending_actions := [] if completed else get_pending_navigation_actions(q, gs)
 	for ch in _modal_goto_box.get_children():
@@ -2001,7 +2311,7 @@ func open_quest_modal(quest_id: String) -> void:
 	call_deferred("_finalize_detail_modal_layout")
 
 
-func _add_reward_pill(tex: Texture2D, amount: int) -> void:
+func _add_reward_pill(tex: Texture2D, amount: int, suffix: String = "", font_color: Color = Color(1, 1, 1)) -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 6)
 	var tr := TextureRect.new()
@@ -2011,10 +2321,10 @@ func _add_reward_pill(tex: Texture2D, amount: int) -> void:
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	hb.add_child(tr)
 	var lbl := Label.new()
-	lbl.text = _fmt_num(amount)
+	lbl.text = _fmt_num(amount) + suffix
 	lbl.add_theme_font_override("font", FontNunitoBold)
 	lbl.add_theme_font_size_override("font_size", 25)
-	lbl.add_theme_color_override("font_color", Color(1, 1, 1))
+	lbl.add_theme_color_override("font_color", font_color)
 	hb.add_child(lbl)
 	_modal_reward_row.add_child(hb)
 
@@ -2275,6 +2585,41 @@ func get_pending_navigation_actions(quest_or_id, gs_override: Node = null) -> Ar
 				"type": "map",
 				"target": "",
 			})
+		"lord_set_min_plus":
+			var min_p_nav := int(q.get("min_plus", 0))
+			if min_p_nav <= 0:
+				out.append({
+					"label": "🗺️ Haydut Köylerine Saldır (Harita) ➔",
+					"type": "map",
+					"target": "",
+				})
+				out.append({
+					"label": "🛡️ Lord Ekipmanlarını Kuşan ➔",
+					"type": "lord_modal",
+					"target": "",
+				})
+			else:
+				out.append({
+					"label": "⚒️ Lord Ekipmanlarını Geliştir ➔",
+					"type": "lord_modal",
+					"target": "",
+				})
+				out.append({
+					"label": "🗺️ Haydutlardan Ekipman Topla ➔",
+					"type": "map",
+					"target": "",
+				})
+		"lord_rare_equipped":
+			out.append({
+				"label": "🗺️ Yüksek Seviye Haydutlara Saldır ➔",
+				"type": "map",
+				"target": "",
+			})
+			out.append({
+				"label": "🛡️ Lord Ekranını Aç ➔",
+				"type": "lord_modal",
+				"target": "",
+			})
 
 	if out.is_empty():
 		var pr := get_quest_progress(str(q.get("id", "")), gs)
@@ -2329,6 +2674,9 @@ func _execute_navigation_action(action: Dictionary) -> void:
 			st.change_scene_to_file("res://scenes/WorldMap.tscn")
 		"alliance":
 			st.change_scene_to_file("res://scenes/Alliance.tscn")
+		"lord_modal":
+			if cur != null and cur.has_method("open_lord_modal"):
+				cur.call("open_lord_modal")
 
 
 func _on_modal_goto_pressed() -> void:
@@ -2416,6 +2764,55 @@ func _gs() -> Node:
 func _sm() -> Node:
 	var loop := Engine.get_main_loop()
 	return (loop as SceneTree).root.get_node_or_null("SaveManager") if loop is SceneTree else null
+
+
+func _store() -> Node:
+	var loop := Engine.get_main_loop()
+	return (loop as SceneTree).root.get_node_or_null("StoreManager") if loop is SceneTree else null
+
+
+func _get_lord_state_dict(gs: Node) -> Dictionary:
+	if gs == null or typeof(gs.get("player")) != TYPE_DICTIONARY:
+		return LordModelScript.default_lord_state()
+	return LordModelScript.ensure_state_dict((gs.get("player") as Dictionary).get("lord", null))
+
+
+func get_lord_set_slot_status(gs: Node, min_plus: int = 0) -> Array[Dictionary]:
+	var ld := _get_lord_state_dict(gs)
+	var eq: Dictionary = ld.get("equipped", {}) if typeof(ld.get("equipped")) == TYPE_DICTIONARY else {}
+	var inv: Array = ld.get("inventory", []) if typeof(ld.get("inventory")) == TYPE_ARRAY else []
+	var out: Array[Dictionary] = []
+	for s in LORD_SET_SLOTS:
+		var sk := str(s["key"])
+		var lbl := str(s["label"])
+		var iid := str(eq.get(sk, ""))
+		var item := LordModelScript.find_item_in_list(inv, iid)
+		var equipped := not item.is_empty()
+		var plus := int(item.get("plus", 0)) if equipped else -1
+		var met := equipped and plus >= min_plus
+		out.append({
+			"key": sk,
+			"label": lbl,
+			"equipped": equipped,
+			"plus": plus,
+			"met": met,
+		})
+	return out
+
+
+func _has_rare_lord_item_equipped(gs: Node) -> bool:
+	var ld := _get_lord_state_dict(gs)
+	var eq: Dictionary = ld.get("equipped", {}) if typeof(ld.get("equipped")) == TYPE_DICTIONARY else {}
+	var inv: Array = ld.get("inventory", []) if typeof(ld.get("inventory")) == TYPE_ARRAY else []
+	for s in LordModelScript.SLOTS:
+		var sk := str(s["key"])
+		var iid := str(eq.get(sk, ""))
+		if iid.is_empty():
+			continue
+		var item := LordModelScript.find_item_in_list(inv, iid)
+		if not item.is_empty() and str(item.get("rarity", "")) == "rare":
+			return true
+	return false
 
 
 func _bus() -> Node:

@@ -13,7 +13,7 @@ on:
       build_number:
         description: "TestFlight Build Number (e.g. 1, 2, 3, 4, 5, 6)"
         required: true
-        default: "47"
+        default: "48"
       runner:
         description: "GitHub macOS Runner"
         required: true
@@ -33,7 +33,7 @@ jobs:
       GODOT_VERSION: "4.7.2-stable"
       APP_BUNDLE_ID: "com.tahtkilic.kingsage2"
       APPLE_TEAM_ID: "H2TTF8894Z"
-      DEFAULT_BUILD_NUMBER: "47"
+      DEFAULT_BUILD_NUMBER: "48"
 
     steps:
       - name: Checkout repository
@@ -189,6 +189,34 @@ jobs:
           GODOT_RC=$?
           set -e
           echo "Godot export exit code: $GODOT_RC"
+          python3 - <<'PY'
+          import glob, json, os, subprocess
+          master_icon = os.path.abspath("game/assets/icons/app_icon_1024.png")
+          assert os.path.exists(master_icon), f"Missing {master_icon}"
+          for appicon_dir in glob.glob("build/ios/**/AppIcon.appiconset", recursive=True):
+              contents_json = os.path.join(appicon_dir, "Contents.json")
+              if not os.path.exists(contents_json):
+                  continue
+              with open(contents_json, "r", encoding="utf-8") as f:
+                  data = json.load(f)
+              fixed = 0
+              for entry in data.get("images", []):
+                  fn = entry.get("filename")
+                  size_str = str(entry.get("size", ""))
+                  scale_str = str(entry.get("scale", "1x"))
+                  if not fn or "x" not in size_str:
+                      continue
+                  pt = float(size_str.split("x")[0])
+                  sc = int(scale_str.rstrip("x") or "1")
+                  px = int(round(pt * sc))
+                  out_path = os.path.join(appicon_dir, fn)
+                  subprocess.run(
+                      ["sips", "-z", str(px), str(px), "-s", "format", "png", master_icon, "--out", out_path],
+                      check=True, stdout=subprocess.DEVNULL
+                  )
+                  fixed += 1
+              print(f"Unified {fixed} iOS AppIcon slots from red crest icon in {appicon_dir}")
+          PY
           ls -la build/ios/ || true
           if [ ! -f build/ios/TahtVeKilic.xcodeproj/project.pbxproj ]; then
             echo "::error::Godot failed to generate TahtVeKilic.xcodeproj"

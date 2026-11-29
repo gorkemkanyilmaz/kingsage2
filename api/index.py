@@ -2699,30 +2699,48 @@ def merge_world_state(server_w: Optional[Dict[str, Any]], client_raw: Dict[str, 
     s_alliances = {str(a.get("name", "")).strip().lower(): copy.deepcopy(a) for a in (s_state.get("alliances") or []) if isinstance(a, dict)}
     max_aid = max([int(a.get("id", 0) or 0) for a in s_alliances.values()] + [0])
 
+    c_player_name = _norm_p_name(str(c_player.get("name", ""))) if isinstance(c_player, dict) else ""
+
+    def _is_act_player(raw_n: str) -> bool:
+        nn = _norm_p_name(raw_n)
+        if not nn:
+            return False
+        for ref in (act_name, c_player_name):
+            rn = _norm_p_name(ref)
+            if not rn:
+                continue
+            if nn.lower() == rn.lower():
+                return True
+            bare_n = nn[5:].strip() if nn.lower().startswith("lord ") else nn
+            bare_r = rn[5:].strip() if rn.lower().startswith("lord ") else rn
+            if bare_n and bare_n.lower() == bare_r.lower():
+                return True
+        return False
+
     # Aktif oyuncu client'ta hangi ittifaka üye?
     act_c_alliance_key = ""
     for a in (c_state.get("alliances") or []):
         if not isinstance(a, dict):
             continue
         for m in (a.get("members") or []):
-            if isinstance(m, dict) and _matches_player(str(m.get("name", "")), act_name):
+            if isinstance(m, dict) and _is_act_player(str(m.get("name", ""))):
                 act_c_alliance_key = str(a.get("name", "")).strip().lower()
                 break
 
-    if (alliance_auth or c_last >= s_last) and isinstance(c_state.get("alliances"), list) and act_name:
+    if (alliance_auth or c_last >= s_last) and isinstance(c_state.get("alliances"), list) and (act_name or c_player_name):
         for akey in list(s_alliances.keys()):
             if akey == act_c_alliance_key:
                 continue
             sa_old = s_alliances[akey]
             old_mems = sa_old.get("members") or []
-            has_act = any(isinstance(m, dict) and _matches_player(str(m.get("name", "")), act_name) for m in old_mems)
+            has_act = any(isinstance(m, dict) and _is_act_player(str(m.get("name", ""))) for m in old_mems)
             if has_act:
-                kept_mems = [m for m in old_mems if isinstance(m, dict) and not _matches_player(str(m.get("name", "")), act_name)]
+                kept_mems = [m for m in old_mems if isinstance(m, dict) and not _is_act_player(str(m.get("name", "")))]
                 if not kept_mems:
                     del s_alliances[akey]
                 else:
                     sa_old["members"] = kept_mems
-                    if _matches_player(str(sa_old.get("leader", "")), act_name):
+                    if _is_act_player(str(sa_old.get("leader", ""))):
                         kept_mems[0]["is_leader"] = True
                         sa_old["leader"] = str(kept_mems[0].get("name", ""))
 
@@ -2758,13 +2776,24 @@ def merge_world_state(server_w: Optional[Dict[str, Any]], client_raw: Dict[str, 
         # Üyeleri birleştir (diğer oyuncuları koru, aktif oyuncunun katılma/ayrılmasını işle)
         s_mems = {str(m.get("name", "")).strip().lower(): copy.deepcopy(m) for m in (sa.get("members") or []) if isinstance(m, dict)}
         c_mems = {str(m.get("name", "")).strip().lower(): copy.deepcopy(m) for m in (c_a.get("members") or []) if isinstance(m, dict)}
-        if act_c_alliance_key == akey and act_name.lower() in c_mems:
-            s_mems[act_name.lower()] = c_mems[act_name.lower()]
-        elif act_name.lower() in s_mems and act_name.lower() not in c_mems:
-            s_mems.pop(act_name.lower(), None)
+        is_sa_leader_jr = (
+            _is_act_player(str(sa.get("founder", "")))
+            or _is_act_player(str(sa.get("leader", "")))
+            or any(
+                bool(m.get("is_leader", False)) and _is_act_player(str(m.get("name", "")))
+                for m in (sa.get("members") or []) if isinstance(m, dict)
+            )
+        )
+        act_c_mem_key = next((mk for mk, mv in c_mems.items() if _is_act_player(str(mv.get("name", mk)))), "")
+        act_s_mem_key = next((mk for mk, mv in s_mems.items() if _is_act_player(str(mv.get("name", mk)))), "")
+        if act_c_alliance_key == akey and act_c_mem_key:
+            s_mems[act_c_mem_key] = c_mems[act_c_mem_key]
+        elif act_s_mem_key and not act_c_mem_key:
+            s_mems.pop(act_s_mem_key, None)
         for mk, mv in c_mems.items():
-            if mk not in s_mems and int(mv.get("joined_unix", 0) or 0) >= s_last - 10:
-                s_mems[mk] = mv
+            if mk not in s_mems:
+                if (is_sa_leader_jr and alliance_auth) or int(mv.get("joined_unix", 0) or 0) >= s_last - 10:
+                    s_mems[mk] = mv
         sa["members"] = list(s_mems.values())
 
         # Davetleri birleştir
@@ -2773,43 +2802,60 @@ def merge_world_state(server_w: Optional[Dict[str, Any]], client_raw: Dict[str, 
         for ik, iv in c_invs.items():
             if ik not in s_invs and int(iv.get("created_unix", 0) or 0) >= s_last - 10:
                 s_invs[ik] = iv
-        if act_name.lower() in s_invs and act_name.lower() not in c_invs:
-            s_invs.pop(act_name.lower(), None)
+        for ik in list(s_invs.keys()):
+            if _is_act_player(str(s_invs[ik].get("player_name", ik))) and not any(_is_act_player(str(v.get("player_name", k))) for k, v in c_invs.items()):
+                s_invs.pop(ik, None)
         for mk in list(s_invs.keys()):
             if mk in s_mems:
                 s_invs.pop(mk, None)
         sa["invitations"] = list(s_invs.values())
 
-        # Katılma isteklerini birleştir (lider kendi ittifakında onay/red yapabilir; üye olmayan kendi isteğini ekler/iptal eder)
+        # Katılma isteklerini birleştir (tombstone tabanlı güvenli birleştirme: mesaj/sohbet sync asla gelen isteği silmez)
         s_jrs = {str(r.get("player_name", "")).strip().lower(): copy.deepcopy(r) for r in (sa.get("join_requests") or []) if isinstance(r, dict)}
         c_jrs = {str(r.get("player_name", "")).strip().lower(): copy.deepcopy(r) for r in (c_a.get("join_requests") or []) if isinstance(r, dict)}
-        is_sa_leader_jr = (
-            _matches_player(str(sa.get("founder", "")), act_name)
-            or _matches_player(str(sa.get("leader", "")), act_name)
-        )
+        s_res_raw = sa.get("join_requests_resolved") if isinstance(sa.get("join_requests_resolved"), dict) else {}
+        c_res_raw = c_a.get("join_requests_resolved") if isinstance(c_a.get("join_requests_resolved"), dict) else {}
+        merged_resolved: Dict[str, int] = {}
+        for rk, rv in s_res_raw.items():
+            kl = str(rk).strip().lower()
+            if kl:
+                merged_resolved[kl] = max(merged_resolved.get(kl, 0), int(rv or 0))
+        for rk, rv in c_res_raw.items():
+            kl = str(rk).strip().lower()
+            if kl:
+                merged_resolved[kl] = max(merged_resolved.get(kl, 0), int(rv or 0))
+
         c_jr_ts = int(c_a.get("join_requests_updated_unix", 0) or 0)
         s_jr_ts = int(sa.get("join_requests_updated_unix", 0) or 0)
-        if is_sa_leader_jr and (alliance_auth or c_jr_ts >= s_jr_ts):
-            for jk in list(s_jrs.keys()):
-                if jk not in c_jrs and int(s_jrs[jk].get("created_unix", 0) or 0) <= s_jr_ts:
-                    s_jrs.pop(jk, None)
-            for jk, jv in c_jrs.items():
-                if jk not in s_jrs:
-                    s_jrs[jk] = jv
-            sa["join_requests_updated_unix"] = max(c_jr_ts, s_jr_ts)
-        else:
-            if act_name:
-                act_l = act_name.strip().lower()
-                if act_l in c_jrs:
-                    s_jrs[act_l] = c_jrs[act_l]
+        for jk, jv in c_jrs.items():
+            if _is_act_player(str(jv.get("player_name", jk))) or is_sa_leader_jr:
+                c_created = int(jv.get("created_unix", 0) or 0)
+                if c_created > int(merged_resolved.get(jk, 0) or 0):
+                    if jk not in s_jrs or c_created >= int(s_jrs[jk].get("created_unix", 0) or 0):
+                        s_jrs[jk] = jv
                     sa["join_requests_updated_unix"] = max(c_jr_ts, s_jr_ts, now)
-                elif act_l in s_jrs and c_jr_ts > s_jr_ts:
-                    s_jrs.pop(act_l, None)
-                    sa["join_requests_updated_unix"] = max(c_jr_ts, s_jr_ts, now)
-        for mk in list(s_jrs.keys()):
-            if mk in s_mems:
-                s_jrs.pop(mk, None)
+
+        for jk in list(s_jrs.keys()):
+            if _is_act_player(str(s_jrs[jk].get("player_name", jk))) and jk not in c_jrs and alliance_auth and c_jr_ts > s_jr_ts:
+                merged_resolved[jk] = max(int(merged_resolved.get(jk, 0) or 0), c_jr_ts, now)
+
+        s_mem_bare = {
+            (k[5:].strip() if k.startswith("lord ") else k) for k in s_mems.keys()
+        }
+        for jk in list(s_jrs.keys()):
+            j_created = int(s_jrs[jk].get("created_unix", 0) or 0)
+            res_ts = int(merged_resolved.get(jk, 0) or 0)
+            bare_jk = jk[5:].strip() if jk.startswith("lord ") else jk
+            if res_ts >= j_created or jk in s_mems or (bare_jk and bare_jk in s_mem_bare):
+                s_jrs.pop(jk, None)
+
+        if len(merged_resolved) > 100:
+            sorted_res = sorted(merged_resolved.items(), key=lambda kv: kv[1], reverse=True)[:100]
+            merged_resolved = dict(sorted_res)
+
         sa["join_requests"] = list(s_jrs.values())
+        sa["join_requests_resolved"] = merged_resolved
+        sa["join_requests_updated_unix"] = max(c_jr_ts, s_jr_ts, int(sa.get("join_requests_updated_unix", 0) or 0))
 
         # Diplomasi / açıklama / iç duyuru (ittifak kurucu lideri veya lideri güncellemişse koru; NAP'ı temizle)
         def _clean_diplo(d_raw: Any) -> Dict[str, Any]:

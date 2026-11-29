@@ -8,7 +8,6 @@ const FontNunitoSemiBold: Font = preload("res://assets/fonts/Nunito-SemiBold.ttf
 @onready var resource_bar: Control = get_node_or_null("ResourceBar") as Control
 @onready var header_panel: Control = get_node_or_null("Header") as Control
 @onready var scroll_center: ScrollContainer = get_node_or_null("Center") as ScrollContainer
-@onready var profile_option: OptionButton = find_child("Option", true, false) as OptionButton
 @onready var account_info_lbl: Label = find_child("AccountInfo", true, false) as Label
 @onready var btn_logout: Button = find_child("BtnLogout", true, false) as Button
 @onready var btn_back: Button = find_child("BtnBack", true, false) as Button
@@ -36,18 +35,6 @@ func _ready() -> void:
 		resource_bar.resized.connect(_sync_layout_bounds)
 
 	_refresh_account_info()
-
-	if profile_option != null:
-		profile_option.clear()
-		profile_option.add_item("Türkiye (TR) — Gece Bonusu 00:00-06:00, Kont 80 Alan", 0)
-		profile_option.add_item("Global (EN) — Gece Bonusu Yok, Kont 100 Alan", 1)
-		_style_option_button(profile_option)
-		var cfg := _autoload("GameConfig")
-		if cfg != null:
-			var prof: String = str(cfg.get("current_profile"))
-			profile_option.selected = 1 if prof == "en" else 0
-		if not profile_option.item_selected.is_connected(_on_profile_selected):
-			profile_option.item_selected.connect(_on_profile_selected)
 
 	if btn_logout != null and not btn_logout.pressed.is_connected(_on_btn_logout_pressed):
 		btn_logout.pressed.connect(_on_btn_logout_pressed)
@@ -183,43 +170,6 @@ func _style_btn(btn: Button, bg: Color, border: Color, font_col: Color = Color(0
 	btn.add_theme_color_override("font_outline_color", Color(0.04, 0.03, 0.05, 0.95))
 
 
-func _style_option_button(opt: OptionButton) -> void:
-	if opt == null:
-		return
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.13, 0.12, 0.18, 0.98)
-	sb.border_color = Color(0.84, 0.68, 0.34, 0.92)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 16
-	sb.content_margin_right = 16
-	sb.content_margin_top = 12
-	sb.content_margin_bottom = 12
-	var sb_hov := sb.duplicate() as StyleBoxFlat
-	sb_hov.bg_color = Color(0.19, 0.17, 0.25, 1.0)
-	sb_hov.border_color = Color(0.96, 0.82, 0.44, 1.0)
-	opt.add_theme_stylebox_override("normal", sb)
-	opt.add_theme_stylebox_override("hover", sb_hov)
-	opt.add_theme_stylebox_override("pressed", sb_hov)
-	opt.add_theme_stylebox_override("focus", sb)
-	opt.add_theme_font_override("font", FontNunitoBold)
-	opt.add_theme_color_override("font_color", Color(0.98, 0.94, 0.84))
-	opt.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.90))
-	var pop := opt.get_popup()
-	if pop != null:
-		var pop_sb := StyleBoxFlat.new()
-		pop_sb.bg_color = Color(0.10, 0.09, 0.14, 0.99)
-		pop_sb.border_color = Color(0.86, 0.70, 0.34, 0.96)
-		pop_sb.set_border_width_all(2)
-		pop_sb.set_corner_radius_all(10)
-		pop_sb.set_content_margin_all(10)
-		pop.add_theme_stylebox_override("panel", pop_sb)
-		pop.add_theme_font_override("font", FontNunitoBold)
-		pop.add_theme_font_size_override("font_size", 22)
-		pop.add_theme_color_override("font_color", Color(0.96, 0.92, 0.82))
-		pop.add_theme_color_override("font_hover_color", Color(1.0, 0.90, 0.50))
-
-
 func _apply_royal_styles() -> void:
 	_style_btn(btn_logout, Color(0.24, 0.20, 0.30, 0.98), Color(0.76, 0.62, 0.32, 0.90))
 	_style_btn(btn_back, Color(0.14, 0.38, 0.22, 0.98), Color(0.46, 0.84, 0.54, 0.95))
@@ -277,15 +227,6 @@ func _on_btn_back_pressed() -> void:
 
 func _on_btn_main_menu_pressed() -> void:
 	get_tree().change_scene_to_file("res://scenes/VillageSelect.tscn")
-
-
-func _on_profile_selected(idx: int) -> void:
-	var cfg := _autoload("GameConfig")
-	if cfg != null and cfg.has_method("apply_profile"):
-		var prof_name := "en" if idx == 1 else "tr"
-		cfg.apply_profile(prof_name)
-		if cfg.has_method("save_to_file"):
-			cfg.call("save_to_file")
 
 
 func _on_btn_delete_account_pressed() -> void:

@@ -638,6 +638,35 @@ func _play_quests_through_snob_prep(p_name: String, gs: Node, wm: Node, qm: Node
 						ArmyAPI.produce_gold_armour(sv, 1)
 						break
 				gs.from_dict(st_ga)
+			"lord_set_min_plus":
+				var min_p := int(q.get("min_plus", 0))
+				var lm := root.get_node_or_null("LordManager")
+				var LordMod := preload("res://scripts/model/LordModel.gd")
+				if lm != null:
+					var ld := lm.call("ensure_lord_state") as Dictionary
+					var inv: Array = ld["inventory"] as Array
+					var eq: Dictionary = ld["equipped"] as Dictionary
+					for s_k in LordMod.BATTLE_DROP_SLOTS:
+						var iid := str(eq.get(s_k, ""))
+						var item := LordMod.find_item_in_list(inv, iid)
+						if item.is_empty():
+							var seq := maxi(1, int(ld.get("next_item_seq", 1)))
+							ld["next_item_seq"] = seq + 1
+							item = LordMod.create_item(s_k, "uncommon", min_p, seq, "Test", _sim_now)
+							inv.append(item)
+							eq[s_k] = str(item["id"])
+						elif int(item.get("plus", 0)) < min_p:
+							item["plus"] = min_p
+			"lord_rare_equipped":
+				var lm_r := root.get_node_or_null("LordManager")
+				var LordModR := preload("res://scripts/model/LordModel.gd")
+				if lm_r != null:
+					var ld_r := lm_r.call("ensure_lord_state") as Dictionary
+					var seq_r := maxi(1, int(ld_r.get("next_item_seq", 1)))
+					ld_r["next_item_seq"] = seq_r + 1
+					var rare_it := LordModR.create_item("sword", "rare", 0, seq_r, "Haydut Köyü Sv.8", _sim_now)
+					(ld_r["inventory"] as Array).append(rare_it)
+					(ld_r["equipped"] as Dictionary)["sword"] = str(rare_it["id"])
 
 		# Ödül al ve görev ödülünün bir sonraki üretim tick'inde SİLİNMEDİĞİNİ doğrula!
 		var prog: Dictionary = qm.get_quest_progress(qid, gs)
