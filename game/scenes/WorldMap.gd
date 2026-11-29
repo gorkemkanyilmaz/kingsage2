@@ -132,7 +132,7 @@ var _last_scroll_v: int = 0
 var movement_status_bar: PanelContainer
 var movement_status_label: Label
 
-# Alt Sefer Takip ve Hızlandırma Çubuğu (Harita altı canlı sefer süresi + parşömen hızlandırma)
+# Alt Sefer Takip ve Hızlandırma Çubuğu (Tüm aktif seferler, canlı sayaç + parşömen hızlandırma)
 var bottom_march_bar: PanelContainer
 var bottom_march_title_label: Label
 var bottom_march_timer_label: Label
@@ -140,6 +140,13 @@ var bottom_march_progress: ProgressBar
 var bottom_march_speedup_btn: Button
 var bottom_march_track_btn: Button
 var bottom_march_detail_btn: Button
+var _bottom_march_header_row: HBoxContainer
+var _bottom_march_header_lbl: Label
+var _bottom_march_toggle_btn: Button
+var _bottom_march_scroll: ScrollContainer
+var _bottom_march_list: VBoxContainer
+var _bottom_march_rows: Array[Dictionary] = []
+var _bottom_march_collapsed: bool = false
 var _game_loop: Node = null
 var _monotonic_sim_now_f: float = 0.0
 
@@ -1813,8 +1820,8 @@ func _setup_bottom_march_bar() -> void:
 	bottom_march_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom_march_bar.offset_left = 18.0
 	bottom_march_bar.offset_right = -18.0
-	bottom_march_bar.offset_top = -352.0
-	bottom_march_bar.offset_bottom = -256.0
+	bottom_march_bar.offset_top = -348.0
+	bottom_march_bar.offset_bottom = -254.0
 	bottom_march_bar.z_index = 960
 	bottom_march_bar.z_as_relative = false
 	bottom_march_bar.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -1826,16 +1833,82 @@ func _setup_bottom_march_bar() -> void:
 	bar_sb.set_corner_radius_all(16)
 	bar_sb.shadow_size = 0
 	bar_sb.shadow_color = Color(0, 0, 0, 0.65)
-	bar_sb.content_margin_left = 16
-	bar_sb.content_margin_right = 16
-	bar_sb.content_margin_top = 10
-	bar_sb.content_margin_bottom = 10
+	bar_sb.content_margin_left = 14
+	bar_sb.content_margin_right = 14
+	bar_sb.content_margin_top = 8
+	bar_sb.content_margin_bottom = 8
 	bottom_march_bar.add_theme_stylebox_override("panel", bar_sb)
 
+	var main_vb := VBoxContainer.new()
+	main_vb.add_theme_constant_override("separation", 6)
+	bottom_march_bar.add_child(main_vb)
+
+	_bottom_march_header_row = HBoxContainer.new()
+	_bottom_march_header_row.add_theme_constant_override("separation", 8)
+	_bottom_march_header_row.hide()
+	main_vb.add_child(_bottom_march_header_row)
+
+	_bottom_march_header_lbl = Label.new()
+	_bottom_march_header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bottom_march_header_lbl.add_theme_font_override("font", FontNunitoBold)
+	_bottom_march_header_lbl.add_theme_font_size_override("font_size", 21)
+	_bottom_march_header_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+	_bottom_march_header_row.add_child(_bottom_march_header_lbl)
+
+	_bottom_march_toggle_btn = Button.new()
+	_bottom_march_toggle_btn.name = "BottomMarchToggleBtn"
+	_bottom_march_toggle_btn.text = "▼ Gizle"
+	_bottom_march_toggle_btn.custom_minimum_size = Vector2(124, 34)
+	_style_floating_btn(_bottom_march_toggle_btn, 18)
+	_bottom_march_toggle_btn.pressed.connect(func():
+		_bottom_march_collapsed = not _bottom_march_collapsed
+		_refresh_movement_status_bar()
+	)
+	_bottom_march_header_row.add_child(_bottom_march_toggle_btn)
+
+	_bottom_march_scroll = ScrollContainer.new()
+	_bottom_march_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bottom_march_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_bottom_march_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_bottom_march_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	main_vb.add_child(_bottom_march_scroll)
+
+	_bottom_march_list = VBoxContainer.new()
+	_bottom_march_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bottom_march_list.add_theme_constant_override("separation", 8)
+	_bottom_march_scroll.add_child(_bottom_march_list)
+
+	var first_row := _create_bottom_march_row(0)
+	bottom_march_title_label = first_row["title"]
+	bottom_march_timer_label = first_row["timer"]
+	bottom_march_progress = first_row["progress"]
+	bottom_march_track_btn = first_row["track_btn"]
+	bottom_march_speedup_btn = first_row["speedup_btn"]
+	bottom_march_detail_btn = first_row["detail_btn"]
+
+	add_child(bottom_march_bar)
+	bottom_march_bar.hide()
+
+
+func _create_bottom_march_row(idx: int) -> Dictionary:
+	var row_panel := PanelContainer.new()
+	row_panel.name = "BottomMarchRow_%d" % idx
+	row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var r_sb := StyleBoxFlat.new()
+	r_sb.bg_color = Color(0.12, 0.11, 0.18, 0.94)
+	r_sb.border_color = Color(0.50, 0.42, 0.24, 0.70)
+	r_sb.set_border_width_all(1)
+	r_sb.set_corner_radius_all(10)
+	r_sb.content_margin_left = 10
+	r_sb.content_margin_right = 10
+	r_sb.content_margin_top = 6
+	r_sb.content_margin_bottom = 6
+	row_panel.add_theme_stylebox_override("panel", r_sb)
+
 	var root_hb := HBoxContainer.new()
-	root_hb.add_theme_constant_override("separation", 12)
+	root_hb.add_theme_constant_override("separation", 10)
 	root_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	bottom_march_bar.add_child(root_hb)
+	row_panel.add_child(root_hb)
 
 	var left_vb := VBoxContainer.new()
 	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1843,68 +1916,126 @@ func _setup_bottom_march_bar() -> void:
 	root_hb.add_child(left_vb)
 
 	var top_line := HBoxContainer.new()
-	top_line.add_theme_constant_override("separation", 10)
+	top_line.add_theme_constant_override("separation", 8)
 	left_vb.add_child(top_line)
 
-	bottom_march_title_label = Label.new()
-	bottom_march_title_label.name = "BottomMarchTitleLabel"
-	bottom_march_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bottom_march_title_label.clip_text = true
-	bottom_march_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	bottom_march_title_label.add_theme_font_override("font", FontNunitoBold)
-	bottom_march_title_label.add_theme_font_size_override("font_size", 23)
-	bottom_march_title_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.76))
-	top_line.add_child(bottom_march_title_label)
+	var title_lbl := Label.new()
+	title_lbl.name = "BottomMarchTitleLabel"
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.clip_text = true
+	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title_lbl.add_theme_font_override("font", FontNunitoBold)
+	title_lbl.add_theme_font_size_override("font_size", 22)
+	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.76))
+	top_line.add_child(title_lbl)
 
-	bottom_march_timer_label = Label.new()
-	bottom_march_timer_label.name = "BottomMarchTimerLabel"
-	bottom_march_timer_label.add_theme_font_override("font", FontNunitoBold)
-	bottom_march_timer_label.add_theme_font_size_override("font_size", 26)
-	bottom_march_timer_label.add_theme_color_override("font_color", Color(0.42, 0.94, 1.0))
-	top_line.add_child(bottom_march_timer_label)
+	var timer_lbl := Label.new()
+	timer_lbl.name = "BottomMarchTimerLabel"
+	timer_lbl.add_theme_font_override("font", FontNunitoBold)
+	timer_lbl.add_theme_font_size_override("font_size", 24)
+	timer_lbl.add_theme_color_override("font_color", Color(0.42, 0.94, 1.0))
+	top_line.add_child(timer_lbl)
 
-	bottom_march_progress = ProgressBar.new()
-	bottom_march_progress.name = "BottomMarchProgressBar"
-	bottom_march_progress.custom_minimum_size = Vector2(0, 12)
-	bottom_march_progress.show_percentage = false
+	var pbar := ProgressBar.new()
+	pbar.name = "BottomMarchProgressBar"
+	pbar.custom_minimum_size = Vector2(0, 10)
+	pbar.show_percentage = false
 	var pb_bg := StyleBoxFlat.new()
 	pb_bg.bg_color = Color(0.05, 0.04, 0.08, 0.95)
-	pb_bg.set_corner_radius_all(6)
+	pb_bg.set_corner_radius_all(5)
 	var pb_fg := StyleBoxFlat.new()
 	pb_fg.bg_color = Color(0.96, 0.56, 0.18, 1.0)
-	pb_fg.set_corner_radius_all(6)
-	bottom_march_progress.add_theme_stylebox_override("background", pb_bg)
-	bottom_march_progress.add_theme_stylebox_override("fill", pb_fg)
-	left_vb.add_child(bottom_march_progress)
+	pb_fg.set_corner_radius_all(5)
+	pbar.add_theme_stylebox_override("background", pb_bg)
+	pbar.add_theme_stylebox_override("fill", pb_fg)
+	left_vb.add_child(pbar)
 
-	bottom_march_track_btn = Button.new()
-	bottom_march_track_btn.name = "BottomMarchTrackBtn"
-	bottom_march_track_btn.text = "🎯 Odakla"
-	bottom_march_track_btn.custom_minimum_size = Vector2(126, 54)
-	_style_floating_btn(bottom_march_track_btn, 19)
-	bottom_march_track_btn.pressed.connect(_on_track_movement_pressed)
-	root_hb.add_child(bottom_march_track_btn)
+	var track_btn := Button.new()
+	track_btn.name = "BottomMarchTrackBtn_%d" % idx
+	track_btn.text = "🎯"
+	track_btn.tooltip_text = "Odakla"
+	track_btn.custom_minimum_size = Vector2(56, 50)
+	_style_floating_btn(track_btn, 20)
+	root_hb.add_child(track_btn)
 
-	bottom_march_speedup_btn = Button.new()
-	bottom_march_speedup_btn.name = "BottomMarchSpeedupBtn"
-	bottom_march_speedup_btn.text = "⚡ Hızlandır"
-	bottom_march_speedup_btn.custom_minimum_size = Vector2(180, 54)
-	bottom_march_speedup_btn.add_theme_font_override("font", FontNunitoBold)
-	bottom_march_speedup_btn.add_theme_font_size_override("font_size", 22)
-	bottom_march_speedup_btn.add_theme_color_override("font_color", Color(1.0, 0.98, 0.90))
-	bottom_march_speedup_btn.pressed.connect(_on_bottom_march_speedup_pressed)
-	root_hb.add_child(bottom_march_speedup_btn)
+	var speed_btn := Button.new()
+	speed_btn.name = "BottomMarchSpeedupBtn_%d" % idx
+	speed_btn.text = "⚡"
+	speed_btn.tooltip_text = "Hızlandır"
+	speed_btn.custom_minimum_size = Vector2(96, 50)
+	speed_btn.add_theme_font_override("font", FontNunitoBold)
+	speed_btn.add_theme_font_size_override("font_size", 20)
+	speed_btn.add_theme_color_override("font_color", Color(1.0, 0.98, 0.90))
+	root_hb.add_child(speed_btn)
 
-	bottom_march_detail_btn = Button.new()
-	bottom_march_detail_btn.name = "BottomMarchDetailBtn"
-	bottom_march_detail_btn.text = "🔍 Detay"
-	bottom_march_detail_btn.custom_minimum_size = Vector2(124, 54)
-	_style_floating_btn(bottom_march_detail_btn, 19)
-	bottom_march_detail_btn.pressed.connect(_on_details_status_bar_pressed)
-	root_hb.add_child(bottom_march_detail_btn)
+	var detail_btn := Button.new()
+	detail_btn.name = "BottomMarchDetailBtn_%d" % idx
+	detail_btn.text = "🔍"
+	detail_btn.tooltip_text = "Detay"
+	detail_btn.custom_minimum_size = Vector2(56, 50)
+	_style_floating_btn(detail_btn, 20)
+	root_hb.add_child(detail_btn)
 
-	add_child(bottom_march_bar)
-	bottom_march_bar.hide()
+	_bottom_march_list.add_child(row_panel)
+	var rec := {
+		"panel": row_panel,
+		"stylebox": r_sb,
+		"title": title_lbl,
+		"timer": timer_lbl,
+		"progress": pbar,
+		"pbar_fill": pb_fg,
+		"track_btn": track_btn,
+		"speedup_btn": speed_btn,
+		"detail_btn": detail_btn,
+		"movement": {},
+	}
+	track_btn.pressed.connect(func(): _focus_on_movement(rec["movement"]))
+	speed_btn.pressed.connect(func(): _open_speedup_for_movement(rec["movement"]))
+	detail_btn.pressed.connect(func():
+		if typeof(rec["movement"]) == TYPE_DICTIONARY and not (rec["movement"] as Dictionary).is_empty():
+			_open_movement_details(rec["movement"])
+	)
+	_bottom_march_rows.append(rec)
+	return rec
+
+
+func _focus_on_movement(m: Dictionary) -> void:
+	if m.is_empty():
+		return
+	var gs = Engine.get_main_loop().root.get_node_or_null("GameState") if Engine.get_main_loop() is SceneTree else null
+	var from_id := int(m.get("from_village_id", m.get("village_id", 0)))
+	var to_id := int(m.get("to_village_id", 0))
+	var origin_v: Dictionary = _find_any_village(from_id, gs)
+	var target_v: Dictionary = _find_any_village(to_id, gs)
+	var from_x := float(m.get("from_x", origin_v.get("x", 100)))
+	var from_y := float(m.get("from_y", origin_v.get("y", 100)))
+	var to_x := float(m.get("to_x", target_v.get("x", 100)))
+	var to_y := float(m.get("to_y", target_v.get("y", 100)))
+	var from_pos := coord_to_world_pos(from_x, from_y)
+	var to_pos := coord_to_world_pos(to_x, to_y)
+	var now := _effective_now()
+	var depart_unix := int(m.get("depart_unix", now))
+	var arrive_unix := int(m.get("arrive_unix", now + 60))
+	var duration := maxi(1, arrive_unix - depart_unix)
+	var progress := clampf(float(now - depart_unix) / float(duration), 0.0, 1.0)
+	_center_on_pos(from_pos.lerp(to_pos, progress), true)
+
+
+func _open_speedup_for_movement(m: Dictionary) -> void:
+	if m.is_empty():
+		return
+	var gs = Engine.get_main_loop().root.get_node_or_null("GameState") if Engine.get_main_loop() is SceneTree else null
+	if gs == null or not _is_player_owned_movement(m, gs):
+		return
+	var sm := _get_store_manager()
+	var target_id: Variant = m.get("id", null)
+	var to_id := int(m.get("to_village_id", 0))
+	var tgt_v := _find_any_village(to_id, gs)
+	var title_txt := "Ordu Seferi → %s" % str(tgt_v.get("name", "Köy #%d" % to_id))
+	if sm != null and sm.has_method("open_speedup_modal"):
+		sm.call("open_speedup_modal", self, "march", target_id, title_txt)
+	elif sm != null and sm.has_method("open_market"):
+		sm.call("open_market", self, "march")
 
 
 func _on_bottom_march_speedup_pressed() -> void:
@@ -1912,26 +2043,13 @@ func _on_bottom_march_speedup_pressed() -> void:
 	var my_movs := _collect_my_movements(gs)
 	if my_movs.is_empty():
 		return
-	var owned_movs: Array = []
+	var active_m: Dictionary = my_movs[0]
 	for m in my_movs:
-		if typeof(m) == TYPE_DICTIONARY and _is_player_owned_movement(m as Dictionary, gs):
-			owned_movs.append(m)
-	if owned_movs.is_empty():
-		return
-	var active_m: Dictionary = owned_movs[0]
-	for m in owned_movs:
-		var st := str(m.get("state", "outgoing"))
-		var tp := str(m.get("type", ""))
-		if st == "outgoing" and tp != "return":
+		if _is_player_owned_movement(m, gs):
 			active_m = m
-			break
-	var sm := _get_store_manager()
-	var target_id: Variant = active_m.get("id", null)
-	var title_txt := bottom_march_title_label.text if bottom_march_title_label != null else "Ordu Seferi"
-	if sm != null and sm.has_method("open_speedup_modal"):
-		sm.call("open_speedup_modal", self, "march", target_id, title_txt)
-	elif sm != null and sm.has_method("open_market"):
-		sm.call("open_market", self, "march")
+			if str(m.get("state", "outgoing")) == "outgoing" and str(m.get("type", "")) != "return":
+				break
+	_open_speedup_for_movement(active_m)
 
 
 func _refresh_movement_status_bar() -> void:
@@ -1962,116 +2080,147 @@ func _refresh_movement_status_bar() -> void:
 	if bottom_march_bar != null:
 		if send_panel_open:
 			bottom_march_bar.hide()
-		else:
-			bottom_march_bar.show()
+			return
+		bottom_march_bar.show()
 
-	var active_m: Dictionary = my_movements[0]
-	for m in my_movements:
-		var st := str(m.get("state", "outgoing"))
-		var tp := str(m.get("type", ""))
-		if st == "outgoing" and tp != "return" and _is_player_owned_movement(m, gs):
-			active_m = m
-			break
-	if not _is_player_owned_movement(active_m, gs):
-		for m in my_movements:
-			if _is_player_owned_movement(m, gs):
-				active_m = m
-				break
+	# Tüm aktif seferleri öncelik + varış zamanına göre sırala (gelen düşman -> giden seferler -> dönüşler)
+	var sorted_movs: Array = my_movements.duplicate()
+	sorted_movs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_own := _is_player_owned_movement(a, gs)
+		var b_own := _is_player_owned_movement(b, gs)
+		var a_ret := (str(a.get("state", "outgoing")) == "returning" or str(a.get("type", "")) == "return")
+		var b_ret := (str(b.get("state", "outgoing")) == "returning" or str(b.get("type", "")) == "return")
+		var pa := 0 if (not a_own and str(a.get("type", "")) in ["attack", "raid", "spy"]) else (1 if (a_own and not a_ret) else (2 if a_own else 3))
+		var pb := 0 if (not b_own and str(b.get("type", "")) in ["attack", "raid", "spy"]) else (1 if (b_own and not b_ret) else (2 if b_own else 3))
+		if pa != pb:
+			return pa < pb
+		return int(a.get("arrive_unix", 0)) < int(b.get("arrive_unix", 0))
+	)
 
-	var is_owned_march := _is_player_owned_movement(active_m, gs)
-	var m_type := str(active_m.get("type", "attack"))
-	var m_state := str(active_m.get("state", "outgoing"))
-	var is_returning := (m_state == "returning" or m_type == "return")
-	var is_trade := (m_type == "trade")
-	var is_spy := (m_type == "spy")
-	var is_support := (m_type == "support")
-	var depart_unix := int(active_m.get("depart_unix", now))
-	var arrive_unix := int(active_m.get("arrive_unix", now))
-	var total_dur := maxi(1, arrive_unix - depart_unix)
-	var rem_secs := maxi(0, arrive_unix - now)
-	var pct := clampf(float(total_dur - rem_secs) / float(total_dur) * 100.0, 0.0, 100.0)
-	var time_str := _fmt_duration(rem_secs)
+	var total_cnt := sorted_movs.size()
+	var has_multi := total_cnt > 1
+	if _bottom_march_header_row != null:
+		_bottom_march_header_row.visible = has_multi
+		if has_multi:
+			_bottom_march_header_lbl.text = "⚔️ Aktif Seferler (%d)" % total_cnt
+			_bottom_march_toggle_btn.text = "▲ Göster" if _bottom_march_collapsed else "▼ Gizle"
 
-	if not is_owned_march:
-		if m_type == "attack" or m_type == "raid":
-			movement_status_label.text = "🚨 Gelen Saldırı! Varışa Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-			movement_status_label.add_theme_color_override("font_color", Color(1.0, 0.38, 0.36))
-		elif is_spy:
-			movement_status_label.text = "🚨 Gelen Casus Saldırısı! Varışa Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-			movement_status_label.add_theme_color_override("font_color", Color(1.0, 0.48, 0.34))
-		elif is_support:
-			movement_status_label.text = "🛡️ Gelen Destek Birliği! Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-			movement_status_label.add_theme_color_override("font_color", Color(0.45, 0.92, 0.62))
-		elif is_trade:
-			movement_status_label.text = "⚖️ Gelen Sevkiyat! Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-			movement_status_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-		else:
-			movement_status_label.text = "🚨 Gelen Hareket! Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-			movement_status_label.add_theme_color_override("font_color", Color(1.0, 0.55, 0.35))
-	elif is_returning:
-		movement_status_label.text = "↩ Birlik Dönüş Yolunda! Üsse Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-		movement_status_label.add_theme_color_override("font_color", Color(0.3, 0.9, 1.0))
-	elif is_trade:
-		movement_status_label.text = "⚖️ Katır Kervanı Sevkiyatta! Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-		movement_status_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	elif is_support:
-		movement_status_label.text = "🛡️ Destek Birliği Yolda! Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-		movement_status_label.add_theme_color_override("font_color", Color(0.45, 0.92, 0.62))
-	elif is_spy:
-		movement_status_label.text = "🕵️ Casus Seferde! Hedefe Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-		movement_status_label.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
+	if _bottom_march_scroll != null:
+		_bottom_march_scroll.visible = (not has_multi) or (not _bottom_march_collapsed)
+
+	var bar_bottom := -254.0
+	if has_multi and _bottom_march_collapsed:
+		bottom_march_bar.offset_top = bar_bottom - 56.0
+		bottom_march_bar.offset_bottom = bar_bottom
+		return
+	elif total_cnt <= 1:
+		bottom_march_bar.offset_top = bar_bottom - 94.0
+	elif total_cnt == 2:
+		bottom_march_bar.offset_top = bar_bottom - 206.0
 	else:
-		movement_status_label.text = "⚔️ Ordu Seferde! Hedefe Kalan Süre: %s (Toplam %d)" % [time_str, my_movements.size()]
-		movement_status_label.add_theme_color_override("font_color", Color(1.0, 0.5, 0.3))
+		bottom_march_bar.offset_top = bar_bottom - 294.0
+	bottom_march_bar.offset_bottom = bar_bottom
 
-	var top_sp_btn := movement_status_bar.find_child("TopMarchSpeedupBtn", true, false) as Button
-	if top_sp_btn != null:
-		top_sp_btn.visible = is_owned_march
+	while _bottom_march_rows.size() < total_cnt:
+		_create_bottom_march_row(_bottom_march_rows.size())
 
-	if bottom_march_bar != null:
-		var to_id := int(active_m.get("to_village_id", 0))
-		var from_id := int(active_m.get("from_village_id", active_m.get("village_id", 0)))
+	var sm := _get_store_manager()
+	var sp_cnt := int(sm.call("get_category_scroll_total", "march")) if sm != null and sm.has_method("get_category_scroll_total") else 0
+	_ensure_map_speedup_styles()
+	var sp_sb := _map_speedup_have_sb if sp_cnt > 0 else _map_speedup_buy_sb
+	var sp_sb_h := _map_speedup_have_hover if sp_cnt > 0 else _map_speedup_buy_hover
+
+	for ri in range(_bottom_march_rows.size()):
+		var r_rec: Dictionary = _bottom_march_rows[ri]
+		var r_panel := r_rec["panel"] as PanelContainer
+		if ri >= total_cnt:
+			r_panel.hide()
+			continue
+		r_panel.show()
+
+		var m: Dictionary = sorted_movs[ri]
+		r_rec["movement"] = m
+		var is_owned_march := _is_player_owned_movement(m, gs)
+		var m_type := str(m.get("type", "attack"))
+		var m_state := str(m.get("state", "outgoing"))
+		var is_returning := (m_state == "returning" or m_type == "return")
+		var is_trade := (m_type == "trade")
+		var is_spy := (m_type == "spy")
+		var is_support := (m_type == "support")
+		var depart_unix := int(m.get("depart_unix", now))
+		var arrive_unix := int(m.get("arrive_unix", now))
+		var total_dur := maxi(1, arrive_unix - depart_unix)
+		var rem_secs := maxi(0, arrive_unix - now)
+		var pct := clampf(float(total_dur - rem_secs) / float(total_dur) * 100.0, 0.0, 100.0)
+		var time_str := _fmt_duration(rem_secs)
+
+		var to_id := int(m.get("to_village_id", 0))
+		var from_id := int(m.get("from_village_id", m.get("village_id", 0)))
 		var tgt_v := _find_any_village(to_id, gs)
 		var orig_v := _find_any_village(from_id, gs)
 		var tgt_name := str(tgt_v.get("name", "Köy #%d" % to_id))
 		var orig_name := str(orig_v.get("name", "Köy #%d" % from_id))
-		if not is_owned_march:
-			if m_type == "attack" or m_type == "raid":
-				bottom_march_title_label.text = "🚨 Gelen Saldırı: %s → %s" % [orig_name, tgt_name]
-			elif is_spy:
-				bottom_march_title_label.text = "🚨 Gelen Casus: %s → %s" % [orig_name, tgt_name]
-			elif is_support:
-				bottom_march_title_label.text = "🛡️ Gelen Destek: %s → %s" % [orig_name, tgt_name]
-			elif is_trade:
-				bottom_march_title_label.text = "⚖️ Gelen Kervan: %s → %s" % [orig_name, tgt_name]
-			else:
-				bottom_march_title_label.text = "🚨 Gelen Hareket: %s → %s" % [orig_name, tgt_name]
-		elif is_returning:
-			bottom_march_title_label.text = "↩ Dönüş → %s" % tgt_name
-		elif is_spy:
-			bottom_march_title_label.text = "🕵️ Casus → %s" % tgt_name
-		elif is_trade:
-			bottom_march_title_label.text = "⚖️ Kervan → %s" % tgt_name
-		elif is_support:
-			bottom_march_title_label.text = "🛡️ Destek: %s → %s" % [orig_name, tgt_name]
-		else:
-			bottom_march_title_label.text = "⚔️ Sefer: %s → %s" % [orig_name, tgt_name]
-		bottom_march_timer_label.text = "⏱ %s" % time_str
-		bottom_march_progress.value = pct
+
+		var t_lbl := r_rec["title"] as Label
+		var tm_lbl := r_rec["timer"] as Label
+		var pb := r_rec["progress"] as ProgressBar
+		var pb_fg := r_rec["pbar_fill"] as StyleBoxFlat
+		var r_sb := r_rec["stylebox"] as StyleBoxFlat
+		var sp_btn := r_rec["speedup_btn"] as Button
 
 		if not is_owned_march:
-			bottom_march_speedup_btn.hide()
+			if m_type == "attack" or m_type == "raid":
+				t_lbl.text = "🚨 Gelen Saldırı: %s → %s" % [orig_name, tgt_name]
+				pb_fg.bg_color = Color(0.95, 0.28, 0.28, 1.0)
+				r_sb.border_color = Color(0.95, 0.34, 0.34, 0.90)
+			elif is_spy:
+				t_lbl.text = "🚨 Gelen Casus: %s → %s" % [orig_name, tgt_name]
+				pb_fg.bg_color = Color(0.96, 0.45, 0.28, 1.0)
+				r_sb.border_color = Color(0.96, 0.45, 0.28, 0.85)
+			elif is_support:
+				t_lbl.text = "🛡️ Gelen Destek: %s → %s" % [orig_name, tgt_name]
+				pb_fg.bg_color = Color(0.32, 0.84, 0.50, 1.0)
+				r_sb.border_color = Color(0.32, 0.84, 0.50, 0.80)
+			elif is_trade:
+				t_lbl.text = "⚖️ Gelen Kervan: %s → %s" % [orig_name, tgt_name]
+				pb_fg.bg_color = Color(0.94, 0.78, 0.28, 1.0)
+				r_sb.border_color = Color(0.94, 0.78, 0.28, 0.80)
+			else:
+				t_lbl.text = "🚨 Gelen Hareket: %s → %s" % [orig_name, tgt_name]
+				pb_fg.bg_color = Color(0.96, 0.52, 0.30, 1.0)
+				r_sb.border_color = Color(0.96, 0.52, 0.30, 0.80)
+		elif is_returning:
+			t_lbl.text = "↩ Dönüş → %s" % tgt_name
+			pb_fg.bg_color = Color(0.30, 0.82, 0.96, 1.0)
+			r_sb.border_color = Color(0.36, 0.74, 0.92, 0.75)
+		elif is_spy:
+			t_lbl.text = "🕵️ Casus → %s" % tgt_name
+			pb_fg.bg_color = Color(0.55, 0.82, 1.0, 1.0)
+			r_sb.border_color = Color(0.50, 0.72, 0.92, 0.75)
+		elif is_trade:
+			t_lbl.text = "⚖️ Kervan → %s" % tgt_name
+			pb_fg.bg_color = Color(0.96, 0.80, 0.28, 1.0)
+			r_sb.border_color = Color(0.86, 0.70, 0.30, 0.75)
+		elif is_support:
+			t_lbl.text = "🛡️ Destek: %s → %s" % [orig_name, tgt_name]
+			pb_fg.bg_color = Color(0.36, 0.86, 0.54, 1.0)
+			r_sb.border_color = Color(0.36, 0.80, 0.52, 0.75)
 		else:
-			bottom_march_speedup_btn.show()
-			var sm := _get_store_manager()
-			var cnt := int(sm.call("get_category_scroll_total", "march")) if sm != null and sm.has_method("get_category_scroll_total") else 0
-			bottom_march_speedup_btn.text = "⚡ Hızlandır (%d)" % cnt if cnt > 0 else "⚡ Hızlandır"
-			_ensure_map_speedup_styles()
-			var sb := _map_speedup_have_sb if cnt > 0 else _map_speedup_buy_sb
-			var sb_h := _map_speedup_have_hover if cnt > 0 else _map_speedup_buy_hover
-			bottom_march_speedup_btn.add_theme_stylebox_override("normal", sb)
-			bottom_march_speedup_btn.add_theme_stylebox_override("hover", sb_h)
-			bottom_march_speedup_btn.add_theme_stylebox_override("pressed", sb_h)
+			t_lbl.text = "⚔️ Sefer: %s → %s" % [orig_name, tgt_name]
+			pb_fg.bg_color = Color(0.96, 0.56, 0.18, 1.0)
+			r_sb.border_color = Color(0.86, 0.62, 0.26, 0.75)
+
+		tm_lbl.text = "⏱ %s" % time_str
+		pb.value = pct
+
+		if not is_owned_march:
+			sp_btn.hide()
+		else:
+			sp_btn.show()
+			sp_btn.text = "⚡ (%d)" % sp_cnt if sp_cnt > 0 else "⚡ Hız"
+			sp_btn.add_theme_stylebox_override("normal", sp_sb)
+			sp_btn.add_theme_stylebox_override("hover", sp_sb_h)
+			sp_btn.add_theme_stylebox_override("pressed", sp_sb_h)
 
 
 func _ensure_map_speedup_styles() -> void:

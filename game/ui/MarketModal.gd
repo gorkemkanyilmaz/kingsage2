@@ -462,6 +462,7 @@ func _ensure_ui() -> void:
 	var pref := str(sm.get("preferred_currency")) if sm != null else "TRY"
 	_currency_option.selected = 1 if pref == "USD" else (2 if pref == "EUR" else 0)
 	_currency_option.item_selected.connect(_on_currency_selected)
+	_currency_option.visible = (OS.get_name() != "iOS")
 	hdr.add_child(_currency_option)
 
 	_close_btn = Button.new()
@@ -1181,6 +1182,33 @@ func _populate_diamonds_tab() -> void:
 		restore_btn.add_theme_color_override("font_color", Color(0.90, 0.88, 0.80))
 		restore_btn.pressed.connect(_on_restore_pressed)
 		_content_list.add_child(restore_btn)
+
+	var legal_row := HBoxContainer.new()
+	legal_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	legal_row.add_theme_constant_override("separation", 10)
+	for pair in [
+		["🔒 Gizlilik Politikası", "https://tahtkilic.vercel.app/privacy"],
+		["📜 Kullanım Koşulları (EULA)", "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"],
+	]:
+		var lb := Button.new()
+		lb.text = str(pair[0])
+		lb.custom_minimum_size = Vector2(210, 42)
+		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lb.mouse_filter = Control.MOUSE_FILTER_PASS
+		lb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		lb.add_theme_font_override("font", FontNunitoSemiBold)
+		lb.add_theme_font_size_override("font_size", 18)
+		var l_sb := StyleBoxFlat.new()
+		l_sb.bg_color = Color(0.11, 0.09, 0.16, 0.90)
+		l_sb.border_color = Color(0.55, 0.45, 0.25, 0.75)
+		l_sb.set_border_width_all(1)
+		l_sb.set_corner_radius_all(10)
+		lb.add_theme_stylebox_override("normal", l_sb)
+		lb.add_theme_color_override("font_color", Color(0.88, 0.84, 0.72))
+		var target_url: String = str(pair[1])
+		lb.pressed.connect(func(): OS.shell_open(target_url))
+		legal_row.add_child(lb)
+	_content_list.add_child(legal_row)
 
 
 func _on_buy_pack_pressed(pack_id: String) -> void:

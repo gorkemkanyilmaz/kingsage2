@@ -448,12 +448,7 @@ func get_pack_price_label(pack: Dictionary, currency_override: String = "") -> S
 	if OS.get_name() == "iOS" and localized_prices.has(pid):
 		var loc := str(localized_prices.get(pid, "")).strip_edges()
 		if not loc.is_empty():
-			if cur == "TRY" and (loc.contains("₺") or loc.to_upper().contains("TL") or loc.to_upper().contains("TRY")):
-				return loc
-			if cur == "USD" and loc.contains("$"):
-				return loc
-			if cur == "EUR" and loc.contains("€"):
-				return loc
+			return loc
 	match cur:
 		"USD":
 			return str(pack.get("usd", "$0.99"))

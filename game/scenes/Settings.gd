@@ -14,6 +14,10 @@ const FontNunitoSemiBold: Font = preload("res://assets/fonts/Nunito-SemiBold.ttf
 @onready var btn_main_menu: Button = find_child("BtnMainMenu", true, false) as Button
 @onready var btn_delete_account: Button = find_child("BtnDeleteAccount", true, false) as Button
 @onready var btn_toggle_notifications: Button = find_child("BtnToggleNotifications", true, false) as Button
+@onready var btn_privacy_policy: Button = find_child("BtnPrivacyPolicy", true, false) as Button
+@onready var btn_terms_eula: Button = find_child("BtnTermsEula", true, false) as Button
+@onready var btn_support: Button = find_child("BtnSupport", true, false) as Button
+@onready var btn_clear_blocked: Button = find_child("BtnClearBlocked", true, false) as Button
 @onready var bottom_nav: Control = get_node_or_null("BottomNav") as Control
 
 var _delete_modal: CanvasLayer = null
@@ -51,6 +55,16 @@ func _ready() -> void:
 	if btn_toggle_notifications != null and not btn_toggle_notifications.pressed.is_connected(_on_btn_toggle_notifications_pressed):
 		btn_toggle_notifications.pressed.connect(_on_btn_toggle_notifications_pressed)
 	_refresh_notifications_button()
+	if btn_privacy_policy != null and not btn_privacy_policy.pressed.is_connected(_on_btn_privacy_pressed):
+		btn_privacy_policy.pressed.connect(_on_btn_privacy_pressed)
+	if btn_terms_eula != null and not btn_terms_eula.pressed.is_connected(_on_btn_eula_pressed):
+		btn_terms_eula.pressed.connect(_on_btn_eula_pressed)
+	if btn_support != null and not btn_support.pressed.is_connected(_on_btn_support_pressed):
+		btn_support.pressed.connect(_on_btn_support_pressed)
+	if btn_clear_blocked != null and not btn_clear_blocked.pressed.is_connected(_on_btn_clear_blocked_pressed):
+		btn_clear_blocked.pressed.connect(_on_btn_clear_blocked_pressed)
+	_style_legal_buttons()
+	_refresh_blocked_button()
 
 
 func _sync_layout_bounds() -> void:
@@ -82,6 +96,66 @@ func _sync_layout_bounds() -> void:
 	if scroll_center != null:
 		scroll_center.offset_top = top_y + hdr_h + 14.0
 		scroll_center.offset_bottom = -258.0 if (bottom_nav != null and bottom_nav.visible) else -28.0
+
+
+func _on_btn_privacy_pressed() -> void:
+	OS.shell_open("https://tahtkilic.vercel.app/privacy")
+
+
+func _on_btn_eula_pressed() -> void:
+	OS.shell_open("https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
+
+
+func _on_btn_support_pressed() -> void:
+	OS.shell_open("https://tahtkilic.vercel.app/support")
+
+
+func _on_btn_clear_blocked_pressed() -> void:
+	var gs := _autoload("GameState")
+	if gs == null or typeof(gs.get("player")) != TYPE_DICTIONARY:
+		return
+	var p: Dictionary = gs.get("player")
+	var blocked: Array = p.get("blocked_players", []) as Array
+	if blocked.is_empty():
+		return
+	p["blocked_players"] = []
+	var sm := _autoload("SaveManager")
+	if sm != null and sm.has_method("save_game"):
+		sm.call("save_game")
+	_refresh_blocked_button()
+
+
+func _refresh_blocked_button() -> void:
+	if btn_clear_blocked == null:
+		return
+	var gs := _autoload("GameState")
+	var count := 0
+	if gs != null and typeof(gs.get("player")) == TYPE_DICTIONARY:
+		var p: Dictionary = gs.get("player")
+		var arr = p.get("blocked_players", [])
+		if typeof(arr) == TYPE_ARRAY:
+			count = (arr as Array).size()
+	btn_clear_blocked.text = "🚫 Engellenenler (%d)" % count if count == 0 else "🚫 Engelleri Kaldır (%d)" % count
+	btn_clear_blocked.disabled = (count == 0)
+
+
+func _style_legal_buttons() -> void:
+	for b in [btn_privacy_policy, btn_terms_eula, btn_support, btn_clear_blocked]:
+		if b == null:
+			continue
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.11, 0.09, 0.16, 0.94)
+		sb.border_color = Color(0.62, 0.49, 0.25, 0.85)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(10)
+		b.add_theme_stylebox_override("normal", sb)
+		var sb_h := sb.duplicate() as StyleBoxFlat
+		sb_h.bg_color = Color(0.17, 0.14, 0.24, 0.98)
+		sb_h.border_color = Color(0.90, 0.75, 0.38, 0.95)
+		b.add_theme_stylebox_override("hover", sb_h)
+		b.add_theme_stylebox_override("pressed", sb_h)
+		b.add_theme_color_override("font_color", Color(0.94, 0.88, 0.70))
+		b.add_theme_color_override("font_disabled_color", Color(0.55, 0.52, 0.48))
 
 
 func _refresh_account_info() -> void:

@@ -12,13 +12,21 @@ static func _norm_name(raw: String) -> String:
 	var s := raw.strip_edges().to_lower()
 	while s.find("  ") >= 0:
 		s = s.replace("  ", " ")
+	while s.begins_with("lord lord "):
+		s = s.substr(5).strip_edges()
 	return s
 
 
 static func _matches(a: String, b: String) -> bool:
 	var na := _norm_name(a)
 	var nb := _norm_name(b)
-	return not na.is_empty() and na == nb
+	if na.is_empty() or nb.is_empty():
+		return false
+	if na == nb:
+		return true
+	var ba := na.substr(5).strip_edges() if na.begins_with("lord ") else na
+	var bb := nb.substr(5).strip_edges() if nb.begins_with("lord ") else nb
+	return not ba.is_empty() and ba == bb
 
 
 static func is_founder(alliance: Dictionary, player_name: String) -> bool:
@@ -798,20 +806,115 @@ static func _remove_player_join_requests_everywhere(state: Dictionary, player_na
 			ad["join_requests_updated_unix"] = now
 
 
+static func _msg_sig(m: Dictionary) -> String:
+	var frm := _norm_name(str(m.get("from", m.get("from_name", ""))))
+	var to_l := _norm_name(str(m.get("to", m.get("to_name", ""))))
+	var subj := str(m.get("subject", "")).strip_edges().to_lower()
+	return "%s|%s|%s|%d" % [frm, to_l, subj, int(m.get("created_unix", 0))]
+
+
+static func _extract_bracket_tag(subj: String) -> String:
+	var lb := subj.find("[")
+	if lb < 0:
+		return ""
+	var rb := subj.find("]", lb + 1)
+	if rb <= lb + 1:
+		return ""
+	return subj.substr(lb + 1, rb - lb - 1).strip_edges().to_upper()
+
+
+static func reconcile_join_requests_from_messages(state: Dictionary, _viewer_name: String = "") -> bool:
+	var msgs_raw = state.get("messages", [])
+	var allys_raw = state.get("alliances", [])
+	if typeof(msgs_raw) != TYPE_ARRAY or typeof(allys_raw) != TYPE_ARRAY:
+		return false
+
+	var del_sigs: Dictionary = {}
+	var p_raw = state.get("player", {})
+	if typeof(p_raw) == TYPE_DICTIONARY and typeof((p_raw as Dictionary).get("deleted_message_sigs")) == TYPE_ARRAY:
+		for s in ((p_raw as Dictionary)["deleted_message_sigs"] as Array):
+			del_sigs[str(s)] = true
+
+	var changed := false
+	for m_raw in (msgs_raw as Array):
+		if typeof(m_raw) != TYPE_DICTIONARY:
+			continue
+		var m := m_raw as Dictionary
+		if bool(m.get("resolved", false)):
+			continue
+		var subj := str(m.get("subject", ""))
+		var is_jr := (str(m.get("msg_type", "")) == "alliance_join_request") or subj.contains("Katılma İsteği:")
+		if not is_jr:
+			continue
+		var msig := _msg_sig(m)
+		if del_sigs.has(msig):
+			continue
+
+		var app_name := str(m.get("applicant_name", m.get("from", m.get("from_name", "")))).strip_edges()
+		if app_name.is_empty():
+			continue
+		if not get_player_alliance(state, app_name).is_empty():
+			continue
+
+		var m_aid := int(m.get("alliance_id", -1))
+		var m_tag := str(m.get("alliance_tag", "")).strip_edges().to_upper()
+		if m_tag.is_empty():
+			m_tag = _extract_bracket_tag(subj)
+		var to_leader := str(m.get("to", m.get("to_name", ""))).strip_edges()
+
+		var target_a: Dictionary = {}
+		if m_aid > 0:
+			target_a = _find_alliance_by_id(state, m_aid)
+		if target_a.is_empty() and not m_tag.is_empty():
+			target_a = find_by_tag(state, m_tag)
+		if target_a.is_empty() and not to_leader.is_empty():
+			for a_cand in (allys_raw as Array):
+				if typeof(a_cand) == TYPE_DICTIONARY and is_leader(a_cand as Dictionary, to_leader):
+					target_a = a_cand as Dictionary
+					break
+		if target_a.is_empty():
+			continue
+
+		var created_u := int(m.get("created_unix", 0))
+		var jr_res := _ensure_jr_resolved(target_a)
+		var app_l := _norm_name(app_name)
+		var res_ts := int(jr_res.get(app_l, jr_res.get(app_name.to_lower(), 0)))
+		if created_u > 0 and res_ts >= created_u:
+			continue
+		if has_pending_join_request(target_a, app_name):
+			continue
+
+		if typeof(target_a.get("join_requests")) != TYPE_ARRAY:
+			target_a["join_requests"] = []
+		var pts := int(m.get("applicant_points", 0))
+		if pts <= 0:
+			pts = _calculate_player_points(state, app_name)
+		(target_a["join_requests"] as Array).append({
+			"player_name": app_name,
+			"points": pts,
+			"created_unix": created_u,
+			"from_msg_sig": msig,
+		})
+		target_a["join_requests_updated_unix"] = maxi(int(target_a.get("join_requests_updated_unix", 0)), created_u)
+		changed = true
+
+	return changed
+
+
 static func has_pending_join_request(alliance: Dictionary, player_name: String) -> bool:
-	var target_l := player_name.strip_edges().to_lower()
-	if target_l.is_empty() or alliance.is_empty():
+	if player_name.strip_edges().is_empty() or alliance.is_empty():
 		return false
 	var jrs = alliance.get("join_requests", [])
 	if typeof(jrs) != TYPE_ARRAY:
 		return false
 	for r in (jrs as Array):
-		if typeof(r) == TYPE_DICTIONARY and str((r as Dictionary).get("player_name", "")).strip_edges().to_lower() == target_l:
+		if typeof(r) == TYPE_DICTIONARY and _matches(str((r as Dictionary).get("player_name", "")), player_name):
 			return true
 	return false
 
 
 static func get_pending_join_request_count(state: Dictionary, player_name: String) -> int:
+	reconcile_join_requests_from_messages(state, player_name)
 	var alliance := get_player_alliance(state, player_name)
 	if alliance.is_empty() or not is_leader(alliance, player_name):
 		return 0
@@ -857,6 +960,11 @@ static func request_join_alliance(state: Dictionary, player_name: String, allian
 			state["messages"] = []
 		(state["messages"] as Array).append({
 			"id": now * 1000 + 37,
+			"msg_type": "alliance_join_request",
+			"alliance_id": alliance_id,
+			"alliance_tag": str(alliance.get("tag", "")).strip_edges().to_upper(),
+			"applicant_name": clean_p,
+			"applicant_points": pts,
 			"from": clean_p,
 			"to": leader_n,
 			"subject": "📩 Katılma İsteği: [%s] %s" % [str(alliance.get("tag", "")), clean_p],
@@ -911,7 +1019,7 @@ static func respond_join_request(
 	var found_idx := -1
 	var req_dict: Dictionary = {}
 	for i in range(arr.size()):
-		if typeof(arr[i]) == TYPE_DICTIONARY and str((arr[i] as Dictionary).get("player_name", "")).strip_edges().to_lower() == app_l:
+		if typeof(arr[i]) == TYPE_DICTIONARY and _matches(str((arr[i] as Dictionary).get("player_name", "")), app_clean):
 			found_idx = i
 			req_dict = arr[i] as Dictionary
 			app_clean = str(req_dict.get("player_name", app_clean))
@@ -923,8 +1031,41 @@ static func respond_join_request(
 	arr.remove_at(found_idx)
 	var now := int(Time.get_unix_time_from_system())
 	var res_ts := maxi(now, req_c_u)
-	_ensure_jr_resolved(alliance)[app_l] = res_ts
+	var jr_res := _ensure_jr_resolved(alliance)
+	jr_res[app_l] = res_ts
+	jr_res[_norm_name(app_clean)] = res_ts
 	alliance["join_requests_updated_unix"] = res_ts
+
+	# Katılma isteği mesajının aynı başvuruyu tekrar canlandırmaması için silinmiş/çözüldü olarak işaretle
+	var a_tag_u := str(alliance.get("tag", "")).strip_edges().to_upper()
+	var msgs_r = state.get("messages", [])
+	if typeof(msgs_r) == TYPE_ARRAY:
+		var m_arr := msgs_r as Array
+		if typeof(state.get("player")) == TYPE_DICTIONARY:
+			var p_dict := state["player"] as Dictionary
+			if typeof(p_dict.get("deleted_message_sigs")) != TYPE_ARRAY:
+				p_dict["deleted_message_sigs"] = []
+			var del_arr := p_dict["deleted_message_sigs"] as Array
+			for mi in range(m_arr.size() - 1, -1, -1):
+				if typeof(m_arr[mi]) != TYPE_DICTIONARY:
+					continue
+				var md := m_arr[mi] as Dictionary
+				var subj_m := str(md.get("subject", ""))
+				if not (str(md.get("msg_type", "")) == "alliance_join_request" or subj_m.contains("Katılma İsteği:")):
+					continue
+				var from_app := str(md.get("applicant_name", md.get("from", md.get("from_name", ""))))
+				if not _matches(from_app, app_clean):
+					continue
+				var msg_tag := str(md.get("alliance_tag", "")).strip_edges().to_upper()
+				if msg_tag.is_empty():
+					msg_tag = _extract_bracket_tag(subj_m)
+				if not msg_tag.is_empty() and not a_tag_u.is_empty() and msg_tag != a_tag_u:
+					continue
+				var ms := _msg_sig(md)
+				if not del_arr.has(ms):
+					del_arr.append(ms)
+				md["resolved"] = true
+				m_arr.remove_at(mi)
 
 	if not accept:
 		if typeof(state.get("messages")) != TYPE_ARRAY:

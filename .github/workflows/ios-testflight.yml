@@ -14,7 +14,7 @@ on:
       build_number:
         description: "TestFlight Build Number (e.g. 1, 2, 3, 4, 5, 6)"
         required: true
-        default: "49"
+        default: "50"
       runner:
         description: "GitHub macOS Runner"
         required: true
@@ -34,7 +34,7 @@ jobs:
       GODOT_VERSION: "4.7.2-stable"
       APP_BUNDLE_ID: "com.tahtkilic.kingsage2"
       APPLE_TEAM_ID: "H2TTF8894Z"
-      DEFAULT_BUILD_NUMBER: "49"
+      DEFAULT_BUILD_NUMBER: "50"
 
     steps:
       - name: Checkout repository
@@ -308,16 +308,53 @@ jobs:
                   return block
 
               txt = re.sub(r"buildSettings = \{.*?\n\t\t\t\};", patch_build_settings, txt, flags=re.S)
+
+              privacy_src = "tools/PrivacyInfo.xcprivacy"
+              if os.path.exists(privacy_src):
+                  ios_root = os.path.dirname(os.path.dirname(pbx))
+                  dst_priv = os.path.join(ios_root, "PrivacyInfo.xcprivacy")
+                  shutil.copy2(privacy_src, dst_priv)
+                  for existing_priv in glob.glob("build/ios/**/PrivacyInfo.xcprivacy", recursive=True):
+                      shutil.copy2(privacy_src, existing_priv)
+                  if "PrivacyInfo.xcprivacy" not in txt:
+                      import uuid
+                      ref_id = uuid.uuid4().hex[:24].upper()
+                      bld_id = uuid.uuid4().hex[:24].upper()
+                      txt = txt.replace(
+                          "/* Begin PBXFileReference section */\n",
+                          f"/* Begin PBXFileReference section */\n\t\t{ref_id} /* PrivacyInfo.xcprivacy */ = {{isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; }};\n",
+                          1,
+                      )
+                      txt = txt.replace(
+                          "/* Begin PBXBuildFile section */\n",
+                          f"/* Begin PBXBuildFile section */\n\t\t{bld_id} /* PrivacyInfo.xcprivacy in Resources */ = {{isa = PBXBuildFile; fileRef = {ref_id} /* PrivacyInfo.xcprivacy */; }};\n",
+                          1,
+                      )
+                      txt = re.sub(
+                          r"(/\* Begin PBXResourcesBuildPhase section \*/.*?files = \(\n)",
+                          rf"\1\t\t\t\t{bld_id} /* PrivacyInfo.xcprivacy in Resources */,\n",
+                          txt,
+                          count=1,
+                          flags=re.S,
+                      )
+                      print(f"Injected PrivacyInfo.xcprivacy into {pbx}")
+
               with open(pbx, "w", encoding="utf-8") as f:
                   f.write(txt)
               print(f"Patched {pbx} for Objective-C++ ARC/Exceptions and AuthenticationServices/LocalAuthentication/WebKit/StoreKit/UserNotifications")
 
-          # 2. Ensure URL scheme tahtkilic, Face ID and Background Modes exist in Info.plist
+          # 2. Ensure URL scheme tahtkilic, Face ID, Localizations, Export Compliance and Background Modes exist in Info.plist
           for plist_path in glob.glob("build/ios/**/*Info.plist", recursive=True):
               with open(plist_path, "rb") as f:
                   pl = plistlib.load(f)
               if isinstance(pl, dict):
                   pl.setdefault("NSFaceIDUsageDescription", "Taht ve Kılıç hesabınıza güvenli giriş için Face ID kullanılır.")
+                  pl.setdefault("ITSAppUsesNonExemptEncryption", False)
+                  locs = list(pl.get("CFBundleLocalizations") or [])
+                  for lc in ("tr", "en"):
+                      if lc not in locs:
+                          locs.append(lc)
+                  pl["CFBundleLocalizations"] = locs
                   url_types = pl.setdefault("CFBundleURLTypes", [])
                   has_scheme = any("tahtkilic" in (u.get("CFBundleURLSchemes") or []) for u in url_types if isinstance(u, dict))
                   if not has_scheme:

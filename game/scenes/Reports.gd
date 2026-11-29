@@ -587,6 +587,12 @@ func _populate_messages() -> void:
 	var msgs: Array = gs.messages
 	var player_msgs: Array = []
 	var seen_idx: Dictionary = {}
+	var blocked_arr: Array = []
+	if typeof(gs.get("player")) == TYPE_DICTIONARY:
+		var raw_b = (gs.get("player") as Dictionary).get("blocked_players", [])
+		if typeof(raw_b) == TYPE_ARRAY:
+			blocked_arr = raw_b as Array
+
 	for item in msgs:
 		if typeof(item) != TYPE_DICTIONARY:
 			continue
@@ -597,6 +603,8 @@ func _populate_messages() -> void:
 		var from_l := _norm_player_l(from_user)
 		# Sadece bu kullanıcıya gelen veya bu kullanıcının yazdığı mektuplar gösterilmeli
 		if to_l != pname_l and from_l != pname_l:
+			continue
+		if from_l != pname_l and _is_ugc_blocked_name(blocked_arr, from_user):
 			continue
 		var sig := _message_sig(m)
 		if del_sigs.has(sig):
@@ -767,6 +775,51 @@ func _show_message_detail(msg: Dictionary) -> void:
 	del_msg_btn.pressed.connect(func(): _delete_message(msg))
 	btn_row.add_child(del_msg_btn)
 
+	var from_l := _norm_player_l(from_user)
+	var gs_cur: Node = get_node_or_null("/root/GameState")
+	var cur_p_l := _norm_player_l(str((gs_cur.get("player") as Dictionary).get("name", "")) if (gs_cur != null and typeof(gs_cur.get("player")) == TYPE_DICTIONARY) else "")
+	var is_sys_sender := from_user.strip_edges().is_empty() or from_l in ["sistem", "konsey", "ittifak konseyi", "kraliyet"]
+	if not is_sys_sender and from_l != cur_p_l:
+		var ugc_row := HBoxContainer.new()
+		ugc_row.add_theme_constant_override("separation", 10)
+		mc_vbox.add_child(ugc_row)
+
+		var ugc_notice := Label.new()
+		ugc_notice.visible = false
+		ugc_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ugc_notice.add_theme_font_override("font", FontNunitoBold)
+		ugc_notice.add_theme_font_size_override("font_size", 20)
+		ugc_notice.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+		mc_vbox.add_child(ugc_notice)
+
+		var rep_btn := Button.new()
+		rep_btn.text = "⚠️ İçeriği Şikayet Et"
+		rep_btn.custom_minimum_size = Vector2(0, 46)
+		rep_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rep_btn.add_theme_font_override("font", FontNunitoBold)
+		rep_btn.add_theme_font_size_override("font_size", 20)
+		rep_btn.pressed.connect(func():
+			var net := get_node_or_null("/root/NetworkManager")
+			if net != null and net.has_method("enqueue_action"):
+				net.call("enqueue_action", {"type": "ugc_report", "target": from_user, "context": "direct_message", "excerpt": cur_subj.left(120)})
+			ugc_notice.text = "⚠️ Şikayetiniz moderasyon ekibine iletildi."
+			ugc_notice.visible = true
+		)
+		ugc_row.add_child(rep_btn)
+
+		var blk_btn := Button.new()
+		blk_btn.text = "🚫 Göndereni Engelle"
+		blk_btn.custom_minimum_size = Vector2(0, 46)
+		blk_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		blk_btn.add_theme_font_override("font", FontNunitoBold)
+		blk_btn.add_theme_font_size_override("font_size", 20)
+		blk_btn.pressed.connect(func():
+			_block_ugc_sender(from_user)
+			detail_panel.hide()
+			_populate_messages()
+		)
+		ugc_row.add_child(blk_btn)
+
 	var msg_spacer := Control.new()
 	msg_spacer.custom_minimum_size = Vector2(0, 28)
 	msg_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -777,6 +830,31 @@ func _show_message_detail(msg: Dictionary) -> void:
 		d_scroll.scroll_vertical = 0
 
 	detail_panel.show()
+
+
+func _is_ugc_blocked_name(blocked_arr: Array, candidate: String) -> bool:
+	var c_l := _norm_player_l(candidate)
+	if c_l.is_empty():
+		return false
+	for b in blocked_arr:
+		var b_l := _norm_player_l(str(b))
+		if b_l == c_l or b_l == ("lord " + c_l) or c_l == ("lord " + b_l):
+			return true
+	return false
+
+
+func _block_ugc_sender(sender_name: String) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null or typeof(gs.get("player")) != TYPE_DICTIONARY:
+		return
+	var p: Dictionary = gs.get("player")
+	var blocked: Array = (p.get("blocked_players", []) as Array).duplicate()
+	if not _is_ugc_blocked_name(blocked, sender_name):
+		blocked.append(sender_name)
+	p["blocked_players"] = blocked
+	var sm := get_node_or_null("/root/SaveManager")
+	if sm != null and sm.has_method("save_game"):
+		sm.call("save_game")
 
 
 func _on_report_event(_arg = null) -> void:

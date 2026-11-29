@@ -134,7 +134,9 @@ func _on_state_changed() -> void:
 	if gs == null:
 		return
 	var p_name := str(gs.player.get("name", "Kral"))
-	var alliance: Dictionary = AllianceModelScript.get_player_alliance(gs.to_dict(), p_name)
+	var st_live := {"alliances": gs.alliances, "messages": gs.messages, "player": gs.player}
+	AllianceModelScript.reconcile_join_requests_from_messages(st_live, p_name)
+	var alliance: Dictionary = AllianceModelScript.get_player_alliance(st_live, p_name)
 	var aid: int = int(alliance.get("id", -1)) if not alliance.is_empty() else -1
 	var cur_jr_sig := _join_req_sig(alliance)
 	if aid == _last_rendered_alliance_id:
@@ -167,6 +169,8 @@ func refresh_view() -> void:
 
 	var p_name := str(gs.player.get("name", "Kral"))
 	var state: Dictionary = gs.to_dict()
+	if AllianceModelScript.reconcile_join_requests_from_messages(state, p_name):
+		gs.alliances = (state.get("alliances", []) as Array).duplicate(true)
 	var alliance: Dictionary = AllianceModelScript.get_player_alliance(state, p_name)
 	_last_rendered_alliance_id = int(alliance.get("id", -1)) if not alliance.is_empty() else -1
 	_last_rendered_join_req_sig = _join_req_sig(alliance)
@@ -741,17 +745,27 @@ func _build_chat_tab(parent: Control, gs: Node, alliance: Dictionary, player_nam
 	msg_list.add_theme_constant_override("separation", 8)
 	scroll.add_child(msg_list)
 
+	var gs_ref: Node = Engine.get_main_loop().root.get_node_or_null("GameState") if Engine.get_main_loop() is SceneTree else null
+	var blocked_arr: Array = []
+	if gs_ref != null and typeof(gs_ref.get("player")) == TYPE_DICTIONARY:
+		var raw_b = (gs_ref.get("player") as Dictionary).get("blocked_players", [])
+		if typeof(raw_b) == TYPE_ARRAY:
+			blocked_arr = raw_b as Array
+
 	var chat_messages: Array = alliance.get("chat_messages", [])
 	for m in chat_messages:
 		if typeof(m) != TYPE_DICTIONARY:
 			continue
 		var msg_dict := m as Dictionary
 		var sender := str(msg_dict.get("sender", ""))
+		if sender != player_name and sender != "Sistem" and _is_ugc_blocked(blocked_arr, sender):
+			continue
 		var text := str(msg_dict.get("text", "")).strip_edges()
 		var wm_c = Engine.get_main_loop().root.get_node_or_null("WorldManager") if Engine.get_main_loop() is SceneTree else null
 		if wm_c != null and wm_c.get_script() != null and wm_c.get_script().has_method("repair_mojibake_str"):
 			sender = str(wm_c.get_script().call("repair_mojibake_str", sender))
 			text = str(wm_c.get_script().call("repair_mojibake_str", text))
+		text = _mask_profanity(text)
 		var ts := int(msg_dict.get("timestamp_unix", 0))
 
 		var time_dt = Time.get_time_dict_from_unix_time(ts)
@@ -789,13 +803,37 @@ func _build_chat_tab(parent: Control, gs: Node, alliance: Dictionary, player_nam
 		b_vbox.add_theme_constant_override("separation", 2)
 		bubble.add_child(b_vbox)
 
+		var hdr_row := HBoxContainer.new()
+		hdr_row.add_theme_constant_override("separation", 6)
 		var s_lbl := Label.new()
 		var disp_sender := ("👑 " + sender) if is_sender_leader else sender
 		s_lbl.text = "%s  —  %s" % [disp_sender, time_str]
+		s_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 		s_lbl.add_theme_font_override("font", FontNunitoBold)
 		s_lbl.add_theme_font_size_override("font_size", 20)
 		s_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35) if (is_me or is_sender_leader) else (Color(0.50, 0.85, 1.0) if not is_sys else Color(0.85, 0.70, 0.40)))
-		b_vbox.add_child(s_lbl)
+		hdr_row.add_child(s_lbl)
+
+		if not is_sys and not is_me and not sender.strip_edges().is_empty():
+			var captured_sender := sender
+			var captured_text := text
+			var rep_btn := Button.new()
+			rep_btn.text = "⚠️"
+			rep_btn.tooltip_text = "Şikayet Et"
+			rep_btn.custom_minimum_size = Vector2(36, 30)
+			rep_btn.add_theme_font_size_override("font_size", 16)
+			rep_btn.pressed.connect(func(): _report_ugc_user(captured_sender, captured_text))
+			hdr_row.add_child(rep_btn)
+
+			var blk_btn := Button.new()
+			blk_btn.text = "🚫"
+			blk_btn.tooltip_text = "Oyuncuyu Engelle"
+			blk_btn.custom_minimum_size = Vector2(36, 30)
+			blk_btn.add_theme_font_size_override("font_size", 16)
+			blk_btn.pressed.connect(func(): _block_ugc_user(captured_sender))
+			hdr_row.add_child(blk_btn)
+
+		b_vbox.add_child(hdr_row)
 
 		var t_lbl := Label.new()
 		t_lbl.text = text
@@ -838,7 +876,7 @@ func _build_chat_tab(parent: Control, gs: Node, alliance: Dictionary, player_nam
 	_style_gold_btn(send_btn)
 
 	var on_send := func():
-		var text := chat_input.text.strip_edges()
+		var text := _mask_profanity(chat_input.text.strip_edges())
 		if text.is_empty():
 			return
 		var state: Dictionary = gs.to_dict()
@@ -856,6 +894,76 @@ func _build_chat_tab(parent: Control, gs: Node, alliance: Dictionary, player_nam
 	send_btn.pressed.connect(on_send)
 	chat_input.text_submitted.connect(func(_t): on_send.call())
 	send_box.add_child(send_btn)
+
+
+func _is_ugc_blocked(blocked_arr: Array, sender_name: String) -> bool:
+	for b in blocked_arr:
+		if AllianceModelScript._matches(str(b), sender_name):
+			return true
+	return false
+
+
+func _mask_profanity(raw: String) -> String:
+	var rx := RegEx.new()
+	if rx.compile("(?i)\\b(amk|aq|mk|sikim|siktir|orospu|piç|yarrak|götveren|oç|fuck|fucking|shit|bitch|asshole)\\b") != OK:
+		return raw
+	return rx.sub(raw, "***", true)
+
+
+func _block_ugc_user(sender_name: String) -> void:
+	var gs: Node = Engine.get_main_loop().root.get_node_or_null("GameState") if Engine.get_main_loop() is SceneTree else null
+	if gs == null or typeof(gs.get("player")) != TYPE_DICTIONARY:
+		return
+	var p: Dictionary = gs.get("player")
+	var blocked: Array = (p.get("blocked_players", []) as Array).duplicate()
+	if not _is_ugc_blocked(blocked, sender_name):
+		blocked.append(sender_name)
+	p["blocked_players"] = blocked
+	_save_game(false)
+	_show_ugc_feedback("🚫 %s engellendi. Sohbet ve mektupları artık gizlenecek. (Ayarlar'dan kaldırabilirsiniz)" % sender_name)
+	refresh_view()
+
+
+func _report_ugc_user(sender_name: String, sample_text: String) -> void:
+	var net: Node = Engine.get_main_loop().root.get_node_or_null("NetworkManager") if Engine.get_main_loop() is SceneTree else null
+	if net != null and net.has_method("enqueue_action"):
+		net.call("enqueue_action", {"type": "ugc_report", "target": sender_name, "context": "alliance_chat", "excerpt": sample_text.left(120)})
+	_show_ugc_feedback("⚠️ '%s' oyuncusunun mesajı moderasyon ekibine bildirildi. İstiyorsanız 🚫 ile engelleyebilirsiniz." % sender_name)
+
+
+func _show_ugc_feedback(msg_text: String) -> void:
+	var overlay := CanvasLayer.new()
+	overlay.layer = 140
+	add_child(overlay)
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.02, 0.04, 0.65)
+	overlay.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+	var card := _make_card()
+	card.custom_minimum_size = Vector2(540, 0)
+	center.add_child(card)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	card.add_child(vb)
+	var lbl := Label.new()
+	lbl.text = msg_text
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_override("font", FontNunitoRegular)
+	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
+	vb.add_child(lbl)
+	var ok_btn := Button.new()
+	ok_btn.text = "Tamam"
+	ok_btn.custom_minimum_size = Vector2(0, 52)
+	ok_btn.add_theme_font_override("font", FontNunitoBold)
+	ok_btn.add_theme_font_size_override("font_size", 22)
+	_style_gold_btn(ok_btn)
+	ok_btn.pressed.connect(func(): overlay.queue_free())
+	vb.add_child(ok_btn)
 
 
 # --- Sekme 2: Üyeler ----------------------------------------------------------

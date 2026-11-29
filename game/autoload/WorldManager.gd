@@ -16,6 +16,7 @@ const VillageModelScript := preload("res://scripts/model/VillageModel.gd")
 const ConqueredModalScript := preload("res://ui/ConqueredModal.gd")
 const TrainingScript := preload("res://scripts/sim/army/Training.gd")
 const LordModelScript := preload("res://scripts/model/LordModel.gd")
+const AllianceModelScript := preload("res://scripts/model/AllianceModel.gd")
 
 const WORLDS_COUNT := 10
 const BASE_SEED := 1000
@@ -2738,6 +2739,7 @@ func _live_sync_game_state_from_world(merged_w: Dictionary, p_name: String) -> v
 			seen_sync_msgs[msig] = sync_msgs.size()
 			sync_msgs.append(mmd)
 		gs.messages = sync_msgs
+	AllianceModelScript.reconcile_join_requests_from_messages({"alliances": gs.alliances, "messages": gs.messages, "player": gs.player}, p_name)
 	if typeof(st.get("reports")) == TYPE_ARRAY:
 		var sync_del_set: Dictionary = {}
 		if typeof(gs.player.get("deleted_report_sigs")) == TYPE_ARRAY:

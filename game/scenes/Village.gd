@@ -2097,7 +2097,7 @@ func _update_alliance_badge() -> void:
 	if gs != null and typeof(gs.player) == TYPE_DICTIONARY:
 		var p_name := str(gs.player.get("name", "")).strip_edges()
 		if not p_name.is_empty():
-			var st: Dictionary = {"alliances": gs.alliances}
+			var st: Dictionary = {"alliances": gs.alliances, "messages": gs.messages, "player": gs.player}
 			cnt = AllianceModelScript.get_pending_join_request_count(st, p_name)
 	if cnt == _last_alliance_badge_cnt:
 		return

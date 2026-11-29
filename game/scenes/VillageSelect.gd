@@ -75,6 +75,7 @@ func _ready() -> void:
 		if net.has_method("check_server") and net.get("is_server_reachable") == false and net.get_script().is_cloud_sync_enabled():
 			net.check_server()
 	_update_server_status_ui()
+	_setup_legal_footer()
 
 
 func _on_server_status_changed(_reachable: bool, _data: Dictionary) -> void:
@@ -396,6 +397,60 @@ func _setup_auth_overlay() -> void:
 	_status_lbl.add_theme_font_size_override("font_size", 22)
 	_status_lbl.add_theme_color_override("font_color", Color(0.65, 0.62, 0.58))
 	vb.add_child(_status_lbl)
+
+	var auth_legal_row := HBoxContainer.new()
+	auth_legal_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	auth_legal_row.add_theme_constant_override("separation", 12)
+	auth_legal_row.add_child(_make_legal_link_btn("🔒 Gizlilik Politikası", "https://tahtkilic.vercel.app/privacy", 19))
+	auth_legal_row.add_child(_make_legal_link_btn("📜 Kullanım Koşulları (EULA)", "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", 19))
+	vb.add_child(auth_legal_row)
+
+
+func _setup_legal_footer() -> void:
+	if get_node_or_null("LegalFooterBar") != null:
+		return
+	var bar := CenterContainer.new()
+	bar.name = "LegalFooterBar"
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -74.0
+	bar.offset_bottom = -18.0
+	bar.z_index = 200
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar)
+
+	var hbox := HBoxContainer.new()
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox.add_theme_constant_override("separation", 12)
+	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_child(hbox)
+
+	hbox.add_child(_make_legal_link_btn("🔒 Gizlilik Politikası", "https://tahtkilic.vercel.app/privacy", 20))
+	hbox.add_child(_make_legal_link_btn("📜 Kullanım Koşulları (EULA)", "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", 20))
+
+
+func _make_legal_link_btn(label_text: String, url: String, font_sz: int = 20) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.custom_minimum_size = Vector2(210, 44)
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.add_theme_font_size_override("font_size", font_sz)
+	btn.add_theme_color_override("font_color", Color(0.95, 0.87, 0.64))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.82))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.09, 0.16, 0.90)
+	sb.border_color = Color(0.62, 0.49, 0.25, 0.80)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 12
+	sb.content_margin_right = 12
+	btn.add_theme_stylebox_override("normal", sb)
+	var sb_h := sb.duplicate() as StyleBoxFlat
+	sb_h.bg_color = Color(0.18, 0.14, 0.25, 0.96)
+	sb_h.border_color = Color(0.90, 0.75, 0.38, 0.95)
+	btn.add_theme_stylebox_override("hover", sb_h)
+	btn.add_theme_stylebox_override("pressed", sb_h)
+	btn.pressed.connect(func(): OS.shell_open(url))
+	return btn
 
 
 func _maybe_show_boot_splash() -> void:
