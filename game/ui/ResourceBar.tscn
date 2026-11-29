@@ -209,7 +209,8 @@ vertical_alignment = 1
 custom_minimum_size = Vector2(38, 36)
 layout_mode = 2
 size_flags_vertical = 4
-tooltip_text = "Köy Adını Değiştir"
+metadata/i18n_tooltip_text = "resource_bar.rename_tooltip"
+tooltip_text = "resource_bar.rename_tooltip"
 theme_override_colors/font_color = Color(0.98, 0.86, 0.46, 1)
 theme_override_colors/font_hover_color = Color(1, 0.96, 0.78, 1)
 theme_override_font_sizes/font_size = 19
@@ -260,11 +261,13 @@ custom_minimum_size = Vector2(0, 26)
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 4
-tooltip_text = "Köyler Arası Geçiş Yap"
+metadata/i18n_tooltip_text = "resource_bar.switch_tooltip"
+tooltip_text = "resource_bar.switch_tooltip"
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 17
-text = "⇄ Köyler"
+metadata/i18n_text = "resource_bar.switch_villages"
+text = "resource_bar.switch_villages"
 
 [node name="LeftFlexSpacer" type="Control" parent="VBox/TopRow"]
 layout_mode = 2

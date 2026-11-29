@@ -18,6 +18,7 @@ boot_splash/use_filter=false
 
 [autoload]
 
+LocalizationManager="*res://autoload/LocalizationManager.gd"
 EventBus="*res://autoload/EventBus.gd"
 GameConfig="*res://autoload/GameConfig.gd"
 GameData="*res://autoload/GameData.gd"
@@ -45,6 +46,11 @@ window/dpi/allow_hidpi=true
 window/handheld/orientation=1
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[internationalization]
+
+locale/translations=PackedStringArray("res://localization/strings.tr.translation")
+locale/fallback="tr"
 
 [input_devices]
 

@@ -61,12 +61,14 @@ alignment = 1
 
 [node name="Title" type="Label" parent="Center/VBox"]
 layout_mode = 2
-text = "Başlangıç Yönü Seçin"
+metadata/i18n_text = "village_select.title"
+text = "village_select.title"
 horizontal_alignment = 1
 
 [node name="Desc" type="Label" parent="Center/VBox"]
 layout_mode = 2
-text = "Yeni krallığınız haritanın hangi bölgesinde kurulsun?"
+metadata/i18n_text = "village_select.description"
+text = "village_select.description"
 horizontal_alignment = 1
 autowrap_mode = 2
 
@@ -79,29 +81,35 @@ columns = 2
 [node name="BtnNW" type="Button" parent="Center/VBox/Grid"]
 custom_minimum_size = Vector2(380, 110)
 layout_mode = 2
-text = "Kuzeybatı"
+metadata/i18n_text = "village_select.nw"
+text = "village_select.nw"
 
 [node name="BtnNE" type="Button" parent="Center/VBox/Grid"]
 custom_minimum_size = Vector2(380, 110)
 layout_mode = 2
-text = "Kuzeydoğu"
+metadata/i18n_text = "village_select.ne"
+text = "village_select.ne"
 
 [node name="BtnSW" type="Button" parent="Center/VBox/Grid"]
 custom_minimum_size = Vector2(380, 110)
 layout_mode = 2
-text = "Güneybatı"
+metadata/i18n_text = "village_select.sw"
+text = "village_select.sw"
 
 [node name="BtnSE" type="Button" parent="Center/VBox/Grid"]
 custom_minimum_size = Vector2(380, 110)
 layout_mode = 2
-text = "Güneydoğu"
+metadata/i18n_text = "village_select.se"
+text = "village_select.se"
 
 [node name="BtnRandom" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
-text = "Rastgele Bölge"
+metadata/i18n_text = "village_select.random"
+text = "village_select.random"
 
 [node name="BtnCancel" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
-text = "Vazgeç / Dünyalara Dön"
+metadata/i18n_text = "village_select.cancel"
+text = "village_select.cancel"

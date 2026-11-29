@@ -231,7 +231,8 @@ theme_override_colors/font_color = Color(1, 0.95, 0.82, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 34
-text = "Bina Adı"
+metadata/i18n_text = "building_panel.name_placeholder"
+text = "building_panel.name_placeholder"
 vertical_alignment = 1
 
 [node name="LevelLabel" type="Label" parent="VBox/Header"]
@@ -279,7 +280,8 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_active")
 theme_override_styles/hover = SubResource("StyleBoxFlat_tab_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_active")
-text = "🏛️ Bina Yükselt"
+metadata/i18n_text = "building_panel.tab_upgrade"
+text = "building_panel.tab_upgrade"
 
 [node name="TabResearchBtn" type="Button" parent="VBox/TabBar"]
 custom_minimum_size = Vector2(0, 60)
@@ -295,7 +297,8 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
 theme_override_styles/hover = SubResource("StyleBoxFlat_tab_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_active")
-text = "📜 Birim Araştır"
+metadata/i18n_text = "building_panel.tab_research"
+text = "building_panel.tab_research"
 
 [node name="TabTrainBtn" type="Button" parent="VBox/TabBar"]
 custom_minimum_size = Vector2(0, 60)
@@ -311,7 +314,8 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
 theme_override_styles/hover = SubResource("StyleBoxFlat_tab_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_active")
-text = "⚔️ Birim Eğit"
+metadata/i18n_text = "building_panel.tab_train"
+text = "building_panel.tab_train"
 
 [node name="LockedBanner" type="PanelContainer" parent="VBox"]
 visible = false
@@ -330,7 +334,8 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
 theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 28
-text = "⚠️ Bu özelliği kullanabilmek için önce Kışla'yı inşa etmelisiniz!"
+metadata/i18n_text = "building_panel.locked_warning"
+text = "building_panel.locked_warning"
 horizontal_alignment = 1
 autowrap_mode = 2
 
@@ -345,7 +350,8 @@ theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
 theme_override_colors/font_pressed_color = Color(1, 0.95, 0.70, 1)
 theme_override_colors/font_focus_color = Color(1, 1, 1, 1)
 theme_override_styles/normal = SubResource("StyleBoxFlat_upg_normal")
-text = "Kışla'yı İnşa Et ➔"
+metadata/i18n_text = "building_panel.build_barracks"
+text = "building_panel.build_barracks"
 
 [node name="ActiveBuildBox" type="PanelContainer" parent="VBox"]
 visible = false
@@ -399,7 +405,8 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
 theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 22
-text = "⚡ Hızlandır"
+metadata/i18n_text = "common.speed_up"
+text = "common.speed_up"
 
 [node name="CancelButton" type="Button" parent="VBox/ActiveBuildBox/HBox"]
 custom_minimum_size = Vector2(106, 52)
@@ -413,7 +420,8 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
 theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 24
-text = "✕ İptal"
+metadata/i18n_text = "common.cancel_action"
+text = "common.cancel_action"
 
 [node name="CostContainer" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
@@ -530,7 +538,8 @@ autowrap_mode = 3
 theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 23
-text = "⚠️ Kuyruk Ek Maliyeti: +%25"
+metadata/i18n_text = "building_panel.queue_extra_cost"
+text = "building_panel.queue_extra_cost"
 
 [node name="UpgradeButton" type="Button" parent="VBox"]
 custom_minimum_size = Vector2(0, 88)
@@ -541,7 +550,8 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 32
 theme_override_styles/normal = SubResource("StyleBoxFlat_upg_normal")
-text = "Yükselt"
+metadata/i18n_text = "building_panel.upgrade"
+text = "building_panel.upgrade"
 
 [node name="RequirementSection" type="VBoxContainer" parent="VBox"]
 visible = false
@@ -556,7 +566,8 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 1
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 28
-text = "Önce şunlar gerekli (Gereksinim Zinciri):"
+metadata/i18n_text = "building_panel.requirements_title"
+text = "building_panel.requirements_title"
 
 [node name="ReqScroll" type="ScrollContainer" parent="VBox/RequirementSection"]
 custom_minimum_size = Vector2(0, 150)
@@ -597,7 +608,8 @@ theme_override_colors/font_outline_color = Color(0.12, 0.08, 0.02, 0.95)
 theme_override_constants/outline_size = 4
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 25
-text = "🔬 Araştırma Sürüyor"
+metadata/i18n_text = "building_panel.research_ongoing"
+text = "building_panel.research_ongoing"
 
 [node name="TimeLabel" type="Label" parent="VBox/ResearchSection/ActiveResearchBox/HBox"]
 layout_mode = 2
@@ -629,7 +641,8 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
 theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 22
-text = "⚡ Hızlandır"
+metadata/i18n_text = "common.speed_up"
+text = "common.speed_up"
 
 [node name="CancelButton" type="Button" parent="VBox/ResearchSection/ActiveResearchBox/HBox"]
 custom_minimum_size = Vector2(106, 50)
@@ -640,7 +653,8 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 24
 theme_override_styles/normal = SubResource("StyleBoxFlat_cancel_btn")
-text = "✕ İptal"
+metadata/i18n_text = "common.cancel_action"
+text = "common.cancel_action"
 
 [node name="ResearchScroll" type="ScrollContainer" parent="VBox/ResearchSection"]
 custom_minimum_size = Vector2(0, 480)
@@ -677,7 +691,8 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.98)
 theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 theme_override_font_sizes/font_size = 28
-text = "⚔️ Devam Eden Eğitimler:"
+metadata/i18n_text = "building_panel.training_ongoing"
+text = "building_panel.training_ongoing"
 
 [node name="QueueList" type="VBoxContainer" parent="VBox/TrainSection/ActiveTrainBox/VBox"]
 layout_mode = 2

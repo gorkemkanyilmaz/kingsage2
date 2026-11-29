@@ -67,7 +67,8 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_disabled")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_normal")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_normal")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_normal")
-text = "Yeni Oyun"
+metadata/i18n_text = "menu.new_game"
+text = "menu.new_game"
 
 [node name="BtnContinue" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(550, 118)
@@ -83,7 +84,8 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_disabled")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_normal")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_normal")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_normal")
-text = "Devam Et"
+metadata/i18n_text = "menu.continue"
+text = "menu.continue"
 
 [node name="BtnSettings" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(550, 118)
@@ -99,7 +101,8 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_disabled")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_normal")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_normal")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_normal")
-text = "Ayarlar"
+metadata/i18n_text = "menu.settings"
+text = "menu.settings"
 
 [node name="BtnQuit" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(550, 118)
@@ -115,4 +118,5 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_disabled")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_normal")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_normal")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_normal")
-text = "Çıkış"
+metadata/i18n_text = "menu.quit"
+text = "menu.quit"

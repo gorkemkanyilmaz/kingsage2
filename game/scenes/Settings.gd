@@ -18,6 +18,7 @@ const FontNunitoSemiBold: Font = preload("res://assets/fonts/Nunito-SemiBold.ttf
 @onready var btn_terms_eula: Button = find_child("BtnTermsEula", true, false) as Button
 @onready var btn_support: Button = find_child("BtnSupport", true, false) as Button
 @onready var btn_clear_blocked: Button = find_child("BtnClearBlocked", true, false) as Button
+@onready var language_option: OptionButton = find_child("LangOption", true, false) as OptionButton
 @onready var bottom_nav: Control = get_node_or_null("BottomNav") as Control
 
 var _delete_modal: CanvasLayer = null
@@ -65,6 +66,49 @@ func _ready() -> void:
 		btn_clear_blocked.pressed.connect(_on_btn_clear_blocked_pressed)
 	_style_legal_buttons()
 	_refresh_blocked_button()
+	_setup_language_selector()
+	if not LocalizationManager.locale_changed.is_connected(_on_locale_changed):
+		LocalizationManager.locale_changed.connect(_on_locale_changed)
+
+
+func _setup_language_selector() -> void:
+	if language_option == null:
+		return
+	language_option.clear()
+	var locales: Array = LocalizationManager.get_supported_locales()
+	for i in range(locales.size()):
+		var code := str(locales[i])
+		language_option.add_item(LocalizationManager.get_locale_label(code), i)
+		language_option.set_item_metadata(i, code)
+	_sync_language_selector()
+	if not language_option.item_selected.is_connected(_on_language_selected):
+		language_option.item_selected.connect(_on_language_selected)
+
+
+func _sync_language_selector() -> void:
+	if language_option == null:
+		return
+	var current := LocalizationManager.get_locale()
+	for i in range(language_option.item_count):
+		if str(language_option.get_item_metadata(i)) == current:
+			language_option.select(i)
+			return
+
+
+func _on_language_selected(index: int) -> void:
+	if language_option == null:
+		return
+	var code := str(language_option.get_item_metadata(index))
+	if code.is_empty() or code == LocalizationManager.get_locale():
+		return
+	LocalizationManager.set_locale(code)
+
+
+func _on_locale_changed(_code: String) -> void:
+	_refresh_account_info()
+	_refresh_notifications_button()
+	_refresh_blocked_button()
+	_sync_language_selector()
 
 
 func _sync_layout_bounds() -> void:
@@ -135,7 +179,7 @@ func _refresh_blocked_button() -> void:
 		var arr = p.get("blocked_players", [])
 		if typeof(arr) == TYPE_ARRAY:
 			count = (arr as Array).size()
-	btn_clear_blocked.text = "🚫 Engellenenler (%d)" % count if count == 0 else "🚫 Engelleri Kaldır (%d)" % count
+	btn_clear_blocked.text = (tr("settings.blocked.none") if count == 0 else tr("settings.blocked.clear")) % count
 	btn_clear_blocked.disabled = (count == 0)
 
 
@@ -165,27 +209,29 @@ func _refresh_account_info() -> void:
 	var gs := _autoload("GameState")
 	var wm := _autoload("WorldManager")
 
-	var p_name := "Misafir Hükümdar"
-	var prov_str := "Yerel Oturum"
+	var is_guest := true
+	var p_name := tr("settings.account.guest_lord")
+	var prov_str := tr("settings.account.local_session")
 	var is_logged := false
 	if auth != null:
 		is_logged = bool(auth.get("is_logged_in"))
 		var dn := str(auth.get("display_name")).strip_edges()
 		if not dn.is_empty():
 			p_name = dn
+			is_guest = false
 		var pv := str(auth.get("auth_provider")).strip_edges().to_lower()
 		if pv == "apple":
-			prov_str = "Apple ID"
+			prov_str = tr("settings.account.provider_apple")
 		elif pv == "google":
-			prov_str = "Google Hesabı"
+			prov_str = tr("settings.account.provider_google")
 
-	if p_name == "Misafir Hükümdar" and gs != null and typeof(gs.get("player")) == TYPE_DICTIONARY:
+	if is_guest and gs != null and typeof(gs.get("player")) == TYPE_DICTIONARY:
 		var gp: String = str((gs.get("player") as Dictionary).get("name", "")).strip_edges()
 		if not gp.is_empty():
 			p_name = gp
 
 	var wid := int(wm.get("current_world_id")) if wm != null and wm.get("current_world_id") != null else 1
-	var v_text := "Aktif Köy: Yok"
+	var v_text := tr("settings.account.active_village_none")
 	var v_count := 0
 	if gs != null and gs.has_method("get_player_villages"):
 		var pv_list: Array = gs.call("get_player_villages")
@@ -193,14 +239,14 @@ func _refresh_account_info() -> void:
 	if gs != null and gs.has_method("get_active_village"):
 		var av: Dictionary = gs.call("get_active_village")
 		if not av.is_empty():
-			v_text = "Aktif Köy: %s (%d|%d) • Toplam %d Köy" % [
-				str(av.get("name", "Başkent")),
+			v_text = tr("settings.account.active_village") % [
+				str(av.get("name", tr("settings.account.default_capital"))),
 				int(av.get("x", 0)),
 				int(av.get("y", 0)),
 				maxi(1, v_count),
 			]
 
-	account_info_lbl.text = "%s  •  %s  •  Dünya %d\n%s" % [p_name, prov_str, wid, v_text]
+	account_info_lbl.text = tr("settings.account.summary") % [p_name, prov_str, wid, v_text]
 	if btn_logout != null:
 		btn_logout.visible = is_logged
 
@@ -266,10 +312,10 @@ func _refresh_notifications_button() -> void:
 	if nm != null and nm.has_method("is_notifications_enabled"):
 		enabled = bool(nm.call("is_notifications_enabled"))
 	if enabled:
-		btn_toggle_notifications.text = "🔔 Açık"
+		btn_toggle_notifications.text = tr("settings.notifications.enabled")
 		_style_btn(btn_toggle_notifications, Color(0.14, 0.42, 0.24, 0.98), Color(0.46, 0.88, 0.56, 0.95))
 	else:
-		btn_toggle_notifications.text = "🔕 Kapalı"
+		btn_toggle_notifications.text = tr("settings.notifications.disabled")
 		_style_btn(btn_toggle_notifications, Color(0.28, 0.16, 0.18, 0.98), Color(0.76, 0.46, 0.44, 0.90))
 	btn_toggle_notifications.add_theme_font_size_override("font_size", 22)
 
@@ -362,7 +408,7 @@ func _show_delete_account_modal() -> void:
 	card.add_child(vb)
 
 	var title := Label.new()
-	title.text = "⚠️ HESABI KALICI OLARAK SİL"
+	title.text = tr("settings.delete.title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_override("font", FontCinzelBold)
@@ -371,7 +417,7 @@ func _show_delete_account_modal() -> void:
 	vb.add_child(title)
 
 	var body := Label.new()
-	body.text = "Bu işlem sonucunda hesabınız, mevcut tüm köyleriniz, binalarınız, askerleriniz, raporlarınız, mesajlarınız, elmaslarınız ve tüm oyun ayarlarınız hem sunucudan hem de cihazınızdan kalıcı olarak silinecektir.\n\nEmin misiniz?"
+	body.text = tr("settings.delete.body")
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(660, 0)
@@ -395,7 +441,7 @@ func _show_delete_account_modal() -> void:
 	vb.add_child(hb)
 
 	var cancel_btn := Button.new()
-	cancel_btn.text = "Vazgeç"
+	cancel_btn.text = tr("settings.delete.cancel")
 	cancel_btn.custom_minimum_size = Vector2(240, 68)
 	_style_btn(cancel_btn, Color(0.20, 0.19, 0.26, 0.98), Color(0.66, 0.60, 0.48, 0.90))
 	cancel_btn.add_theme_font_size_override("font_size", 24)
@@ -403,7 +449,7 @@ func _show_delete_account_modal() -> void:
 	hb.add_child(cancel_btn)
 
 	var confirm_btn := Button.new()
-	confirm_btn.text = "Evet, Hesabı Sil"
+	confirm_btn.text = tr("settings.delete.confirm")
 	confirm_btn.custom_minimum_size = Vector2(280, 68)
 	_style_btn(confirm_btn, Color(0.62, 0.12, 0.14, 0.99), Color(1.0, 0.42, 0.40, 1.0))
 	confirm_btn.add_theme_font_size_override("font_size", 24)
@@ -412,9 +458,9 @@ func _show_delete_account_modal() -> void:
 	confirm_btn.pressed.connect(func():
 		cancel_btn.disabled = true
 		confirm_btn.disabled = true
-		confirm_btn.text = "Siliniyor..."
+		confirm_btn.text = tr("settings.delete.deleting_button")
 		status_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45))
-		status_lbl.text = "Hesap, tüm köyler ve ayarlar siliniyor..."
+		status_lbl.text = tr("settings.delete.deleting_status")
 
 		var wm := _autoload("WorldManager")
 		if wm != null:
@@ -442,10 +488,10 @@ func _show_delete_account_modal() -> void:
 						wm.set("_suppress_reset_save", false)
 					cancel_btn.disabled = false
 					confirm_btn.disabled = false
-					confirm_btn.text = "Evet, Hesabı Sil"
+					confirm_btn.text = tr("settings.delete.confirm")
 					status_lbl.add_theme_color_override("font_color", Color(1.0, 0.44, 0.40))
 					var det := str(res_data.get("detail", "")).strip_edges()
-					status_lbl.text = det if not det.is_empty() else "⚠️ Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."
+					status_lbl.text = det if not det.is_empty() else tr("settings.delete.server_error")
 			)
 		else:
 			finalize_local_wipe.call()

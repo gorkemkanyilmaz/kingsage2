@@ -118,7 +118,8 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 34
 theme_override_fonts/font = ExtResource("6_cinzel")
-text = "⚙️ Ayarlar & Hesap"
+metadata/i18n_text = "settings.title"
+text = "settings.title"
 
 [node name="ResourceBar" parent="." instance=ExtResource("2_rbar")]
 layout_mode = 1
@@ -161,7 +162,8 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.901961, 0.560784, 1)
 theme_override_font_sizes/font_size = 26
 theme_override_fonts/font = ExtResource("6_cinzel")
-text = "👑 Hükümdar Profili"
+metadata/i18n_text = "settings.profile.title"
+text = "settings.profile.title"
 
 [node name="AccountInfo" type="Label" parent="Center/VBox/AccountCard/VBox"]
 layout_mode = 2
@@ -176,7 +178,8 @@ custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 theme_override_fonts/font = ExtResource("7_nunito_bold")
-text = "🚪 Oturumu Kapat"
+metadata/i18n_text = "settings.logout"
+text = "settings.logout"
 
 [node name="NotificationsCard" type="PanelContainer" parent="Center/VBox"]
 layout_mode = 2
@@ -196,14 +199,16 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.901961, 0.560784, 1)
 theme_override_font_sizes/font_size = 25
 theme_override_fonts/font = ExtResource("6_cinzel")
-text = "🔔 Baş Vezir Bildirimleri"
+metadata/i18n_text = "settings.notifications.title"
+text = "settings.notifications.title"
 
 [node name="NotifDesc" type="Label" parent="Center/VBox/NotificationsCard/HBox/InfoVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.921569, 0.898039, 0.835294, 1)
 theme_override_font_sizes/font_size = 20
 theme_override_fonts/font = ExtResource("8_nunito_semibold")
-text = "Oyun kapalıyken saldırı, inşaat, rapor, yeni mesaj ve tam depo uyarıları gönderir."
+metadata/i18n_text = "settings.notifications.description"
+text = "settings.notifications.description"
 autowrap_mode = 3
 
 [node name="BtnToggleNotifications" type="Button" parent="Center/VBox/NotificationsCard/HBox"]
@@ -214,19 +219,52 @@ theme_override_font_sizes/font_size = 22
 theme_override_fonts/font = ExtResource("7_nunito_bold")
 text = "🔔 Açık"
 
+[node name="LanguageCard" type="PanelContainer" parent="Center/VBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="VBox" type="VBoxContainer" parent="Center/VBox/LanguageCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LangTitle" type="Label" parent="Center/VBox/LanguageCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.901961, 0.560784, 1)
+theme_override_font_sizes/font_size = 25
+theme_override_fonts/font = ExtResource("6_cinzel")
+metadata/i18n_text = "settings.language.title"
+text = "settings.language.title"
+
+[node name="LangDesc" type="Label" parent="Center/VBox/LanguageCard/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.921569, 0.898039, 0.835294, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_fonts/font = ExtResource("8_nunito_semibold")
+metadata/i18n_text = "settings.language.description"
+text = "settings.language.description"
+autowrap_mode = 3
+
+[node name="LangOption" type="OptionButton" parent="Center/VBox/LanguageCard/VBox"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_fonts/font = ExtResource("7_nunito_bold")
+
 [node name="BtnBack" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
 theme_override_fonts/font = ExtResource("7_nunito_bold")
-text = "🏰 Köye Dön"
+metadata/i18n_text = "settings.back_to_village"
+text = "settings.back_to_village"
 
 [node name="BtnMainMenu" type="Button" parent="Center/VBox"]
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
 theme_override_fonts/font = ExtResource("7_nunito_bold")
-text = "🗺️ Dünya Seçimine Dön"
+metadata/i18n_text = "settings.back_to_worlds"
+text = "settings.back_to_worlds"
 
 [node name="LegalCard" type="PanelContainer" parent="Center/VBox"]
 layout_mode = 2
@@ -241,7 +279,8 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.901961, 0.560784, 1)
 theme_override_font_sizes/font_size = 25
 theme_override_fonts/font = ExtResource("6_cinzel")
-text = "📜 Yasal Bilgiler & Destek"
+metadata/i18n_text = "settings.legal.title"
+text = "settings.legal.title"
 
 [node name="LegalRow" type="HBoxContainer" parent="Center/VBox/LegalCard/VBox"]
 layout_mode = 2
@@ -253,7 +292,8 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
 theme_override_fonts/font = ExtResource("7_nunito_bold")
-text = "🔒 Gizlilik Politikası"
+metadata/i18n_text = "settings.legal.privacy"
+text = "settings.legal.privacy"
 
 [node name="BtnTermsEula" type="Button" parent="Center/VBox/LegalCard/VBox/LegalRow"]
 custom_minimum_size = Vector2(0, 62)
@@ -261,7 +301,8 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
 theme_override_fonts/font = ExtResource("7_nunito_bold")
-text = "📜 Kullanım Koşulları (EULA)"
+metadata/i18n_text = "settings.legal.terms"
+text = "settings.legal.terms"
 
 [node name="SupportRow" type="HBoxContainer" parent="Center/VBox/LegalCard/VBox"]
 layout_mode = 2
@@ -273,7 +314,8 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
 theme_override_fonts/font = ExtResource("7_nunito_bold")
-text = "💬 Destek & İletişim"
+metadata/i18n_text = "settings.legal.support"
+text = "settings.legal.support"
 
 [node name="BtnClearBlocked" type="Button" parent="Center/VBox/LegalCard/VBox/SupportRow"]
 custom_minimum_size = Vector2(0, 60)
@@ -296,14 +338,16 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.54, 0.50, 1)
 theme_override_font_sizes/font_size = 25
 theme_override_fonts/font = ExtResource("6_cinzel")
-text = "⚠️ Tehlikeli Bölge"
+metadata/i18n_text = "settings.danger.title"
+text = "settings.danger.title"
 
 [node name="DangerDesc" type="Label" parent="Center/VBox/DangerCard/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.85, 0.84, 1)
 theme_override_font_sizes/font_size = 21
 theme_override_fonts/font = ExtResource("8_nunito_semibold")
-text = "Hesabınızı sildiğinizde tüm köyleriniz, binalarınız, askerleriniz, raporlarınız ve oyuncu ayarlarınız kalıcı olarak silinir. Bu işlem geri alınamaz."
+metadata/i18n_text = "settings.danger.description"
+text = "settings.danger.description"
 autowrap_mode = 3
 
 [node name="BtnDeleteAccount" type="Button" parent="Center/VBox/DangerCard/VBox"]
@@ -311,7 +355,8 @@ custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 theme_override_font_sizes/font_size = 25
 theme_override_fonts/font = ExtResource("7_nunito_bold")
-text = "🗑️ Hesabı Sil"
+metadata/i18n_text = "settings.danger.delete"
+text = "settings.danger.delete"
 
 [node name="BottomNav" parent="." instance=ExtResource("3_bnav")]
 layout_mode = 1

@@ -79,7 +79,8 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(1, 0.92, 0.75, 1)
 theme_override_font_sizes/font_size = 30
-text = "⚔️ Sefer & Sevkiyat"
+metadata/i18n_text = "send_troops.title"
+text = "send_troops.title"
 
 [node name="CloseButton" type="Button" parent="VBox/Header"]
 custom_minimum_size = Vector2(72, 72)
@@ -150,7 +151,8 @@ custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 26
-text = " Hammadde Gönder (Katır)"
+metadata/i18n_text = "send_troops.trade_tab"
+text = "send_troops.trade_tab"
 
 [node name="Scroll" type="ScrollContainer" parent="VBox"]
 custom_minimum_size = Vector2(0, 240)
@@ -192,7 +194,8 @@ text = "⏱ En Yavaş Birim: - | ⏳ Yolculuk Süresi: 00:00 |  Varış Saati: -
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.45, 0.35, 1)
 theme_override_font_sizes/font_size = 20
-text = " Sefer için birlik seçiniz."
+metadata/i18n_text = "send_troops.no_units"
+text = "send_troops.no_units"
 
 [node name="ActionButtons" type="HBoxContainer" parent="VBox"]
 layout_mode = 2
@@ -203,7 +206,8 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = "⚔️ Saldır"
+metadata/i18n_text = "send_troops.attack"
+text = "send_troops.attack"
 
 [node name="BtnTrade" type="Button" parent="VBox/ActionButtons"]
 visible = false
@@ -211,4 +215,5 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = " Hammaddeyi Sevk Et"
+metadata/i18n_text = "send_troops.send_resources"
+text = "send_troops.send_resources"

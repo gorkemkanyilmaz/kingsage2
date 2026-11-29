@@ -87,7 +87,8 @@ theme_override_colors/font_color = Color(1, 0.917647, 0.647059, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 26
-text = "Dünya Haritası"
+metadata/i18n_text = "world_map.title"
+text = "world_map.title"
 
 [node name="LabelX" type="Label" parent="Header/HBox"]
 layout_mode = 2
@@ -119,7 +120,8 @@ value = 100.0
 custom_minimum_size = Vector2(150, 56)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = " Git"
+metadata/i18n_text = "world_map.go"
+text = "world_map.go"
 
 [node name="Legend" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -142,19 +144,22 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.40, 0.95, 0.55, 1)
 theme_override_font_sizes/font_size = 22
-text = "Kendi Köyün"
+metadata/i18n_text = "world_map.legend_own"
+text = "world_map.legend_own"
 
 [node name="Ally" type="Label" parent="Legend/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.75, 1.0, 1)
 theme_override_font_sizes/font_size = 22
-text = "İttifak Üyelerin"
+metadata/i18n_text = "world_map.legend_alliance"
+text = "world_map.legend_alliance"
 
 [node name="Enemy" type="Label" parent="Legend/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1.0, 0.45, 0.40, 1)
 theme_override_font_sizes/font_size = 22
-text = "Düşman"
+metadata/i18n_text = "world_map.legend_enemy"
+text = "world_map.legend_enemy"
 
 [node name="ResourceBar" parent="." instance=ExtResource("2_rbar")]
 layout_mode = 1

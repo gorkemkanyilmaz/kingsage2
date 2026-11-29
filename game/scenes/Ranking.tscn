@@ -78,13 +78,15 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 32
 theme_override_fonts/font = ExtResource("6_cinzel")
-text = "Şan & Sıralama"
+metadata/i18n_text = "ranking.title"
+text = "ranking.title"
 
 [node name="BtnAlliance" type="Button" parent="Header/HBox"]
 custom_minimum_size = Vector2(170, 50)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "İttifakım"
+metadata/i18n_text = "ranking.my_alliance"
+text = "ranking.my_alliance"
 
 [node name="Tabs" type="HBoxContainer" parent="."]
 layout_mode = 1
@@ -102,14 +104,16 @@ custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = "👑 Oyuncu Sıralaması"
+metadata/i18n_text = "ranking.tab_players"
+text = "ranking.tab_players"
 
 [node name="BtnTabAlliances" type="Button" parent="Tabs"]
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = "🛡️ İttifak Sıralaması"
+metadata/i18n_text = "ranking.tab_alliances"
+text = "ranking.tab_alliances"
 
 [node name="SummaryBanner" type="PanelContainer" parent="."]
 layout_mode = 1

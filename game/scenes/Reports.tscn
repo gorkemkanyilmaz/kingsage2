@@ -90,13 +90,15 @@ theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
 theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 32
 theme_override_fonts/font = ExtResource("6_cinzel")
-text = "Raporlar"
+metadata/i18n_text = "reports.title"
+text = "reports.title"
 
 [node name="Subtitle" type="Label" parent="Header/HBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.76, 0.66, 1)
 theme_override_font_sizes/font_size = 20
-text = "Savaş, casusluk ve ticaret kayıtları"
+metadata/i18n_text = "reports.subtitle"
+text = "reports.subtitle"
 
 [node name="ResourceBar" parent="." instance=ExtResource("2_rbar")]
 layout_mode = 1
@@ -137,21 +139,24 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = "Savaş Raporları"
+metadata/i18n_text = "reports.tab_battles"
+text = "reports.tab_battles"
 
 [node name="BtnTabMessages" type="Button" parent="Container/MainVBox/TabBar"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = "Mesajlar"
+metadata/i18n_text = "reports.tab_messages"
+text = "reports.tab_messages"
 
 [node name="BtnTabNewMessage" type="Button" parent="Container/MainVBox/TabBar"]
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
-text = "Yeni Mesaj"
+metadata/i18n_text = "reports.tab_new_message"
+text = "reports.tab_new_message"
 
 [node name="Scroll" type="ScrollContainer" parent="Container/MainVBox"]
 layout_mode = 2
@@ -177,36 +182,42 @@ theme_override_constants/separation = 14
 [node name="RecipientLabel" type="Label" parent="Container/MainVBox/ComposerPanel/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "Alıcı Lord / Oyuncu:"
+metadata/i18n_text = "reports.recipient_label"
+text = "reports.recipient_label"
 
 [node name="RecipientInput" type="LineEdit" parent="Container/MainVBox/ComposerPanel/VBox"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-placeholder_text = "Örn: Lord Edward, Baron Roland, Kont Vlad..."
+metadata/i18n_placeholder_text = "reports.recipient_placeholder"
+placeholder_text = "reports.recipient_placeholder"
 
 [node name="SubjectLabel" type="Label" parent="Container/MainVBox/ComposerPanel/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "Konu:"
+metadata/i18n_text = "reports.subject_label"
+text = "reports.subject_label"
 
 [node name="SubjectInput" type="LineEdit" parent="Container/MainVBox/ComposerPanel/VBox"]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-placeholder_text = "Mesaj konusu..."
+metadata/i18n_placeholder_text = "reports.subject_placeholder"
+placeholder_text = "reports.subject_placeholder"
 
 [node name="BodyLabel" type="Label" parent="Container/MainVBox/ComposerPanel/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
-text = "Mesaj İçeriği:"
+metadata/i18n_text = "reports.body_label"
+text = "reports.body_label"
 
 [node name="BodyInput" type="TextEdit" parent="Container/MainVBox/ComposerPanel/VBox"]
 custom_minimum_size = Vector2(0, 180)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 22
-placeholder_text = "Mektubunuzu buraya yazınız..."
+metadata/i18n_placeholder_text = "reports.body_placeholder"
+placeholder_text = "reports.body_placeholder"
 
 [node name="StatusLabel" type="Label" parent="Container/MainVBox/ComposerPanel/VBox"]
 layout_mode = 2
@@ -216,7 +227,8 @@ theme_override_font_sizes/font_size = 22
 custom_minimum_size = Vector2(0, 58)
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
-text = "Mektubu Gönder"
+metadata/i18n_text = "reports.send"
+text = "reports.send"
 
 
 [node name="DetailPanel" type="PanelContainer" parent="."]
@@ -258,14 +270,16 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 22
-text = "Detay"
+metadata/i18n_text = "reports.detail"
+text = "reports.detail"
 autowrap_mode = 3
 
 [node name="CloseBtn" type="Button" parent="DetailPanel/VBox"]
 custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
-text = "Kapat"
+metadata/i18n_text = "common.close"
+text = "common.close"
 
 [node name="BottomNav" parent="." instance=ExtResource("3_bnav")]
 layout_mode = 1

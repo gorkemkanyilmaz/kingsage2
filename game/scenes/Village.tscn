@@ -70,7 +70,8 @@ offset_bottom = 186.0
 grow_horizontal = 0
 mouse_filter = 0
 theme_override_font_sizes/font_size = 23
-text = "İTTİFAK"
+metadata/i18n_text = "village.alliance_button"
+text = "village.alliance_button"
 
 [node name="BtnLord" type="Button" parent="."]
 z_index = 100
@@ -111,7 +112,8 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_override_colors/font_color = Color(1.0, 0.92, 0.45, 1)
 theme_override_font_sizes/font_size = 26
-text = "Aktiviteler ve Askeri Durum"
+metadata/i18n_text = "village.queue_title"
+text = "village.queue_title"
 
 [node name="Scroll" type="ScrollContainer" parent="QueueHUD/VBox"]
 layout_mode = 2

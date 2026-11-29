@@ -40,14 +40,16 @@ alignment = 1
 [node name="TitleLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 90
-text = "Taht ve Kılıç"
+metadata/i18n_text = "boot.title"
+text = "boot.title"
 horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="SubtitleLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 38
-text = "Kralın tahtı, kılıcı ve köyü"
+metadata/i18n_text = "boot.subtitle"
+text = "boot.subtitle"
 horizontal_alignment = 1
 autowrap_mode = 2
 
@@ -58,7 +60,8 @@ layout_mode = 2
 [node name="StatusLabel" type="Label" parent="Margin/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 46
-text = "Veri yükleniyor…"
+metadata/i18n_text = "boot.loading"
+text = "boot.loading"
 horizontal_alignment = 1
 autowrap_mode = 2
 
