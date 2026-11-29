@@ -1,0 +1,11 @@
+[Unit]
+Description=Taht ve Kilic Tunnel Watchdog (publishes live endpoints, never touches PartyGames)
+After=network.target tahtkilic-backend.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=-/etc/tahtkilic-watchdog.env
+ExecStart=/usr/bin/python3 /home/ubuntu/tahtkilic-backend/tunnel_watchdog.py
+Nice=10
+IOSchedulingClass=idle

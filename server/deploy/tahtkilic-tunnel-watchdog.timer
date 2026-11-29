@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Taht ve Kilic Tunnel Watchdog every minute
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Unit=tahtkilic-tunnel-watchdog.service
+
+[Install]
+WantedBy=timers.target

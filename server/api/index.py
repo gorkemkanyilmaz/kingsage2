@@ -5449,3 +5449,50 @@ def delete_account(user: Dict[str, Any] = Depends(get_current_user)):
         _sync_worlds_table_from_states(cursor, now)
 
     return {"ok": True, "deleted": True}
+
+
+# === TVK REDUNDANCY ENDPOINTS ===
+# Istemci, hangi sunucuya ulasirsa ulassin guncel yedek tunel adreslerini buradan kesfeder.
+# Oracle sunucusunda watchdog endpoints.json dosyasini yazar; Vercel'de TVK_SERVERS
+# ortam degiskeni (virgulle ayrilmis) kullanilir.
+TVK_PRIMARY_URL = os.environ.get("TVK_PRIMARY_URL", "https://92.5.113.251.nip.io/tahtkilic").rstrip("/")
+TVK_DEFAULT_SERVERS = [
+    "https://lighter-truck-northeast-bikini.trycloudflare.com",
+    "https://insider-minutes-pubs-arrangement.trycloudflare.com",
+]
+
+
+@app.get("/api/endpoints")
+def api_endpoints():
+    path = os.environ.get("TVK_ENDPOINTS_PATH", "")
+    if not path:
+        _default_path = "/home/ubuntu/tahtkilic-backend/endpoints.json"
+        if os.path.exists(_default_path):
+            path = _default_path
+    if path:
+        try:
+            with open(path, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, dict) and isinstance(data.get("servers"), list) and data["servers"]:
+                data["ok"] = True
+                return data
+        except Exception:
+            pass
+    servers = [TVK_PRIMARY_URL]
+    for raw in os.environ.get("TVK_SERVERS", "").split(","):
+        u = raw.strip().rstrip("/")
+        if u and u not in servers:
+            servers.append(u)
+    if len(servers) == 1:
+        for u in TVK_DEFAULT_SERVERS:
+            if u not in servers:
+                servers.append(u)
+    return {
+        "ok": True,
+        "game": "Taht ve Kilic (KingsAge 2)",
+        "updated_unix": 0,
+        "primary": TVK_PRIMARY_URL,
+        "servers": servers,
+        "source": "fallback",
+    }
+# === END TVK REDUNDANCY ENDPOINTS ===

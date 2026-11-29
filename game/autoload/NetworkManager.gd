@@ -7,9 +7,23 @@ signal auth_completed(success: bool, profile: Dictionary)
 signal server_status_changed(reachable: bool, data: Dictionary)
 
 const DEFAULT_SERVER_URL := "https://92.5.113.251.nip.io/tahtkilic"
+## Yedek 1: Oracle sunucusundaki Cloudflare Tunnel (cloudflared-tahtkilic.service → 127.0.0.1:8085).
+## nip.io erişilemeyen ağlarda (ör. App Review IPv6/NAT64) otomatik devreye girer. Bu adreste /tahtkilic öneki YOKTUR.
+const FALLBACK_SERVER_URL := "https://lighter-truck-northeast-bikini.trycloudflare.com"
+## Yedek 2: Aynı sunucudaki ikinci bağımsız Cloudflare Tunnel (cloudflared-tahtkilic-2.service).
+## İlk tünel yeniden başlatılıp adresi değişse bile bu adres ayakta kalır.
+const FALLBACK_SERVER_URL_2 := "https://insider-minutes-pubs-arrangement.trycloudflare.com"
+const FAILOVER_RESET_SECS := 60
+const ENDPOINTS_DISCOVERY_PATH := "/api/endpoints"
 
 var server_url: String = DEFAULT_SERVER_URL
 var is_server_reachable: bool = false
+var _server_candidates: Array = [DEFAULT_SERVER_URL, FALLBACK_SERVER_URL, FALLBACK_SERVER_URL_2]
+var _rotations_without_success: int = 0
+var _last_rotation_unix: int = 0
+var _endpoints_discovery_in_flight: bool = false
+var _last_endpoints_discovery_unix: int = 0
+var _discovery_timer: Timer
 var auth_token: String = ""
 
 var _http: HTTPRequest
@@ -56,6 +70,13 @@ func _ready() -> void:
 	_http = HTTPRequest.new()
 	add_child(_http)
 	_http.timeout = 5.0
+	# Sunucunun yayınladığı güncel yedek adresleri periyodik olarak keşfet.
+	_discovery_timer = Timer.new()
+	_discovery_timer.wait_time = 300.0
+	_discovery_timer.one_shot = false
+	_discovery_timer.timeout.connect(_discover_server_candidates.bind(false))
+	add_child(_discovery_timer)
+	_discovery_timer.start()
 	call_deferred("_auto_connect_cloud")
 
 
@@ -81,6 +102,139 @@ func _auto_connect_cloud() -> void:
 		login_online(prov, str(auth.display_name))
 
 
+## Bilinen adresler arasında bir sonrakine geçer. Web/özel adreslerde (listede olmayan) hiçbir şey yapmaz.
+func _rotate_server_url() -> bool:
+	var idx := _server_candidates.find(server_url)
+	if idx < 0 or _server_candidates.size() < 2:
+		return false
+	var now := int(Time.get_unix_time_from_system())
+	if now - _last_rotation_unix > FAILOVER_RESET_SECS:
+		_rotations_without_success = 0
+	if _rotations_without_success >= _server_candidates.size():
+		return false
+	_rotations_without_success += 1
+	_last_rotation_unix = now
+	server_url = str(_server_candidates[(idx + 1) % _server_candidates.size()])
+	push_warning("[Network] Sunucu adresi yedeğe geçti: " + server_url)
+	return true
+
+
+func _mark_server_ok() -> void:
+	_rotations_without_success = 0
+
+
+func _normalize_server_url(raw: String) -> String:
+	var u := raw.strip_edges()
+	while u.ends_with("/"):
+		u = u.substr(0, u.length() - 1)
+	return u
+
+
+## Sunucunun /api/endpoints yanıtındaki adresleri mevcut aday listesiyle birleştirir.
+## Cloudflare hızlı tünelleri yeniden başlatıldığında adresleri değişebildiği için
+## sunucunun artık bildirmediği eski trycloudflare adresleri listeden çıkarılır.
+func _merge_server_candidates(urls: Array) -> void:
+	var incoming: Array = []
+	for raw in urls:
+		var u := _normalize_server_url(str(raw))
+		if u.is_empty():
+			continue
+		if not (u.begins_with("https://") or u.begins_with("http://")):
+			continue
+		if not (u in incoming):
+			incoming.append(u)
+	if incoming.is_empty():
+		return
+
+	var previous := _server_candidates.duplicate()
+	var merged: Array = [DEFAULT_SERVER_URL]
+	for u in incoming:
+		if not (u in merged):
+			merged.append(u)
+	# Sunucunun bildirmediği eski hızlı tünelleri koruma; diğer özel adresleri koru.
+	for old in previous:
+		var su := str(old)
+		if su in merged or su == DEFAULT_SERVER_URL:
+			continue
+		if su.contains(".trycloudflare.com"):
+			continue
+		merged.append(su)
+
+	if merged == previous:
+		return
+	_server_candidates = merged
+	# Geçerli adres listeden çıkarıldıysa (ör. ölmüş tünel) birincil adrese dön.
+	# Web/özel kaynaklı adresler (localhost vb.) korunur.
+	if not (server_url in _server_candidates) and (server_url in previous):
+		server_url = str(_server_candidates[0])
+	push_warning("[Network] Sunucu adayları güncellendi: " + str(_server_candidates))
+
+
+## Sunucudan güncel yedek adres listesini çeker. Başarısız olursa sıradaki adayı dener.
+func _discover_server_candidates(force: bool = false) -> void:
+	if not is_cloud_sync_enabled():
+		return
+	if _endpoints_discovery_in_flight:
+		return
+	var now := int(Time.get_unix_time_from_system())
+	if not force and now - _last_endpoints_discovery_unix < 30:
+		return
+	_last_endpoints_discovery_unix = now
+	_endpoints_discovery_in_flight = true
+	_discover_from_candidate(server_url, [server_url])
+
+
+func _discover_from_candidate(base_url: String, tried: Array) -> void:
+	var req := HTTPRequest.new()
+	req.use_threads = not OS.has_feature("web")
+	add_child(req)
+	_bg_requests.append(req)
+	req.timeout = 6.0
+
+	var try_next := func():
+		if tried.size() >= mini(_server_candidates.size(), 3):
+			_endpoints_discovery_in_flight = false
+			return
+		for cand in _server_candidates:
+			var cu := str(cand)
+			if not (cu in tried):
+				tried.append(cu)
+				_discover_from_candidate(cu, tried)
+				return
+		_endpoints_discovery_in_flight = false
+
+	req.request_completed.connect(func(result: int, response_code: int, _hdrs: PackedStringArray, body: PackedByteArray):
+		_untrack_bg_request(req)
+		var ok := (result == HTTPRequest.RESULT_SUCCESS and response_code == 200)
+		var data := {}
+		if ok:
+			var json_str := body.get_string_from_utf8()
+			var test_json := JSON.new()
+			if test_json.parse(json_str) == OK and typeof(test_json.data) == TYPE_DICTIONARY:
+				data = test_json.data
+		if is_instance_valid(req):
+			req.queue_free()
+		if ok and not data.is_empty():
+			var urls: Array = []
+			var servers = data.get("servers", [])
+			if typeof(servers) == TYPE_ARRAY:
+				urls.append_array(servers)
+			var primary := str(data.get("primary", ""))
+			if not primary.is_empty():
+				urls.append(primary)
+			_merge_server_candidates(urls)
+			_endpoints_discovery_in_flight = false
+			return
+		try_next.call()
+	)
+
+	var err := req.request(base_url + ENDPOINTS_DISCOVERY_PATH)
+	if err != OK:
+		_untrack_bg_request(req)
+		req.queue_free()
+		try_next.call()
+
+
 func check_server(callback: Callable = Callable()) -> void:
 	var req := HTTPRequest.new()
 	req.use_threads = not OS.has_feature("web")
@@ -90,6 +244,13 @@ func check_server(callback: Callable = Callable()) -> void:
 	req.request_completed.connect(func(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray):
 		_untrack_bg_request(req)
 		is_server_reachable = (result == HTTPRequest.RESULT_SUCCESS and response_code == 200)
+		if is_server_reachable:
+			_mark_server_ok()
+			_discover_server_candidates(false)
+		elif _rotate_server_url():
+			req.queue_free()
+			check_server(callback)
+			return
 		var data := {}
 		var json_str := body.get_string_from_utf8()
 		var test_json := JSON.new()
@@ -129,6 +290,8 @@ func check_account_online(provider: String, email: String, provider_uid: String,
 	var done := [false]
 
 	var handle_failure := func(response_code: int, res_data: Dictionary):
+		if response_code == 0 or response_code >= 500:
+			_rotate_server_url()
 		if _retry_count < 2 and is_inside_tree():
 			var delay := 0.35 if _retry_count == 0 else 0.60
 			get_tree().create_timer(delay).timeout.connect(func():
@@ -153,6 +316,7 @@ func check_account_online(provider: String, email: String, provider_uid: String,
 		req.queue_free()
 		if success:
 			is_server_reachable = true
+			_mark_server_ok()
 			if callback.is_valid():
 				callback.call(true, res_data)
 		elif response_code != 400 and response_code != 403 and response_code != 404:
@@ -224,6 +388,9 @@ func login_online(provider: String, display_name: String, callback: Callable = C
 	var done := [false]
 
 	var handle_login_failure := func(res_data: Dictionary):
+		var fail_code := int(res_data.get("_http_code", 0))
+		if fail_code == 0 or fail_code >= 500:
+			_rotate_server_url()
 		if _retry_count < 2 and is_inside_tree():
 			var delay := 0.35 if _retry_count == 0 else 0.60
 			get_tree().create_timer(delay).timeout.connect(func():
@@ -250,6 +417,8 @@ func login_online(provider: String, display_name: String, callback: Callable = C
 
 		if success:
 			is_server_reachable = true
+			_mark_server_ok()
+			_discover_server_candidates(false)
 			auth_token = str(res_data.get("token", ""))
 			var loop = Engine.get_main_loop()
 			if loop is SceneTree:
@@ -328,6 +497,7 @@ func sync_state_from_cloud(token: String, callback: Callable = Callable(), req_s
 		var success := (result == HTTPRequest.RESULT_SUCCESS and response_code == 200)
 		var res_data := {}
 		if success:
+			_mark_server_ok()
 			var json_str := body.get_string_from_utf8()
 			var test_json := JSON.new()
 			if test_json.parse(json_str) == OK and typeof(test_json.data) == TYPE_DICTIONARY:
@@ -337,6 +507,8 @@ func sync_state_from_cloud(token: String, callback: Callable = Callable(), req_s
 					var wm = loop.root.get_node_or_null("WorldManager")
 					if wm != null and wm.has_method("apply_cloud_sync"):
 						wm.apply_cloud_sync(res_data, false, req_seq)
+		elif result != HTTPRequest.RESULT_SUCCESS or response_code == 0 or response_code >= 500:
+			_rotate_server_url()
 
 		if callback.is_valid():
 			callback.call(success, res_data)
@@ -347,6 +519,7 @@ func sync_state_from_cloud(token: String, callback: Callable = Callable(), req_s
 	var err := req.request(server_url + "/api/game/state", headers, HTTPClient.METHOD_GET)
 	if err != OK:
 		_untrack_bg_request(req)
+		_rotate_server_url()
 		if callback.is_valid():
 			callback.call(false, {})
 		sync_completed.emit(false, {})
@@ -432,10 +605,13 @@ func save_state_to_cloud(token: String, state_dict: Dictionary, callback: Callab
 		var success := (result == HTTPRequest.RESULT_SUCCESS and response_code == 200)
 		var res_data := {}
 		if success:
+			_mark_server_ok()
 			var json_str := body.get_string_from_utf8()
 			var test_json := JSON.new()
 			if test_json.parse(json_str) == OK and typeof(test_json.data) == TYPE_DICTIONARY:
 				res_data = test_json.data
+		elif result != HTTPRequest.RESULT_SUCCESS or response_code == 0 or response_code >= 500:
+			_rotate_server_url()
 		finish_cloud_save.call(success, res_data)
 	)
 
@@ -447,6 +623,7 @@ func save_state_to_cloud(token: String, state_dict: Dictionary, callback: Callab
 			return
 		if is_instance_valid(req):
 			req.cancel_request()
+		_rotate_server_url()
 		finish_cloud_save.call(false, {})
 	)
 	req.add_child(watchdog)
@@ -454,6 +631,7 @@ func save_state_to_cloud(token: String, state_dict: Dictionary, callback: Callab
 
 	var req_err := req.request_raw(server_url + "/api/game/save", headers, HTTPClient.METHOD_POST, payload.to_utf8_buffer())
 	if req_err != OK and not bool(done[0]):
+		_rotate_server_url()
 		finish_cloud_save.call(false, {})
 
 
@@ -485,12 +663,20 @@ func delete_account_online(callback: Callable = Callable()) -> void:
 			res_json = test_json.data
 		res_json["_http_code"] = response_code
 		if ok:
+			_mark_server_ok()
 			auth_token = ""
+		elif result != HTTPRequest.RESULT_SUCCESS or response_code == 0 or response_code >= 500:
+			_rotate_server_url()
 		if callback.is_valid():
 			callback.call(ok, res_json)
 		req.queue_free()
 	)
-	req.request_raw(server_url + "/api/account/delete", headers, HTTPClient.METHOD_POST, "{}".to_utf8_buffer())
+	var del_err := req.request_raw(server_url + "/api/account/delete", headers, HTTPClient.METHOD_POST, "{}".to_utf8_buffer())
+	if del_err != OK:
+		_rotate_server_url()
+		req.queue_free()
+		if callback.is_valid():
+			callback.call(false, {"_http_code": 0, "_request_error": del_err})
 
 
 # =============================================================================
@@ -569,6 +755,13 @@ func _dispatch_api_request(endpoint: String, method: int, payload: Dictionary, c
 		var test_json := JSON.new()
 		if test_json.parse(json_str) == OK and typeof(test_json.data) == TYPE_DICTIONARY:
 			res_json = test_json.data
+		if success:
+			_mark_server_ok()
+		elif result != HTTPRequest.RESULT_SUCCESS or response_code == 0 or response_code >= 500:
+			# Taşıma/sunucu hatasında adresi döndür. İstemci isteği otomatik
+			# TEKRARLAMAZ (POST işlemleri çift uygulanmasın); bir sonraki istek yeni adrese gider.
+			_rotate_server_url()
+			res_json["_transport_error"] = true
 		finish_req.call(success, res_json)
 	)
 
@@ -580,6 +773,7 @@ func _dispatch_api_request(endpoint: String, method: int, payload: Dictionary, c
 			return
 		if is_instance_valid(req):
 			req.cancel_request()
+		_rotate_server_url()
 		finish_req.call(false, {"_watchdog_timeout": true})
 	)
 	req.add_child(watchdog)
@@ -587,6 +781,7 @@ func _dispatch_api_request(endpoint: String, method: int, payload: Dictionary, c
 
 	var req_err := req.request_raw(server_url + endpoint, headers, method, body_str.to_utf8_buffer()) if not body_str.is_empty() else req.request(server_url + endpoint, headers, method, "")
 	if req_err != OK and not bool(done[0]):
+		_rotate_server_url()
 		finish_req.call(false, {"_request_error": req_err})
 
 

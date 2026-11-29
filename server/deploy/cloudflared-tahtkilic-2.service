@@ -1,0 +1,14 @@
+[Unit]
+Description=Cloudflare Tunnel #2 for Taht ve Kilic Backend (redundant, quick tunnel)
+After=network.target tahtkilic-backend.service
+
+[Service]
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:0 --url http://localhost:8085
+Restart=always
+RestartSec=5
+User=ubuntu
+StandardOutput=file:/var/log/cloudflared-tahtkilic-2.log
+StandardError=file:/var/log/cloudflared-tahtkilic-2.log
+
+[Install]
+WantedBy=multi-user.target
