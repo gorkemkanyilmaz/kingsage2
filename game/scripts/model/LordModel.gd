@@ -150,6 +150,7 @@ static func default_lord_state() -> Dictionary:
 		"speech_queue": [],
 		"highest_bandit_cleared": 0,
 		"tutorial_kit_granted": false,
+		"tutorial_sword_id": "",
 		"updated_unix": 0,
 	}
 
@@ -167,6 +168,7 @@ static func ensure_state_dict(raw) -> Dictionary:
 	d["upgrade_scrolls"] = maxi(0, int(src.get("upgrade_scrolls", 0)))
 	d["highest_bandit_cleared"] = maxi(0, int(src.get("highest_bandit_cleared", 0)))
 	d["tutorial_kit_granted"] = bool(src.get("tutorial_kit_granted", false))
+	d["tutorial_sword_id"] = str(src.get("tutorial_sword_id", ""))
 	d["updated_unix"] = maxi(0, int(src.get("updated_unix", 0)))
 
 	var eq := default_equipped_map()

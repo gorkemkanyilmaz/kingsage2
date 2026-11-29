@@ -1451,8 +1451,10 @@ def _prepare_world_for_player(
     tut_skipped = bool(found_prof.get("tutorial_skipped", False))
     tut_step = int(found_prof.get("tutorial_step", 0) or 0)
     tut_reward_claimed = bool(found_prof.get("tutorial_reward_claimed", False))
+    if tut_completed and (not tut_skipped) and (not tut_reward_claimed) and (18 <= tut_step <= 22) and len(owned_vids) <= 1:
+        tut_completed = False
     if not tut_completed:
-        if tut_skipped or tut_reward_claimed or tut_step >= 18 or len(owned_vids) > 1:
+        if tut_skipped or tut_reward_claimed or tut_step > 23 or len(owned_vids) > 1:
             tut_completed = True
         elif tut_step == 0:
             for v in villages:

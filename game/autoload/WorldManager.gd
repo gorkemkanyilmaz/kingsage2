@@ -1597,21 +1597,21 @@ func _restore_player_profile_from_world(state_dict: Dictionary, player_name: Str
 	var tut_skipped := bool(found.get("tutorial_skipped", false)) or (cur_same and bool(cur_p.get("tutorial_skipped", false)))
 	var tut_reward_claimed := bool(found.get("tutorial_reward_claimed", false)) or (cur_same and bool(cur_p.get("tutorial_reward_claimed", false)))
 	var tut_step := maxi(int(found.get("tutorial_step", 0)), int(cur_p.get("tutorial_step", 0)) if cur_same else 0)
+	var owned_cnt := 0
+	var has_adv_bldg := false
+	var v_arr = state_dict.get("villages", [])
+	if typeof(v_arr) == TYPE_ARRAY:
+		for item_v in (v_arr as Array):
+			if _is_real_player_village_dict(item_v) and _matches_player(str((item_v as Dictionary).get("owner", "")), norm_p):
+				owned_cnt += 1
+				var vb: Dictionary = (item_v as Dictionary).get("buildings", {}) if typeof((item_v as Dictionary).get("buildings")) == TYPE_DICTIONARY else {}
+				if int(vb.get("main", 1)) >= 4 or int(vb.get("stable", 0)) >= 1 or int(vb.get("market", 0)) >= 1 or int(vb.get("garage", 0)) >= 1 or int(vb.get("snob", 0)) >= 1:
+					has_adv_bldg = true
+	if tut_completed and not tut_skipped and not tut_reward_claimed and tut_step >= 18 and tut_step <= 22 and owned_cnt <= 1:
+		tut_completed = false
 	if not tut_completed:
-		if tut_skipped or tut_reward_claimed or tut_step > 20:
+		if tut_skipped or tut_reward_claimed or tut_step > 23 or owned_cnt > 1 or (tut_step == 0 and has_adv_bldg):
 			tut_completed = true
-		else:
-			var owned_cnt := 0
-			var v_arr = state_dict.get("villages", [])
-			if typeof(v_arr) == TYPE_ARRAY:
-				for item_v in (v_arr as Array):
-					if _is_real_player_village_dict(item_v) and _matches_player(str((item_v as Dictionary).get("owner", "")), norm_p):
-						owned_cnt += 1
-						var vb: Dictionary = (item_v as Dictionary).get("buildings", {}) if typeof((item_v as Dictionary).get("buildings")) == TYPE_DICTIONARY else {}
-						if tut_step == 0 and (int(vb.get("main", 1)) >= 4 or int(vb.get("stable", 0)) >= 1 or int(vb.get("market", 0)) >= 1 or int(vb.get("garage", 0)) >= 1 or int(vb.get("snob", 0)) >= 1):
-							tut_completed = true
-			if owned_cnt > 1:
-				tut_completed = true
 
 	var restored := {
 		"id": 1,

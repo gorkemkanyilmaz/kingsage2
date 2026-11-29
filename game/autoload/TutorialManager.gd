@@ -947,6 +947,20 @@ func _process(delta: float) -> void:
 		_set_overlay_visible(false)
 		return
 
+	var tut_step_val := int(gs.player.get("tutorial_step", 0))
+	var tut_skipped_val := bool(gs.player.get("tutorial_skipped", false))
+	var tut_claimed_val := bool(gs.player.get("tutorial_reward_claimed", false))
+	if (
+		bool(gs.player.get("tutorial_completed", false))
+		and not tut_skipped_val
+		and not tut_claimed_val
+		and tut_step_val >= Step.LORD_UPGRADE_SWORD
+		and tut_step_val < Step.GRADUATION_MODAL
+		and gs.get_player_villages().size() <= 1
+	):
+		gs.player["tutorial_completed"] = false
+		_save_game()
+
 	if bool(gs.player.get("tutorial_completed", false)):
 		_active = false
 		_set_overlay_visible(false)
@@ -955,7 +969,6 @@ func _process(delta: float) -> void:
 		return
 
 	# Güvenlik: Oyuncu eğitimi daha önce bitirmiş/atlamış veya ileri köye sahipse tekrar başlatma
-	var tut_step_val := int(gs.player.get("tutorial_step", 0))
 	var v_chk: Dictionary = gs.get_active_village()
 	var vb_chk: Dictionary = v_chk.get("buildings", {}) if typeof(v_chk.get("buildings")) == TYPE_DICTIONARY else {}
 	var advanced_no_step := (
@@ -1246,7 +1259,11 @@ func _evaluate_progression(scene_node: Node, scene_name: String, gs: Node) -> vo
 			if lm2 != null:
 				var ld2: Dictionary = lm2.call("get_lord_state")
 				var sw := _get_sword_item(ld2)
-				if not sw.is_empty() and int(sw.get("plus", 0)) >= 1 and _is_starter_equipped(ld2, "sword"):
+				var sw_p_eval := int(sw.get("plus", 0)) if not sw.is_empty() else 0
+				var sc_eval := int(lm2.call("get_scroll_count"))
+				if sw_p_eval == 0 and sc_eval <= 0 and _get_diamonds() < 5 and gs != null:
+					gs.player["diamonds"] = 5
+				if not sw.is_empty() and sw_p_eval >= 1 and _is_starter_equipped(ld2, "sword"):
 					_advance_to(Step.LORD_CLOSE_AND_OPEN_MAP, gs, scene_node)
 
 		Step.LORD_CLOSE_AND_OPEN_MAP:
@@ -1998,7 +2015,7 @@ func _get_step_copy(scene_node: Node, _scene_name: String, gs: Node) -> Dictiona
 					"chapter": "BÖLÜM 6/7 • EKİPMAN GELİŞTİRME",
 					"title": "Önce Kılıcı Slottan Çıkarın",
 					"dialogue": "[b][color=#FFD86B]Lordum,[/color][/b] tüm başlangıç eşyalarını kuşandık! Şimdi +0 kılıcı geliştirebilmek için Lord'un elindeki [b][color=#FFD86B]Kılıç slotuna[/color][/b] dokunup çıkarın.",
-					"objective": "Soldaki takılı Kılıç slotuna dokunun.",
+					"objective": "Sağ alttaki takılı Kılıç slotuna dokunun.",
 					"next_text": "",
 					"hint": "Kılıç Slotuna Dokun"
 				}

@@ -18,6 +18,7 @@ class ScrollDragTile extends PanelContainer:
 	var is_shop: bool = false
 	var _press_pos: Vector2 = Vector2.ZERO
 	var _pressing: bool = false
+	var _last_tap_ms: int = 0
 	signal tile_pressed()
 
 	func _gui_input(event: InputEvent) -> void:
@@ -30,7 +31,10 @@ class ScrollDragTile extends PanelContainer:
 				elif _pressing:
 					_pressing = false
 					if mb.position.distance_to(_press_pos) <= 22.0:
-						tile_pressed.emit()
+						var now_ms := Time.get_ticks_msec()
+						if now_ms - _last_tap_ms >= 180:
+							_last_tap_ms = now_ms
+							tile_pressed.emit()
 		elif event is InputEventScreenTouch:
 			var st := event as InputEventScreenTouch
 			if st.pressed:
@@ -39,7 +43,10 @@ class ScrollDragTile extends PanelContainer:
 			elif _pressing:
 				_pressing = false
 				if st.position.distance_to(_press_pos) <= 22.0:
-					tile_pressed.emit()
+					var now_ms := Time.get_ticks_msec()
+					if now_ms - _last_tap_ms >= 180:
+						_last_tap_ms = now_ms
+						tile_pressed.emit()
 
 	func _get_drag_data(_at_position: Vector2) -> Variant:
 		_pressing = false
@@ -58,6 +65,7 @@ class ScrollDragTile extends PanelContainer:
 class AnvilGridSlot extends PanelContainer:
 	var slot_index: int = 0
 	var has_scroll: bool = false
+	var _last_tap_ms: int = 0
 	signal slot_dropped(payload: Dictionary, index: int)
 	signal slot_clicked(index: int)
 
@@ -70,9 +78,15 @@ class AnvilGridSlot extends PanelContainer:
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-			slot_clicked.emit(slot_index)
+			var now_ms := Time.get_ticks_msec()
+			if now_ms - _last_tap_ms >= 180:
+				_last_tap_ms = now_ms
+				slot_clicked.emit(slot_index)
 		elif event is InputEventScreenTouch and event.pressed:
-			slot_clicked.emit(slot_index)
+			var now_ms := Time.get_ticks_msec()
+			if now_ms - _last_tap_ms >= 180:
+				_last_tap_ms = now_ms
+				slot_clicked.emit(slot_index)
 
 
 class TargetItemSlot extends PanelContainer:
@@ -80,6 +94,7 @@ class TargetItemSlot extends PanelContainer:
 	signal slot_cleared()
 	var _press_pos: Vector2 = Vector2.ZERO
 	var _pressing: bool = false
+	var _last_tap_ms: int = 0
 
 	func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 		return typeof(data) == TYPE_DICTIONARY and str((data as Dictionary).get("kind", "")) == "upgrade_item" and not str((data as Dictionary).get("item_id", "")).is_empty()
@@ -100,7 +115,10 @@ class TargetItemSlot extends PanelContainer:
 				elif _pressing:
 					_pressing = false
 					if mb.position.distance_to(_press_pos) <= 22.0:
-						slot_cleared.emit()
+						var now_ms := Time.get_ticks_msec()
+						if now_ms - _last_tap_ms >= 180:
+							_last_tap_ms = now_ms
+							slot_cleared.emit()
 		elif event is InputEventScreenTouch:
 			var st := event as InputEventScreenTouch
 			if st.pressed:
@@ -109,7 +127,10 @@ class TargetItemSlot extends PanelContainer:
 			elif _pressing:
 				_pressing = false
 				if st.position.distance_to(_press_pos) <= 22.0:
-					slot_cleared.emit()
+					var now_ms := Time.get_ticks_msec()
+					if now_ms - _last_tap_ms >= 180:
+						_last_tap_ms = now_ms
+						slot_cleared.emit()
 
 
 class ItemDragCard extends PanelContainer:
@@ -117,6 +138,7 @@ class ItemDragCard extends PanelContainer:
 	var icon_tex: Texture2D = null
 	var _press_pos: Vector2 = Vector2.ZERO
 	var _pressing: bool = false
+	var _last_tap_ms: int = 0
 	signal item_pressed(item_id: String)
 
 	func _gui_input(event: InputEvent) -> void:
@@ -129,7 +151,10 @@ class ItemDragCard extends PanelContainer:
 				elif _pressing:
 					_pressing = false
 					if mb.position.distance_to(_press_pos) <= 22.0:
-						item_pressed.emit(item_id)
+						var now_ms := Time.get_ticks_msec()
+						if now_ms - _last_tap_ms >= 180:
+							_last_tap_ms = now_ms
+							item_pressed.emit(item_id)
 		elif event is InputEventScreenTouch:
 			var st := event as InputEventScreenTouch
 			if st.pressed:
@@ -138,7 +163,10 @@ class ItemDragCard extends PanelContainer:
 			elif _pressing:
 				_pressing = false
 				if st.position.distance_to(_press_pos) <= 22.0:
-					item_pressed.emit(item_id)
+					var now_ms := Time.get_ticks_msec()
+					if now_ms - _last_tap_ms >= 180:
+						_last_tap_ms = now_ms
+						item_pressed.emit(item_id)
 
 	func _get_drag_data(_at_position: Vector2) -> Variant:
 		_pressing = false
