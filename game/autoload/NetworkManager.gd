@@ -13,12 +13,15 @@ const FALLBACK_SERVER_URL := "https://lighter-truck-northeast-bikini.trycloudfla
 ## Yedek 2: Aynı sunucudaki ikinci bağımsız Cloudflare Tunnel (cloudflared-tahtkilic-2.service).
 ## İlk tünel yeniden başlatılıp adresi değişse bile bu adres ayakta kalır.
 const FALLBACK_SERVER_URL_2 := "https://insider-minutes-pubs-arrangement.trycloudflare.com"
+## Sabit: Oracle sunucusundaki Tailscale Funnel (127.0.0.1:8085). IPv4 + IPv6 sunar,
+## yeniden başlatmalarda adresi değişmez. /tahtkilic öneki YOKTUR.
+const STABLE_SERVER_URL := "https://tahtkilic-oracle.tailbed2be.ts.net"
 const FAILOVER_RESET_SECS := 60
 const ENDPOINTS_DISCOVERY_PATH := "/api/endpoints"
 
 var server_url: String = DEFAULT_SERVER_URL
 var is_server_reachable: bool = false
-var _server_candidates: Array = [DEFAULT_SERVER_URL, FALLBACK_SERVER_URL, FALLBACK_SERVER_URL_2]
+var _server_candidates: Array = [DEFAULT_SERVER_URL, STABLE_SERVER_URL, FALLBACK_SERVER_URL, FALLBACK_SERVER_URL_2]
 var _rotations_without_success: int = 0
 var _last_rotation_unix: int = 0
 var _endpoints_discovery_in_flight: bool = false
@@ -148,6 +151,9 @@ func _merge_server_candidates(urls: Array) -> void:
 
 	var previous := _server_candidates.duplicate()
 	var merged: Array = [DEFAULT_SERVER_URL]
+	# Sabit Tailscale adresi varsa her zaman birincilden hemen sonra gelir.
+	if STABLE_SERVER_URL in incoming or STABLE_SERVER_URL in previous:
+		merged.append(STABLE_SERVER_URL)
 	for u in incoming:
 		if not (u in merged):
 			merged.append(u)

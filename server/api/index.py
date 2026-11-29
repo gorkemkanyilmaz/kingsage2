@@ -5456,7 +5456,9 @@ def delete_account(user: Dict[str, Any] = Depends(get_current_user)):
 # Oracle sunucusunda watchdog endpoints.json dosyasini yazar; Vercel'de TVK_SERVERS
 # ortam degiskeni (virgulle ayrilmis) kullanilir.
 TVK_PRIMARY_URL = os.environ.get("TVK_PRIMARY_URL", "https://92.5.113.251.nip.io/tahtkilic").rstrip("/")
+TVK_STABLE_URL = os.environ.get("TVK_STABLE_URL", "https://tahtkilic-oracle.tailbed2be.ts.net").rstrip("/")
 TVK_DEFAULT_SERVERS = [
+    TVK_STABLE_URL,
     "https://lighter-truck-northeast-bikini.trycloudflare.com",
     "https://insider-minutes-pubs-arrangement.trycloudflare.com",
 ]

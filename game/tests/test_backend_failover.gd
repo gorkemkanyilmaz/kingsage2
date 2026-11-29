@@ -7,6 +7,7 @@ extends SceneTree
 
 const NM_SCRIPT := preload("res://autoload/NetworkManager.gd")
 const PRIMARY := "https://92.5.113.251.nip.io/tahtkilic"
+const STABLE := "https://tahtkilic-oracle.tailbed2be.ts.net"
 const TUNNEL_1 := "https://lighter-truck-northeast-bikini.trycloudflare.com"
 const TUNNEL_2 := "https://insider-minutes-pubs-arrangement.trycloudflare.com"
 
@@ -40,49 +41,51 @@ func _run_tests() -> void:
 	var nm = NM_SCRIPT.new()
 
 	# 1) Keşif listesi birleşir, sondaki / temizlenir, tekrarlar ayıklanır.
-	nm._server_candidates = [PRIMARY, TUNNEL_1, TUNNEL_2]
+	nm._server_candidates = [PRIMARY, STABLE, TUNNEL_1, TUNNEL_2]
 	nm.server_url = PRIMARY
-	nm._merge_server_candidates([PRIMARY, TUNNEL_1 + "/", TUNNEL_2, TUNNEL_2])
-	_check(nm._server_candidates == [PRIMARY, TUNNEL_1, TUNNEL_2],
+	nm._merge_server_candidates([PRIMARY, STABLE + "/", TUNNEL_1, TUNNEL_2, TUNNEL_2])
+	_check(nm._server_candidates == [PRIMARY, STABLE, TUNNEL_1, TUNNEL_2],
 		"Keşif listesi tekrarsız ve normalize edilmiş birleşiyor")
 
-	# 2) Sunucunun artık bildirmediği eski trycloudflare tüneli listeden çıkar.
-	nm._merge_server_candidates([PRIMARY, "https://yeni-tunnel.trycloudflare.com"])
-	_check(nm._server_candidates == [PRIMARY, "https://yeni-tunnel.trycloudflare.com"],
-		"Eski trycloudflare tüneli aday listesinden temizleniyor")
+	# 2) Sunucunun artık bildirmediği eski trycloudflare tüneli listeden çıkar;
+	#    sabit Tailscale adresi korunur ve birincilden hemen sonra kalır.
+	nm._merge_server_candidates([PRIMARY, STABLE, "https://yeni-tunnel.trycloudflare.com"])
+	_check(nm._server_candidates == [PRIMARY, STABLE, "https://yeni-tunnel.trycloudflare.com"],
+		"Eski trycloudflare tüneli temizleniyor, sabit adres korunuyor")
 
 	# 3) Özel/web kaynaklı adres (localhost) keşifle ezilmez.
-	nm._server_candidates = [PRIMARY, TUNNEL_1, TUNNEL_2]
+	nm._server_candidates = [PRIMARY, STABLE, TUNNEL_1, TUNNEL_2]
 	nm.server_url = "http://localhost:8000"
-	nm._merge_server_candidates([PRIMARY, TUNNEL_2])
+	nm._merge_server_candidates([PRIMARY, STABLE, TUNNEL_2])
 	_check(nm.server_url == "http://localhost:8000",
 		"Web/özel kaynaklı sunucu adresi korunuyor")
 
 	# 4) Ölmüş tünel listeden çıkarılınca birincil adrese dönülür.
-	nm._server_candidates = [PRIMARY, TUNNEL_1, TUNNEL_2]
+	nm._server_candidates = [PRIMARY, STABLE, TUNNEL_1, TUNNEL_2]
 	nm.server_url = TUNNEL_1
-	nm._merge_server_candidates([PRIMARY, TUNNEL_2])
+	nm._merge_server_candidates([PRIMARY, STABLE, TUNNEL_2])
 	_check(nm.server_url == PRIMARY,
 		"Kaldırılan tüneldeyken birincil adrese dönülüyor")
 
 	# 5) Rotasyon sırayla ilerler, deneme sınırında durur, başarıda sıfırlanır.
-	nm._server_candidates = [PRIMARY, TUNNEL_1, TUNNEL_2]
+	nm._server_candidates = [PRIMARY, STABLE, TUNNEL_1, TUNNEL_2]
 	nm.server_url = PRIMARY
 	nm._rotations_without_success = 0
 	nm._last_rotation_unix = 0
-	_check(nm._rotate_server_url() and nm.server_url == TUNNEL_1, "İlk arızada 1. yedeğe geçiliyor")
-	_check(nm._rotate_server_url() and nm.server_url == TUNNEL_2, "İkinci arızada 2. yedeğe geçiliyor")
-	_check(nm._rotate_server_url() and nm.server_url == PRIMARY, "Üçüncü arızada birincil adrese dönülüyor")
-	_check(not nm._rotate_server_url(), "Tüm adaylar denendikten sonra döngü duruyor")
+	_check(nm._rotate_server_url() and nm.server_url == STABLE, "İlk arızada sabit Tailscale adresine geçiliyor")
+	_check(nm._rotate_server_url() and nm.server_url == TUNNEL_1, "İkinci arızada 1. Cloudflare tüneline geçiliyor")
+	_check(nm._rotate_server_url() and nm.server_url == TUNNEL_2, "Üçüncü arızada 2. Cloudflare tüneline geçiliyor")
+	_check(nm._rotate_server_url() and nm.server_url == PRIMARY, "Tüm adaylar denendikten sonra birincile dönülüyor")
+	_check(not nm._rotate_server_url(), "Döngü sınırında duruyor")
 	nm._mark_server_ok()
-	_check(nm._rotate_server_url() and nm.server_url == TUNNEL_1,
+	_check(nm._rotate_server_url() and nm.server_url == STABLE,
 		"Başarılı yanıttan sonra rotasyon sayacı sıfırlanıyor")
 
 	nm.free()
 
 	# 6) Canlı uç noktalar (ağ istekleri için sahnenin hazır olmasını bekle).
 	await process_frame
-	for url in [PRIMARY, TUNNEL_1, TUNNEL_2]:
+	for url in [PRIMARY, STABLE, TUNNEL_1, TUNNEL_2]:
 		var res = await _http_get(str(url) + "/api/health")
 		var body := str(res[1])
 		var parsed = JSON.parse_string(body)
@@ -102,8 +105,8 @@ func _run_tests() -> void:
 		await create_timer(0.1).timeout
 		waited += 1
 	_check(not nm2._endpoints_discovery_in_flight, "Keşif isteği zamanında tamamlanıyor")
-	_check(TUNNEL_1 in nm2._server_candidates and TUNNEL_2 in nm2._server_candidates,
-		"Keşif canlı tünelleri aday listesine ekliyor")
+	_check(STABLE in nm2._server_candidates and TUNNEL_1 in nm2._server_candidates and TUNNEL_2 in nm2._server_candidates,
+		"Keşif sabit adresi ve canlı tünelleri aday listesine ekliyor")
 	nm2.queue_free()
 
 	# 7) Keşif ucu üç adresi de yayınlıyor.
@@ -115,6 +118,7 @@ func _run_tests() -> void:
 		if typeof(s) == TYPE_ARRAY:
 			servers = s
 	_check(int(ep[0]) == 200 and PRIMARY in servers, "Keşif ucu birincil adresi yayınlıyor")
+	_check(STABLE in servers, "Keşif ucu sabit Tailscale adresini yayınlıyor")
 	_check(TUNNEL_1 in servers and TUNNEL_2 in servers, "Keşif ucu iki yedek tüneli yayınlıyor")
 
 

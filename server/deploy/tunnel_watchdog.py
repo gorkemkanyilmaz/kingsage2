@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Taht ve Kilic (KingsAge 2) tunnel watchdog.
 
-Bu betik SADECE tahtkilic servislerini izler. PartyGames servislerine
-(cloudflared-tunnel.service, mobiloyun-*, port 3000/3001) ASLA dokunmaz.
+Bu betik SADECE tahtkilic servislerini ve ona bagli Tailscale Funnel'i izler.
+PartyGames servislerine (cloudflared-tunnel.service, mobiloyun-*, port 3000/3001)
+ASLA dokunmaz.
 
 Yaptigi isler:
   1. Iki bagimsiz Cloudflare quick tunnel'in guncel URL'sini loglardan okur.
-  2. URL'leri /home/ubuntu/tahtkilic-backend/endpoints.json dosyasina yazar.
+  2. URL'leri ve sabit Tailscale Funnel adresini
+     /home/ubuntu/tahtkilic-backend/endpoints.json dosyasina yazar.
      Backend /api/endpoints ucu bu dosyayi istemcilere sunar.
-  3. Yerel backend ve tunel sagligini kontrol eder.
+  3. Yerel backend, tunel ve Tailscale Funnel sagligini kontrol eder.
   4. Servis gercekten ölmüsse systemd ile yeniden baslatir.
   5. URL degisikligi / uzun sureli arizada (env ile verilirse) Telegram'a haber verir.
 
@@ -35,6 +37,9 @@ STATE_FILE = Path(os.environ.get("TVK_WATCHDOG_STATE", "/var/lib/tahtkilic-tunne
 LOG_FILE = Path(os.environ.get("TVK_WATCHDOG_LOG", "/var/log/tahtkilic-tunnel-watchdog.log"))
 
 PRIMARY_URL = os.environ.get("TVK_PRIMARY_URL", "https://92.5.113.251.nip.io/tahtkilic")
+# Sabit Tailscale Funnel adresi (IPv4 + IPv6, yeniden baslatmalarda degismez).
+STABLE_URL = os.environ.get("TVK_STABLE_URL", "https://tahtkilic-oracle.tailbed2be.ts.net").rstrip("/")
+TAILSCALE_SERVICE = os.environ.get("TVK_TAILSCALE_SERVICE", "tailscaled.service")
 LOCAL_HEALTH_URL = os.environ.get("TVK_LOCAL_HEALTH_URL", "http://127.0.0.1:8085/api/health")
 
 # Sadece bu iki servis izlenir. PartyGames servisi bilerek listede YOKTUR.
@@ -264,8 +269,29 @@ def main() -> int:
         notify(state, "local_down", "Taht ve Kilic: yerel backend (127.0.0.1:8085) cevap vermiyor!")
 
     servers: list[str] = [PRIMARY_URL]
+    if STABLE_URL and STABLE_URL != PRIMARY_URL:
+        servers.append(STABLE_URL)
     details: dict = {}
     changed = False
+
+    # Sabit Tailscale Funnel: adresi degismez, sagligi ve servisi izlenir.
+    if STABLE_URL:
+        ts_active = service_active(TAILSCALE_SERVICE)
+        ts_healthy = http_ok(STABLE_URL + "/api/health") if ts_active else False
+        details["tailscale-funnel"] = {
+            "service": TAILSCALE_SERVICE,
+            "active": ts_active,
+            "url": STABLE_URL,
+            "healthy": ts_healthy,
+        }
+        if not ts_active:
+            log(f"{TAILSCALE_SERVICE}: aktif degil, yeniden baslatiliyor")
+            systemctl("restart", TAILSCALE_SERVICE)
+            notify(state, "inactive:tailscale", "Taht ve Kilic: Tailscale servisi kapaliydi, yeniden baslatildi.")
+            details["tailscale-funnel"]["restarted"] = True
+        elif not ts_healthy:
+            log(f"tailscale funnel saglik hatasi: {STABLE_URL}")
+            notify(state, "httpfail:tailscale", "Taht ve Kilic: Tailscale Funnel saglik kontrolunden gecemedi.\n" + STABLE_URL)
 
     for service, log_path in TUNNEL_SERVICES.items():
         active = service_active(service)
