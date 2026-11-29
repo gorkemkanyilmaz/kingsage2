@@ -231,7 +231,14 @@ func _load_rules() -> void:
 # --- Sorgu API'si: binalar --------------------------------------------------
 
 func get_building(key: String) -> Dictionary:
-	return _buildings.get(key, {})
+	var data: Dictionary = _buildings.get(key, {})
+	if data.is_empty():
+		return {}
+	var out := data.duplicate(true)
+	out["name"] = tr(str(data.get("name", key)))
+	if data.has("description"):
+		out["description"] = tr(str(data["description"]))
+	return out
 
 
 func get_building_name(key: String) -> String:
@@ -265,7 +272,14 @@ func get_building_requirements(key: String) -> Array:
 # --- Sorgu API'si: birimler -------------------------------------------------
 
 func get_unit(key: String) -> Dictionary:
-	return _units.get(key, {})
+	var data: Dictionary = _units.get(key, {})
+	if data.is_empty():
+		return {}
+	var out := data.duplicate(true)
+	out["name"] = tr(str(data.get("name", key)))
+	if data.has("description"):
+		out["description"] = tr(str(data["description"]))
+	return out
 
 
 func get_unit_name(key: String) -> String:

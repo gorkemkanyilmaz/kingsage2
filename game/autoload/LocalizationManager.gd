@@ -73,6 +73,17 @@ func _load_translations() -> void:
 				var value := str(target.get_message(key))
 				if not value.is_empty():
 					merged.add_message(str(key), value)
+		# Veri tablolarındaki ham Türkçe metinlerin de çevrilebilmesi için
+		# kaynak metin -> çeviri takma adları ekle. Böylece `tr("Ham metin")`
+		# çağrıları semantik anahtar olmadan da doğru çeviriyi bulur.
+		for key in tr_source.get_message_list():
+			var source_text := str(tr_source.get_message(key))
+			if source_text.is_empty() or source_text == str(key):
+				continue
+			var translated := str(merged.get_message(key))
+			if translated.is_empty():
+				translated = source_text
+			merged.add_message(source_text, translated)
 		_translations[code] = merged
 		TranslationServer.add_translation(merged)
 

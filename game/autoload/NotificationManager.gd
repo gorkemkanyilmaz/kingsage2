@@ -307,7 +307,7 @@ static func _building_tr_name(key: String) -> String:
 		var n := str(gd.call("get_building_name", key)).strip_edges()
 		if not n.is_empty() and n != key:
 			return n
-	return str(DEFAULT_FALLBACK_NAMES.get(key, key.capitalize()))
+	return TranslationServer.translate(str(DEFAULT_FALLBACK_NAMES.get(key, key.capitalize())))
 
 
 static func _fmt_cap_num(val: int) -> String:
@@ -375,7 +375,7 @@ static func compute_local_notifications(state: Dictionary, now_unix: int, storag
 		if delay_s <= 1:
 			continue
 		var vd := player_vids[q_vid] as Dictionary
-		var v_name := str(vd.get("name", "Köyünüz"))
+		var v_name := str(vd.get("name", TranslationServer.translate("Köyünüz")))
 		var b_key := str(q.get("key", ""))
 		var b_name := _building_tr_name(b_key)
 		var tgt_lvl := int(q.get("target_level", 1))
@@ -384,8 +384,8 @@ static func compute_local_notifications(state: Dictionary, now_unix: int, storag
 			"type": "build_complete",
 			"trigger_unix": finish_u,
 			"delay_seconds": delay_s,
-			"title": "📜 Baş Vezir: İnşaat Tamamlandı!",
-			"body": "Lordum, %s köyündeki %s (Sv. %d) yükseldi! Ustalarınız yeni inşaat emri bekliyor — hemen tahtınıza dönün!" % [v_name, b_name, tgt_lvl],
+			"title": TranslationServer.translate("📜 Baş Vezir: İnşaat Tamamlandı!"),
+			"body": TranslationServer.translate("Lordum, %s köyündeki %s (Sv. %d) yükseldi! Ustalarınız yeni inşaat emri bekliyor — hemen tahtınıza dönün!") % [v_name, b_name, tgt_lvl],
 			"route": "village",
 			"village_id": q_vid,
 		})
@@ -412,16 +412,16 @@ static func compute_local_notifications(state: Dictionary, now_unix: int, storag
 			continue
 		var to_vid := int(m.get("to_village_id", -1))
 		var tv := v_by_id.get(to_vid, {}) as Dictionary
-		var target_label := "%s (%d|%d)" % [str(tv.get("name", "Düşman Köyü")), int(tv.get("x", 0)), int(tv.get("y", 0))] if not tv.is_empty() else "hedef köye"
+		var target_label: String = TranslationServer.translate("%s (%d|%d)") % [str(tv.get("name", TranslationServer.translate("Düşman Köyü"))), int(tv.get("x", 0)), int(tv.get("y", 0))] if not tv.is_empty() else TranslationServer.translate("hedef köye")
 		var m_id := int(m.get("id", 0))
-		var title_txt := "⚔️ Baş Vezir: Savaş Raporunuz Hazır!"
-		var body_txt := "Lordum, ordunuz %s hedefine ulaştı ve çarpışma raporu masanıza geldi! Zaferi ve ganimeti görmek için tıklayın!" % target_label
+		var title_txt: String = TranslationServer.translate("⚔️ Baş Vezir: Savaş Raporunuz Hazır!")
+		var body_txt: String = TranslationServer.translate("Lordum, ordunuz %s hedefine ulaştı ve çarpışma raporu masanıza geldi! Zaferi ve ganimeti görmek için tıklayın!") % target_label
 		if m_type == "raid":
-			title_txt = "💰 Baş Vezir: Yağma Raporunuz Hazır!"
-			body_txt = "Lordum, akıncılarınız %s köyüne vardı! Yağma raporunu ve toplanan ganimeti inceleyin!" % target_label
+			title_txt = TranslationServer.translate("💰 Baş Vezir: Yağma Raporunuz Hazır!")
+			body_txt = TranslationServer.translate("Lordum, akıncılarınız %s köyüne vardı! Yağma raporunu ve toplanan ganimeti inceleyin!") % target_label
 		elif m_type == "spy":
-			title_txt = "🕵️ Baş Vezir: Casusluk Raporunuz Hazır!"
-			body_txt = "Lordum, casusunuz %s köyünden istihbarat getirdi! Sırları görmek için raporu hemen okuyun!" % target_label
+			title_txt = TranslationServer.translate("🕵️ Baş Vezir: Casusluk Raporunuz Hazır!")
+			body_txt = TranslationServer.translate("Lordum, casusunuz %s köyünden istihbarat getirdi! Sırları görmek için raporu hemen okuyun!") % target_label
 		items.append({
 			"id": "tvk_atk_%d_%d_%d" % [from_vid, to_vid, arrive_u] if m_id <= 0 else "tvk_atk_%d_%d" % [m_id, arrive_u],
 			"type": "attack_report",
@@ -477,14 +477,14 @@ static func compute_local_notifications(state: Dictionary, now_unix: int, storag
 		if impossible or all_already_full or already_latched:
 			continue
 		if max_fill_sec > 10 and max_fill_sec <= 30 * 86400:
-			var v_name := str(vd.get("name", "Köyünüz"))
+			var v_name := str(vd.get("name", TranslationServer.translate("Köyünüz")))
 			items.append({
 				"id": "tvk_full_%d" % int(p_vid),
 				"type": "storage_full",
 				"trigger_unix": now_unix + max_fill_sec,
 				"delay_seconds": max_fill_sec,
-				"title": "🏛️ Baş Vezir: Ambarlarınız Taşıyor!",
-				"body": "Lordum, %s köyünüzde Odun, Taş ve Demir ambarları tamamen doldu (%s)! Üretim boşa gitmeden harcayın ya da Depo'yu yükseltin!" % [v_name, _fmt_cap_num(cap)],
+				"title": TranslationServer.translate("🏛️ Baş Vezir: Ambarlarınız Taşıyor!"),
+				"body": TranslationServer.translate("Lordum, %s köyünüzde Odun, Taş ve Demir ambarları tamamen doldu (%s)! Üretim boşa gitmeden harcayın ya da Depo'yu yükseltin!") % [v_name, _fmt_cap_num(cap)],
 				"route": "village",
 				"village_id": int(p_vid),
 				"cap": cap,
@@ -494,23 +494,23 @@ static func compute_local_notifications(state: Dictionary, now_unix: int, storag
 	var active_vid := int(state.get("active_village_id", -1))
 	var active_v_name := ""
 	if active_vid > 0 and player_vids.has(active_vid):
-		active_v_name = str((player_vids[active_vid] as Dictionary).get("name", "Köyünüz"))
+		active_v_name = str((player_vids[active_vid] as Dictionary).get("name", TranslationServer.translate("Köyünüz")))
 	else:
 		for pv_k in player_vids.keys():
 			active_vid = int(pv_k)
-			active_v_name = str((player_vids[pv_k] as Dictionary).get("name", "Köyünüz"))
+			active_v_name = str((player_vids[pv_k] as Dictionary).get("name", TranslationServer.translate("Köyünüz")))
 			break
 	if active_vid > 0:
 		if active_v_name.is_empty():
-			active_v_name = "Başkent"
+			active_v_name = TranslationServer.translate("Başkent")
 		items.append({
 			"id": "tvk_idle_24h",
 			"type": "inactivity_reminder",
 			"trigger_unix": now_unix + 86400,
 			"delay_seconds": 86400,
 			"repeats": true,
-			"title": "👑 Baş Vezir: Köyün Seni Bekliyor!",
-			"body": "Lordum, %s köyün seni bekliyor! Hammadde depoların doluyor, ordun emirlerini bekliyor." % active_v_name,
+			"title": TranslationServer.translate("👑 Baş Vezir: Köyün Seni Bekliyor!"),
+			"body": TranslationServer.translate("Lordum, %s köyün seni bekliyor! Hammadde depoların doluyor, ordun emirlerini bekliyor.") % active_v_name,
 			"route": "village",
 			"village_id": active_vid,
 		})

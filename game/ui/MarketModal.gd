@@ -314,9 +314,9 @@ func _on_store_dict_changed(_d: Dictionary) -> void:
 func _on_purchase_completed(ok: bool, _product_id: String, diamonds_added: int, message: String) -> void:
 	_pending_pack_id = ""
 	if ok:
-		_show_status("💎 +%d Elmas hesabınıza eklendi!" % diamonds_added, true)
+		_show_status(tr("💎 +%d Elmas hesabınıza eklendi!") % diamonds_added, true)
 	else:
-		_show_status(message if not message.is_empty() else "Satın alma tamamlanamadı.", false)
+		_show_status(message if not message.is_empty() else tr("Satın alma tamamlanamadı."), false)
 	_schedule_refresh()
 
 
@@ -393,7 +393,7 @@ func _ensure_ui() -> void:
 
 	var title_lbl := Label.new()
 	title_lbl.name = "MarketTitleLabel"
-	title_lbl.text = "KRALİYET PAZARI"
+	title_lbl.text = tr("marketmodal.kraliyet_pazari")
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.clip_text = true
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -499,7 +499,7 @@ func _ensure_ui() -> void:
 		var t_key := str(t["key"])
 		var btn := Button.new()
 		btn.name = "TabMarket_" + t_key
-		btn.text = str(t["label"])
+		btn.text = tr(str(t["label"]))
 		btn.icon = _scroll_tex_for_cat(t_key)
 		btn.expand_icon = true
 		btn.add_theme_constant_override("icon_max_width", 26)
@@ -680,11 +680,11 @@ func _populate_scrolls_tab(cat: String) -> void:
 	for s_raw in scrolls:
 		var s: Dictionary = s_raw
 		var s_id := str(s.get("id", ""))
-		var s_name := str(s.get("name", s_id))
+		var s_name := tr(str(s.get("name", s_id)))
 		var secs := int(s.get("seconds", 600))
 		var cost := int(s.get("cost_diamonds", 5))
 		var owned := _get_scroll_count(s_id)
-		var dur_label := "1 Saat" if secs >= 3600 else ("%d Dakika" % (secs / 60))
+		var dur_label := tr("1 Saat") if secs >= 3600 else (tr("%d Dakika") % (secs / 60))
 
 		var card := PanelContainer.new()
 		card.name = "ScrollCard_" + s_id
@@ -706,7 +706,7 @@ func _populate_scrolls_tab(cat: String) -> void:
 		row.add_theme_constant_override("separation", 14)
 		card.add_child(row)
 
-		var tier_txt := "LORD" if cat == "lord" else ("1 SAAT" if secs >= 3600 else ("%d DK" % (secs / 60)))
+		var tier_txt := tr("LORD") if cat == "lord" else (tr("1 SAAT") if secs >= 3600 else (tr("%d DK") % (secs / 60)))
 		var tier_col := Color(0.98, 0.86, 0.34) if (cat == "lord" or secs >= 3600) else (Color(0.54, 0.88, 1.0) if secs >= 1800 else Color(0.68, 0.94, 0.64))
 		var cat_accent := _scroll_accent_for_cat(cat)
 
@@ -730,7 +730,7 @@ func _populate_scrolls_tab(cat: String) -> void:
 		info_vb.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
-		desc_lbl.text = ("Lord ekipmanı yükseltme (+0..+8) • Fiyat: 💎 %d Elmas" % cost) if cat == "lord" else ("Süreyi %s azaltır • Fiyat: 💎 %d Elmas" % [dur_label, cost])
+		desc_lbl.text = (tr("marketmodal.lord_ekipmani_yukseltme_0_8_fiyat_d_elmas") % cost) if cat == "lord" else (tr("marketmodal.sureyi_s_azaltir_fiyat_d_elmas") % [dur_label, cost])
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		desc_lbl.add_theme_font_override("font", FontNunitoSemiBold)
@@ -754,7 +754,7 @@ func _populate_scrolls_tab(cat: String) -> void:
 		iv_sb.content_margin_bottom = 2
 		inv_pill.add_theme_stylebox_override("panel", iv_sb)
 		var inv_lbl := Label.new()
-		inv_lbl.text = "Sahip: %d adet" % owned
+		inv_lbl.text = tr("marketmodal.sahip_d_adet") % owned
 		inv_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		inv_lbl.add_theme_font_override("font", FontNunitoBold)
 		inv_lbl.add_theme_font_size_override("font_size", 21)
@@ -773,7 +773,7 @@ func _populate_scrolls_tab(cat: String) -> void:
 		if owned > 0 and cat != "lord":
 			var use_btn := Button.new()
 			use_btn.name = "MarketUseScrollBtn_" + s_id
-			use_btn.text = "⚡ Kullan (%d)" % owned
+			use_btn.text = tr("marketmodal.kullan_d") % owned
 			use_btn.custom_minimum_size = Vector2(158, 56)
 			use_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			use_btn.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -796,7 +796,7 @@ func _populate_scrolls_tab(cat: String) -> void:
 
 		var buy_btn := Button.new()
 		buy_btn.name = "BuyScrollBtn_" + s_id
-		buy_btn.text = "💎 %d Satın Al" % cost
+		buy_btn.text = tr("marketmodal.d_satin_al") % cost
 		buy_btn.custom_minimum_size = Vector2(166 if owned > 0 else 180, 56)
 		buy_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buy_btn.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -831,7 +831,7 @@ func _on_use_scroll_from_market(scroll_id: String, scroll_name: String, cat: Str
 	call_deferred("_clear_tap_busy")
 	var sm := _get_store_manager()
 	if sm == null or not sm.has_method("apply_scroll_to_queue"):
-		_show_status("Hızlandırma servisi hazır değil.", false)
+		_show_status(tr("Hızlandırma servisi hazır değil."), false)
 		return
 	var res = sm.call("apply_scroll_to_queue", scroll_id, cat, null)
 	if typeof(res) == TYPE_DICTIONARY and bool((res as Dictionary).get("ok", false)):
@@ -839,12 +839,12 @@ func _on_use_scroll_from_market(scroll_id: String, scroll_name: String, cat: Str
 		var done := bool((res as Dictionary).get("completed", false))
 		var dur_str := str(sm.call("format_duration", sec)) if sm.has_method("format_duration") else ("%d sn" % sec)
 		if done:
-			_show_status("⚡ %s kullanıldı ve işlem anında tamamlandı!" % scroll_name, true)
+			_show_status(tr("⚡ %s kullanıldı ve işlem anında tamamlandı!") % scroll_name, true)
 		else:
-			_show_status("⚡ %s kullanıldı! Süre %s kısaltıldı." % [scroll_name, dur_str], true)
+			_show_status(tr("⚡ %s kullanıldı! Süre %s kısaltıldı.") % [scroll_name, dur_str], true)
 		_schedule_refresh()
 	else:
-		var err := str((res as Dictionary).get("error", "Şu anda bu kategoride hızlandırılacak aktif bir işlem yok.")) if typeof(res) == TYPE_DICTIONARY else "Hızlandırılacak aktif işlem yok."
+		var err := str((res as Dictionary).get("error", tr("Şu anda bu kategoride hızlandırılacak aktif bir işlem yok."))) if typeof(res) == TYPE_DICTIONARY else tr("Hızlandırılacak aktif işlem yok.")
 		_show_status(err, false)
 
 
@@ -870,7 +870,7 @@ func _populate_resources_tab() -> void:
 	i_sb.set_content_margin_all(12)
 	intro.add_theme_stylebox_override("panel", i_sb)
 	var intro_lbl := Label.new()
-	intro_lbl.text = "🏛️ Aktif Köy Ambarı (Depo Sv.%d • Kapasite: %d)\n🪵 Odun: %d / %d   •   🪨 Taş: %d / %d   •   ⛏️ Demir: %d / %d" % [
+	intro_lbl.text = tr("marketmodal.aktif_koy_ambari_depo_sv_d_kapasite_d_odun_d_d_tas_d_d_d") % [
 		st_lvl, cap, cur_w, cap, cur_s, cap, cur_i, cap
 	]
 	intro_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -886,9 +886,9 @@ func _populate_resources_tab() -> void:
 	for rp_raw in rpacks:
 		var rp: Dictionary = rp_raw
 		var rp_id := str(rp.get("id", ""))
-		var rp_name := str(rp.get("name", rp_id))
-		var rp_desc := str(rp.get("description", ""))
-		var rp_badge := str(rp.get("badge", ""))
+		var rp_name := tr(str(rp.get("name", rp_id)))
+		var rp_desc := tr(str(rp.get("description", "")))
+		var rp_badge := tr(str(rp.get("badge", "")))
 		var cost := int(rp.get("cost_diamonds", 5))
 		var is_fill := bool(rp.get("fill_storage", false))
 
@@ -913,23 +913,23 @@ func _populate_resources_tab() -> void:
 		card.add_child(row)
 
 		var res_tex: Texture2D = IconResourceCaravan
-		var res_badge := "KERVAN"
+		var res_badge := tr("KERVAN")
 		var res_accent := Color(0.95, 0.78, 0.36)
 		if rp_id.contains("wood"):
 			res_tex = IconWood
-			res_badge = "ODUN"
+			res_badge = tr("ODUN")
 			res_accent = Color(0.56, 0.88, 0.44)
 		elif rp_id.contains("stone"):
 			res_tex = IconStone
-			res_badge = "TAŞ"
+			res_badge = tr("TAŞ")
 			res_accent = Color(0.76, 0.80, 0.88)
 		elif rp_id.contains("iron"):
 			res_tex = IconIron
-			res_badge = "DEMİR"
+			res_badge = tr("DEMİR")
 			res_accent = Color(0.54, 0.78, 0.98)
 		elif is_fill:
 			res_tex = IconStorage
-			res_badge = "%100"
+			res_badge = tr("%100")
 			res_accent = Color(1.0, 0.84, 0.34)
 		var icon_box := _make_medallion(res_tex, res_accent, res_badge, res_accent)
 		row.add_child(icon_box)
@@ -953,14 +953,14 @@ func _populate_resources_tab() -> void:
 
 		if not rp_badge.is_empty():
 			var b_lbl := Label.new()
-			b_lbl.text = "[%s]" % rp_badge
+			b_lbl.text = tr("buildingpanel.bracket_value") % rp_badge
 			b_lbl.add_theme_font_override("font", FontNunitoBold)
 			b_lbl.add_theme_font_size_override("font_size", 20)
 			b_lbl.add_theme_color_override("font_color", Color(0.58, 0.90, 1.0))
 			top_line.add_child(b_lbl)
 
 		var desc_lbl := Label.new()
-		desc_lbl.text = "%s • Fiyat: 💎 %d Elmas" % [rp_desc, cost]
+		desc_lbl.text = tr("marketmodal.s_fiyat_d_elmas") % [rp_desc, cost]
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc_lbl.add_theme_font_override("font", FontNunitoSemiBold)
 		desc_lbl.add_theme_font_size_override("font_size", 22)
@@ -969,7 +969,7 @@ func _populate_resources_tab() -> void:
 
 		var buy_btn := Button.new()
 		buy_btn.name = "BuyResourceBtn_" + rp_id
-		buy_btn.text = "💎 %d Satın Al" % cost
+		buy_btn.text = tr("marketmodal.d_satin_al") % cost
 		buy_btn.custom_minimum_size = Vector2(180, 56)
 		buy_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buy_btn.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1001,7 +1001,7 @@ func _on_buy_resource_pack_pressed(pack_id: String, pack_name: String, cost: int
 	call_deferred("_clear_tap_busy")
 	var sm := _get_store_manager()
 	if sm == null or not sm.has_method("buy_resource_pack"):
-		_show_status("Mağaza servisi hazır değil.", false)
+		_show_status(tr("Mağaza servisi hazır değil."), false)
 		return
 	var res = sm.call("buy_resource_pack", pack_id)
 	if typeof(res) == TYPE_DICTIONARY and bool((res as Dictionary).get("ok", false)):
@@ -1014,12 +1014,12 @@ func _on_buy_resource_pack_pressed(pack_id: String, pack_name: String, cost: int
 		if int(added.get("iron", 0)) > 0:
 			parts.append("+%d Demir" % int(added["iron"]))
 		var summary := ", ".join(parts) if not parts.is_empty() else pack_name
-		_show_status("📦 %s köy ambarınıza eklendi!" % summary, true)
+		_show_status(tr("📦 %s köy ambarınıza eklendi!") % summary, true)
 		_schedule_refresh()
 	else:
-		var err := str((res as Dictionary).get("error", "Kaynak paketi alınamadı.")) if typeof(res) == TYPE_DICTIONARY else "Kaynak paketi alınamadı."
+		var err := str((res as Dictionary).get("error", tr("Kaynak paketi alınamadı."))) if typeof(res) == TYPE_DICTIONARY else tr("Kaynak paketi alınamadı.")
 		if _get_diamonds() < cost:
-			_show_status("💎 Yetersiz elmas (%d gerekli). 'Elmas Al' sekmesinden edinebilirsiniz." % cost, false)
+			_show_status(tr("💎 Yetersiz elmas (%d gerekli). 'Elmas Al' sekmesinden edinebilirsiniz.") % cost, false)
 		else:
 			_show_status(err, false)
 
@@ -1031,18 +1031,18 @@ func _on_buy_scroll_pressed(scroll_id: String, scroll_name: String, cost: int) -
 	call_deferred("_clear_tap_busy")
 	var sm := _get_store_manager()
 	if sm == null or not sm.has_method("buy_scroll"):
-		_show_status("Mağaza servisi hazır değil.", false)
+		_show_status(tr("Mağaza servisi hazır değil."), false)
 		return
 	var res = sm.call("buy_scroll", scroll_id, 1)
 	if typeof(res) == TYPE_DICTIONARY and bool((res as Dictionary).get("ok", false)):
-		_show_status("✅ %s envanterinize eklendi!" % scroll_name, true)
+		_show_status(tr("✅ %s envanterinize eklendi!") % scroll_name, true)
 		_schedule_refresh()
 	else:
 		var err := str((res as Dictionary).get("error", "")) if typeof(res) == TYPE_DICTIONARY else ""
 		if _get_diamonds() < cost:
-			_show_status("💎 Yetersiz elmas (%d gerekli). 'Elmas Al' sekmesinden edinebilirsiniz." % cost, false)
+			_show_status(tr("💎 Yetersiz elmas (%d gerekli). 'Elmas Al' sekmesinden edinebilirsiniz.") % cost, false)
 		else:
-			_show_status(err if not err.is_empty() else "Parşömen satın alınamadı.", false)
+			_show_status(err if not err.is_empty() else tr("Parşömen satın alınamadı."), false)
 
 
 func _populate_diamonds_tab() -> void:
@@ -1050,11 +1050,12 @@ func _populate_diamonds_tab() -> void:
 	for p_raw in packs:
 		var p: Dictionary = p_raw
 		var p_id := str(p.get("id", ""))
-		var p_name := str(p.get("name", p_id))
+		var p_name := tr(str(p.get("name", p_id)))
 		var d_amt := int(p.get("diamonds", 0))
-		var badge := str(p.get("badge", ""))
+		var badge_raw := str(p.get("badge", ""))
+		var badge := tr(badge_raw)
 		var price_str := _get_pack_price_label(p)
-		var is_featured := badge.contains("Popüler") or badge.contains("İyi Değer")
+		var is_featured := badge_raw.contains("Popüler") or badge_raw.contains("İyi Değer")
 
 		var card := PanelContainer.new()
 		card.name = "PackCard_" + p_id
@@ -1125,7 +1126,7 @@ func _populate_diamonds_tab() -> void:
 			top_line.add_child(b_pill)
 
 		var sub_lbl := Label.new()
-		sub_lbl.text = "+%d Kraliyet Elması • Hızlandırma parşömenleri için" % d_amt
+		sub_lbl.text = tr("marketmodal.d_kraliyet_elmasi_hizlandirma_parsomenleri_icin") % d_amt
 		sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sub_lbl.add_theme_font_override("font", FontNunitoSemiBold)
@@ -1137,7 +1138,7 @@ func _populate_diamonds_tab() -> void:
 
 		var buy_btn := Button.new()
 		buy_btn.name = "BuyPackBtn_" + p_id
-		buy_btn.text = price_str if _pending_pack_id != p_id else "İşleniyor..."
+		buy_btn.text = price_str if _pending_pack_id != p_id else tr("marketmodal.isleniyor")
 		buy_btn.disabled = (_pending_pack_id == p_id)
 		buy_btn.custom_minimum_size = Vector2(170, 56)
 		buy_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1167,7 +1168,7 @@ func _populate_diamonds_tab() -> void:
 	if OS.get_name() == "iOS":
 		var restore_btn := Button.new()
 		restore_btn.name = "RestorePurchasesBtn"
-		restore_btn.text = "Satın Alımları Geri Yükle"
+		restore_btn.text = tr("marketmodal.satin_alimlari_geri_yukle")
 		restore_btn.custom_minimum_size = Vector2(0, 50)
 		restore_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		restore_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -1214,7 +1215,7 @@ func _populate_diamonds_tab() -> void:
 func _on_buy_pack_pressed(pack_id: String) -> void:
 	var sm := _get_store_manager()
 	if sm == null or not sm.has_method("buy_diamond_pack"):
-		_show_status("Satın alma servisi hazır değil.", false)
+		_show_status(tr("Satın alma servisi hazır değil."), false)
 		return
 	_pending_pack_id = pack_id
 	_refresh_list()
@@ -1227,7 +1228,7 @@ func _on_buy_pack_pressed(pack_id: String) -> void:
 func _on_restore_pressed() -> void:
 	var sm := _get_store_manager()
 	if sm != null and sm.has_method("restore_ios_purchases"):
-		_show_status("Satın alımlar kontrol ediliyor...", true)
+		_show_status(tr("Satın alımlar kontrol ediliyor..."), true)
 		sm.call("restore_ios_purchases", func(_ok: bool, msg: String = ""):
 			if not msg.is_empty():
 				_show_status(msg, _ok)

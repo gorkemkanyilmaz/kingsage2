@@ -235,7 +235,7 @@ func _ensure_nodes() -> void:
 func _style_alliance_btn() -> void:
 	if btn_alliance == null:
 		return
-	btn_alliance.text = "İTTİFAK"
+	btn_alliance.text = tr("village.alliance_button")
 	btn_alliance.icon = IconAllianceShield
 	btn_alliance.expand_icon = true
 	btn_alliance.add_theme_constant_override("icon_max_width", 30)
@@ -668,7 +668,7 @@ func refresh_all() -> void:
 		else:
 			var lvl_lbl: Label = node_dict.get("lvl")
 			if lvl_lbl != null:
-				lvl_lbl.text = "Sv. %d" % lvl
+				lvl_lbl.text = tr("village.level_short") % lvl
 
 	if resource_bar != null:
 		resource_bar.refresh()
@@ -918,7 +918,7 @@ func _apply_queue_speedup_style(btn: Button, category: String) -> void:
 	var count := 0
 	if sm != null and sm.has_method("get_category_scroll_total"):
 		count = int(sm.call("get_category_scroll_total", category))
-	btn.text = "⚡ Hızlandır (%d)" % count if count > 0 else "🛒 Parşömen Al"
+	btn.text = tr("village.speedup_count") % count if count > 0 else tr("village.buy_scroll")
 	var sb_n := _q_speedup_have_sb if count > 0 else _q_speedup_buy_sb
 	var sb_h := _q_speedup_have_hover if count > 0 else _q_speedup_buy_hover
 	btn.add_theme_stylebox_override("normal", sb_n)
@@ -951,7 +951,7 @@ func _setup_queue_hud_styling() -> void:
 		q_sb.shadow_size = 0
 		queue_hud.add_theme_stylebox_override("panel", q_sb)
 		if queue_title != null:
-			queue_title.text = "⚔️ AKTİVİTELER VE ASKERİ DURUM"
+			queue_title.text = tr("village.activities_title")
 			queue_title.add_theme_font_override("font", FontCinzelBold)
 			queue_title.add_theme_color_override("font_color", Color(1.0, 0.91, 0.56))
 			queue_title.add_theme_font_size_override("font_size", 23)
@@ -1024,7 +1024,7 @@ func _create_queue_row() -> HBoxContainer:
 
 	var speedup_btn := Button.new()
 	speedup_btn.name = "SpeedupButton"
-	speedup_btn.text = "⚡ Hızlandır"
+	speedup_btn.text = tr("common.speed_up")
 	speedup_btn.custom_minimum_size = Vector2(154, 42)
 	speedup_btn.add_theme_font_size_override("font_size", 22)
 	speedup_btn.add_theme_stylebox_override("normal", _q_speedup_have_sb)
@@ -1039,7 +1039,7 @@ func _create_queue_row() -> HBoxContainer:
 
 	var cancel_btn := Button.new()
 	cancel_btn.name = "CancelButton"
-	cancel_btn.text = "X İptal"
+	cancel_btn.text = tr("common.cancel_icon")
 	cancel_btn.custom_minimum_size = Vector2(90, 42)
 	cancel_btn.add_theme_font_size_override("font_size", 22)
 	cancel_btn.add_theme_stylebox_override("normal", _q_cancel_norm)
@@ -1101,13 +1101,13 @@ func _bind_queue_row(row: HBoxContainer, activity: Dictionary, now: int) -> void
 			var total_dur := maxi(1, arr_u - dep_u)
 			var pct := clampf(float(total_dur - rem) / float(total_dur) * 100.0, 0.0, 100.0)
 
-			icon_name_lbl.text = " DÜŞMAN SALDIRISI! (#%d)" % from_id
+			icon_name_lbl.text = tr("village.enemy_attack_in") % from_id
 			icon_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.40, 0.40))
 			time_lbl.text = _fmt_duration(rem)
 			time_lbl.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35))
 			progress.value = pct
 
-			cancel_btn.text = "Alarm!"
+			cancel_btn.text = tr("village.alarm")
 			cancel_btn.disabled = true
 			if speedup_btn != null:
 				speedup_btn.hide()
@@ -1126,10 +1126,10 @@ func _bind_queue_row(row: HBoxContainer, activity: Dictionary, now: int) -> void
 			var pct := clampf(float(total_dur - rem) / float(total_dur) * 100.0, 0.0, 100.0)
 
 			if is_ret:
-				icon_name_lbl.text = "↩ Ordu Dönüyor (#%d)" % (from_id if from_id > 0 else to_id)
+				icon_name_lbl.text = tr("village.army_returning_in") % (from_id if from_id > 0 else to_id)
 				icon_name_lbl.add_theme_color_override("font_color", Color(0.75, 0.88, 1.0))
 			else:
-				icon_name_lbl.text = "⚔️ Sefer: Köy #%d" % to_id
+				icon_name_lbl.text = tr("village.march_to_village") % to_id
 				icon_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.40))
 
 			time_lbl.text = _fmt_duration(rem)
@@ -1137,7 +1137,7 @@ func _bind_queue_row(row: HBoxContainer, activity: Dictionary, now: int) -> void
 			progress.value = pct
 
 			var can_cancel := (not is_ret and m_state == "outgoing" and (now - dep_u) <= 90)
-			cancel_btn.text = "Çek" if can_cancel else "Seferde"
+			cancel_btn.text = tr("village.recall") if can_cancel else tr("village.on_march")
 			cancel_btn.disabled = not can_cancel
 
 			var old_meta = cancel_btn.get_meta("act_key", "")
@@ -1173,7 +1173,7 @@ func _bind_queue_row(row: HBoxContainer, activity: Dictionary, now: int) -> void
 
 			if absf(progress.value - pct) > 0.25:
 				progress.value = pct
-			cancel_btn.text = "İptal"
+			cancel_btn.text = tr("common.cancel_plain")
 			cancel_btn.disabled = false
 
 			var old_meta = cancel_btn.get_meta("act_key", "")
@@ -1193,13 +1193,13 @@ func _bind_queue_row(row: HBoxContainer, activity: Dictionary, now: int) -> void
 			var rem := maxi(0, finish - now)
 			var pct := clampf(float(total_dur - rem) / float(total_dur) * 100.0, 0.0, 100.0)
 
-			icon_name_lbl.text = "%s (Araştırma)" % u_name
+			icon_name_lbl.text = tr("village.research_unit") % u_name
 			icon_name_lbl.add_theme_color_override("font_color", Color(0.55, 0.90, 1.0))
 			time_lbl.text = _fmt_duration(rem)
 			time_lbl.add_theme_color_override("font_color", Color(0.42, 0.90, 1.0))
 
 			progress.value = pct
-			cancel_btn.text = "İptal"
+			cancel_btn.text = tr("common.cancel_plain")
 			cancel_btn.disabled = false
 
 			var old_meta = cancel_btn.get_meta("act_key", "")
@@ -1220,13 +1220,13 @@ func _bind_queue_row(row: HBoxContainer, activity: Dictionary, now: int) -> void
 			var rem := maxi(0, finish - now)
 			var pct := clampf(float(total_dur - rem) / float(total_dur) * 100.0, 0.0, 100.0)
 
-			icon_name_lbl.text = "%d %s (Eğitim)" % [count, u_name]
+			icon_name_lbl.text = tr("village.training_unit") % [count, u_name]
 			icon_name_lbl.add_theme_color_override("font_color", Color(0.60, 1.0, 0.65))
 			time_lbl.text = _fmt_duration(rem)
 			time_lbl.add_theme_color_override("font_color", Color(0.50, 0.95, 0.60))
 
 			progress.value = pct
-			cancel_btn.text = "İptal"
+			cancel_btn.text = tr("common.cancel_plain")
 			cancel_btn.disabled = false
 
 			var old_meta = cancel_btn.get_meta("act_key", "")
@@ -1865,7 +1865,7 @@ func _style_lord_btn() -> void:
 	hb.add_child(tx_vb)
 
 	var l_tag := Label.new()
-	l_tag.text = "LORD"
+	l_tag.text = tr("village.lord_tag")
 	l_tag.add_theme_font_override("font", FontCinzelBold)
 	l_tag.add_theme_font_size_override("font_size", 18)
 	l_tag.add_theme_color_override("font_color", Color(1.0, 0.86, 0.38))
@@ -1874,7 +1874,7 @@ func _style_lord_btn() -> void:
 
 	_lord_name_lbl = Label.new()
 	_lord_name_lbl.name = "LordPlayerName"
-	_lord_name_lbl.text = "Hükümdar"
+	_lord_name_lbl.text = tr("village.ruler")
 	_lord_name_lbl.clip_text = true
 	_lord_name_lbl.add_theme_font_override("font", FontCinzelBold)
 	_lord_name_lbl.add_theme_font_size_override("font_size", 20)
@@ -1897,7 +1897,7 @@ func _style_lord_btn() -> void:
 	tx_vb.add_child(_lord_status_badge)
 
 	_lord_status_lbl = Label.new()
-	_lord_status_lbl.text = "🩸 Yaralı"
+	_lord_status_lbl.text = tr("village.wounded")
 	_lord_status_lbl.add_theme_font_size_override("font_size", 14)
 	_lord_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.92))
 	_lord_status_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2027,7 +2027,7 @@ func _refresh_lord_hud() -> void:
 		if injured:
 			var rem := int(lm.call("get_injury_remaining_secs"))
 			var mins := int(ceil(float(rem) / 60.0))
-			_lord_status_lbl.text = "🩸 %d dk" % maxi(1, mins)
+			_lord_status_lbl.text = tr("village.wounded_minutes") % maxi(1, mins)
 
 	var q_cnt := int(lm.call("get_speech_count"))
 	if _lord_notif_dot != null:
@@ -2036,7 +2036,7 @@ func _refresh_lord_hud() -> void:
 	if _lord_speech_bubble != null:
 		if q_cnt > 0 and not is_background_obscured():
 			var entry: Dictionary = lm.call("peek_speech")
-			_lord_speech_title.text = str(entry.get("title", "Lord"))
+			_lord_speech_title.text = str(entry.get("title", tr("village.default_lord_title")))
 			_lord_speech_text.text = str(entry.get("text", ""))
 			_lord_speech_bubble.show()
 		else:

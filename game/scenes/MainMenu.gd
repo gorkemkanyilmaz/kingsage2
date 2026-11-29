@@ -121,7 +121,7 @@ func _refresh_auth_state() -> void:
 			var lbl = _profile_bar.get_node_or_null("HBox/ProfileLabel") as Label
 			if lbl != null and auth != null:
 				var prov_name := "Google" if auth.auth_provider == "google" else "Apple"
-				lbl.text = "%s (%s)" % [_clean_lord_name(str(auth.display_name)), prov_name]
+				lbl.text = tr("common.name_with_provider") % [_clean_lord_name(str(auth.display_name)), prov_name]
 		_sync_player_name()
 		var cont = get("btn_continue")
 		if cont is Button:
@@ -171,7 +171,7 @@ func _setup_profile_bar() -> void:
 
 	var p_lbl := Label.new()
 	p_lbl.name = "ProfileLabel"
-	p_lbl.text = "Lord Edward (Google)"
+	p_lbl.text = tr("mainmenu.profile_placeholder")
 	p_lbl.add_theme_font_override("font", FontCinzelBold)
 	p_lbl.add_theme_font_size_override("font_size", 26)
 	p_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.65))
@@ -179,7 +179,7 @@ func _setup_profile_bar() -> void:
 	hbox.add_child(p_lbl)
 
 	var btn_logout := Button.new()
-	btn_logout.text = "Çıkış"
+	btn_logout.text = tr("menu.quit")
 	btn_logout.custom_minimum_size = Vector2(120, 44)
 	btn_logout.add_theme_font_override("font", FontNunitoBold)
 	btn_logout.add_theme_font_size_override("font_size", 22)
@@ -262,7 +262,7 @@ func _setup_auth_overlay() -> void:
 	vb.add_child(crown_container)
 
 	var title := Label.new()
-	title.text = "KRALLIK KAPISI"
+	title.text = tr("mainmenu.krallik_kapisi")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", FontCinzelBold)
 	title.add_theme_font_size_override("font_size", 44)
@@ -270,7 +270,7 @@ func _setup_auth_overlay() -> void:
 	vb.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Devam etmek için telefonunuzun Apple Hesabı (Face ID) veya Google Hesabı ile oturum açın:"
+	subtitle.text = tr("mainmenu.devam_etmek_icin_telefonunuzun_apple_hesabi_face_id_veya")
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_font_override("font", FontNunitoBold)
@@ -289,7 +289,7 @@ func _setup_auth_overlay() -> void:
 
 	# Giriş Butonları (Google & Apple)
 	var btn_google := Button.new()
-	btn_google.text = "Google ile Giriş Yap"
+	btn_google.text = tr("mainmenu.google_ile_giris_yap")
 	btn_google.custom_minimum_size = Vector2(0, 68)
 	btn_google.add_theme_font_override("font", FontNunitoBold)
 	btn_google.add_theme_font_size_override("font_size", 28)
@@ -314,7 +314,7 @@ func _setup_auth_overlay() -> void:
 	vb.add_child(btn_google)
 
 	var btn_apple := Button.new()
-	btn_apple.text = "Apple ile Giriş Yap"
+	btn_apple.text = tr("mainmenu.apple_ile_giris_yap")
 	btn_apple.custom_minimum_size = Vector2(0, 68)
 	btn_apple.add_theme_font_override("font", FontNunitoBold)
 	btn_apple.add_theme_font_size_override("font_size", 28)
@@ -339,7 +339,7 @@ func _setup_auth_overlay() -> void:
 	vb.add_child(btn_apple)
 
 	_status_lbl = Label.new()
-	_status_lbl.text = "Taht ve Kılıç sisteminde yalnızca Google ve Apple girişi geçerlidir."
+	_status_lbl.text = tr("mainmenu.taht_ve_kilic_sisteminde_yalnizca_google_ve_apple_girisi")
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_lbl.add_theme_font_size_override("font_size", 22)

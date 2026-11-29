@@ -584,7 +584,7 @@ func trigger_level_up(new_level: int) -> void:
 	popup.add_theme_stylebox_override("panel", popup_sb)
 
 	var lbl := Label.new()
-	lbl.text = "✨ SEVİYE %d! ✨" % new_level
+	lbl.text = tr("✨ SEVİYE %d! ✨") % new_level
 	lbl.add_theme_font_override("font", preload("res://assets/fonts/Nunito-Bold.ttf"))
 	lbl.add_theme_font_size_override("font_size", 26)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.40))

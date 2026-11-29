@@ -270,8 +270,8 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 22
-metadata/i18n_text = "reports.detail"
-text = "reports.detail"
+metadata/i18n_text = "common.detail"
+text = "common.detail"
 autowrap_mode = 3
 
 [node name="CloseBtn" type="Button" parent="DetailPanel/VBox"]

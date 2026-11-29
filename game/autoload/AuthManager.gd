@@ -331,7 +331,7 @@ func _show_waiting_sheet(parent_node: Node, title_text: String, status_text: Str
 	vb.add_child(status_lbl)
 
 	var btn_cancel := Button.new()
-	btn_cancel.text = "İptal"
+	btn_cancel.text = tr("common.cancel_plain")
 	btn_cancel.custom_minimum_size = Vector2(200, 54)
 	btn_cancel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if FontNunitoBold != null:
@@ -417,11 +417,11 @@ func _start_ios_native_auth(prov: String, is_apple: bool, req_id: String, base_u
 			df.store_string(req_payload)
 			df.close()
 
-	var title := "Apple ile Giriş Yap" if is_apple else "Google ile Oturum Aç"
+	var title := tr("Apple ile Giriş Yap") if is_apple else tr("Google ile Oturum Aç")
 	var wait_msg := (
-		"Cihazınızın Apple Kimliği ve Face ID doğrulaması bekleniyor..."
+		tr("Cihazınızın Apple Kimliği ve Face ID doğrulaması bekleniyor...")
 		if is_apple
-		else "Google oturum açma penceresi açılıyor..."
+		else tr("Google oturum açma penceresi açılıyor...")
 	)
 	var status_lbl := _show_waiting_sheet(parent_node, title, wait_msg, is_apple, cleanup_native_files)
 
@@ -438,13 +438,13 @@ func _start_ios_native_auth(prov: String, is_apple: bool, req_id: String, base_u
 				_auth_poll_timer.stop()
 			cleanup_native_files.call()
 			if is_instance_valid(status_lbl):
-				status_lbl.text = "Apple / tarayıcı doğrulaması zaman aşımına uğradı. Lütfen tekrar deneyin."
+				status_lbl.text = tr("authmanager.apple_tarayici_dogrulamasi_zaman_asimina_ugradi_lutfen_t")
 			if _auth_sheet != null and is_instance_valid(_auth_sheet):
 				var vb := _auth_sheet.find_child("VBoxContainer", true, false) as VBoxContainer
 				if vb != null and vb.find_child("NativeRetryBtn", false, false) == null:
 					var retry_btn := Button.new()
 					retry_btn.name = "NativeRetryBtn"
-					retry_btn.text = "🔄 Tekrar Dene"
+					retry_btn.text = tr("authmanager.tekrar_dene")
 					retry_btn.custom_minimum_size = Vector2(220, 54)
 					retry_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 					var FontNunitoBold = load("res://assets/fonts/Nunito-Bold.ttf")
@@ -467,7 +467,7 @@ func _start_ios_native_auth(prov: String, is_apple: bool, req_id: String, base_u
 		if not ack_seen[0] and not safari_fallback_opened[0] and ticks[0] >= 24:
 			safari_fallback_opened[0] = true
 			if is_instance_valid(status_lbl):
-				status_lbl.text = "Tarayıcıda " + ("Apple ID" if is_apple else "Google Hesabı") + " doğrulama ekranı açılıyor..."
+				status_lbl.text = tr("authmanager.tarayicida") + (tr("settings.account.provider_apple") if is_apple else tr("settings.account.provider_google")) + tr("authmanager.dogrulama_ekrani_aciliyor")
 			OS.shell_open(web_fallback_url)
 
 		if safari_fallback_opened[0] and ticks[0] % 8 == 0 and not remote_busy[0]:
@@ -504,7 +504,7 @@ func _start_ios_native_auth(prov: String, is_apple: bool, req_id: String, base_u
 			if _auth_poll_timer != null and is_instance_valid(_auth_poll_timer):
 				_auth_poll_timer.stop()
 			if is_instance_valid(status_lbl):
-				status_lbl.text = ("Apple" if res_prov == "apple" else "Google") + " doğrulandı — hesabınız yükleniyor..."
+				status_lbl.text = (tr("authmanager.apple") if res_prov == "apple" else tr("authmanager.google")) + tr("authmanager.dogrulandi_hesabiniz_yukleniyor")
 			var net_t := get_tree()
 			if net_t != null:
 				net_t.create_timer(0.25).timeout.connect(func():
@@ -514,7 +514,7 @@ func _start_ios_native_auth(prov: String, is_apple: bool, req_id: String, base_u
 				_handle_verified_identity(res_prov, res_email, res_uid, parent_node, on_complete, res_id_tok)
 		else:
 			if is_instance_valid(status_lbl):
-				status_lbl.text = str(data.get("error", "Giriş iptal edildi."))
+				status_lbl.text = str(data.get("error", tr("authmanager.giris_iptal_edildi")))
 			if _auth_poll_timer != null:
 				_auth_poll_timer.stop()
 			var t := Timer.new()
@@ -531,8 +531,8 @@ func _start_ios_native_auth(prov: String, is_apple: bool, req_id: String, base_u
 
 func _start_web_oauth(prov: String, is_apple: bool, req_id: String, base_url: String, parent_node: Node, on_complete: Callable) -> void:
 	var oauth_url := "%s/api/auth/oauth_page?provider=%s&session=%s&platform=web" % [base_url, prov, req_id]
-	var title := "Apple ile Giriş Yap" if is_apple else "Google ile Oturum Aç"
-	_show_waiting_sheet(parent_node, title, "Hesap penceresi üzerinden oturum açın...", is_apple)
+	var title := tr("Apple ile Giriş Yap") if is_apple else tr("Google ile Oturum Aç")
+	_show_waiting_sheet(parent_node, title, tr("Hesap penceresi üzerinden oturum açın..."), is_apple)
 
 	JavaScriptBridge.eval("""
 (function(){
@@ -603,8 +603,8 @@ func _start_web_oauth(prov: String, is_apple: bool, req_id: String, base_url: St
 
 func _start_desktop_oauth(prov: String, is_apple: bool, req_id: String, base_url: String, parent_node: Node, on_complete: Callable) -> void:
 	var oauth_url := "%s/api/auth/oauth_page?provider=%s&session=%s&platform=web" % [base_url, prov, req_id]
-	var title := "Apple ile Giriş Yap" if is_apple else "Google ile Oturum Aç"
-	_show_waiting_sheet(parent_node, title, "Tarayıcıda " + ("Apple ID" if is_apple else "Google Hesabı") + " girişini tamamlayın...", is_apple)
+	var title := tr("Apple ile Giriş Yap") if is_apple else tr("Google ile Oturum Aç")
+	_show_waiting_sheet(parent_node, title, tr("Tarayıcıda ") + (tr("Apple ID") if is_apple else tr("Google Hesabı")) + tr(" girişini tamamlayın..."), is_apple)
 	OS.shell_open(oauth_url)
 
 	_auth_poll_timer = Timer.new()
@@ -707,13 +707,13 @@ func _lookup_known_account(prov: String, raw_uid: String, raw_email: String) -> 
 
 func _show_account_check_retry_sheet(prov: String, clean_email: String, clean_uid: String, parent_node: Node, on_complete: Callable, raw_id_tok: String) -> void:
 	var is_apple := (prov == "apple")
-	var title := "Apple Hesabı Bağlanamadı" if is_apple else "Google Hesabı Bağlanamadı"
-	_show_waiting_sheet(parent_node, title, "Sunucuyla bağlantı zaman aşımına uğradı. Hesabınız kontrol edilemedi; lütfen tekrar deneyin.", is_apple)
+	var title := tr("Apple Hesabı Bağlanamadı") if is_apple else tr("Google Hesabı Bağlanamadı")
+	_show_waiting_sheet(parent_node, title, tr("Sunucuyla bağlantı zaman aşımına uğradı. Hesabınız kontrol edilemedi; lütfen tekrar deneyin."), is_apple)
 	if _auth_sheet != null and is_instance_valid(_auth_sheet):
 		var vb := _auth_sheet.find_child("VBoxContainer", true, false) as VBoxContainer
 		if vb != null:
 			var retry_btn := Button.new()
-			retry_btn.text = "🔄 Tekrar Dene"
+			retry_btn.text = tr("authmanager.tekrar_dene")
 			retry_btn.custom_minimum_size = Vector2(220, 54)
 			retry_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			var FontNunitoBold = load("res://assets/fonts/Nunito-Bold.ttf")
@@ -738,7 +738,7 @@ func _handle_verified_identity(prov: String, raw_email: String, raw_uid: String,
 	var loop = Engine.get_main_loop()
 	var net = loop.root.get_node_or_null("NetworkManager") if loop is SceneTree else null
 	if _auth_status_lbl != null and is_instance_valid(_auth_status_lbl):
-		_auth_status_lbl.text = "Sunucudan köy verileriniz alınıyor..."
+		_auth_status_lbl.text = tr("authmanager.sunucudan_koy_verileriniz_aliniyor")
 	if net != null and net.has_method("check_account_online"):
 		net.check_account_online(clean_prov, clean_email, clean_uid, func(success: bool, res_data: Dictionary):
 			if success and bool(res_data.get("exists", false)):
@@ -808,7 +808,7 @@ func _handle_verified_identity(prov: String, raw_email: String, raw_uid: String,
 							on_complete.call(prof_c)
 						return
 					if _auth_status_lbl != null and is_instance_valid(_auth_status_lbl):
-						_auth_status_lbl.text = "Sunucu ile yeniden bağlanılıyor..."
+						_auth_status_lbl.text = tr("authmanager.sunucu_ile_yeniden_baglaniliyor")
 					net.login_online(clean_prov, cached_name, func(l_ok2: bool, _l_data2: Dictionary):
 						if l_ok2:
 							_dismiss_auth_sheet()
@@ -881,7 +881,7 @@ func _show_lord_name_prompt_modal(prov: String, clean_email: String, clean_uid: 
 	var FontNunitoBold = load("res://assets/fonts/Nunito-Bold.ttf")
 
 	var hdr := Label.new()
-	hdr.text = "HÜKÜMDAR İSMİNİZİ BELİRLEYİN"
+	hdr.text = tr("authmanager.hukumdar_isminizi_belirleyin")
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if FontCinzelBold != null:
@@ -891,9 +891,9 @@ func _show_lord_name_prompt_modal(prov: String, clean_email: String, clean_uid: 
 	vb.add_child(hdr)
 
 	var sub := Label.new()
-	sub.text = "Diyarda tanınacağınız hükümdar adınızı yazın.\nAynı isim başka bir lord tarafından alınmamış olmalıdır."
+	sub.text = tr("authmanager.diyarda_taninacaginiz_hukumdar_adinizi_yazin_ayni_isim_b")
 	if not clean_email.is_empty():
-		sub.text += "\nHesap: " + clean_email
+		sub.text += tr("\nHesap: ") + clean_email
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if FontNunitoBold != null:
@@ -903,7 +903,7 @@ func _show_lord_name_prompt_modal(prov: String, clean_email: String, clean_uid: 
 	vb.add_child(sub)
 
 	var name_edit := LineEdit.new()
-	name_edit.placeholder_text = "Örn: Alparslan veya Lord Fatih"
+	name_edit.placeholder_text = tr("authmanager.orn_alparslan_veya_lord_fatih")
 	name_edit.max_length = 28
 	name_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_edit.custom_minimum_size = Vector2(0, 62)
@@ -933,7 +933,7 @@ func _show_lord_name_prompt_modal(prov: String, clean_email: String, clean_uid: 
 	vb.add_child(err_lbl)
 
 	var btn_confirm := Button.new()
-	btn_confirm.text = "Diyara Adım At"
+	btn_confirm.text = tr("authmanager.diyara_adim_at")
 	btn_confirm.custom_minimum_size = Vector2(0, 64)
 	btn_confirm.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if FontCinzelBold != null:
@@ -953,7 +953,7 @@ func _show_lord_name_prompt_modal(prov: String, clean_email: String, clean_uid: 
 	vb.add_child(btn_confirm)
 
 	var btn_cancel := Button.new()
-	btn_cancel.text = "Vazgeç"
+	btn_cancel.text = tr("settings.delete.cancel")
 	btn_cancel.custom_minimum_size = Vector2(180, 48)
 	btn_cancel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if FontNunitoBold != null:
@@ -975,14 +975,14 @@ func _show_lord_name_prompt_modal(prov: String, clean_email: String, clean_uid: 
 		_kb_dismiss(name_edit)
 		var chosen := name_edit.text.strip_edges()
 		if chosen.length() < 2:
-			err_lbl.text = "⚠️ Lütfen en az 2 karakterli bir Hükümdar ismi girin."
+			err_lbl.text = tr("authmanager.lutfen_en_az_2_karakterli_bir_hukumdar_ismi_girin")
 			return
 		var norm := _normalize_name(chosen)
 		if norm.length() < 4:
-			err_lbl.text = "⚠️ Lütfen geçerli bir Hükümdar ismi girin."
+			err_lbl.text = tr("authmanager.lutfen_gecerli_bir_hukumdar_ismi_girin")
 			return
 		btn_confirm.disabled = true
-		btn_confirm.text = "Bağlanıyor..."
+		btn_confirm.text = tr("authmanager.baglaniyor")
 		err_lbl.text = ""
 		var loop = Engine.get_main_loop()
 		var net = loop.root.get_node_or_null("NetworkManager") if loop is SceneTree else null
@@ -999,16 +999,16 @@ func _show_lord_name_prompt_modal(prov: String, clean_email: String, clean_uid: 
 						on_complete.call(prof)
 					return
 				btn_confirm.disabled = false
-				btn_confirm.text = "Diyara Adım At"
+				btn_confirm.text = tr("authmanager.diyara_adim_at")
 				var http_code := int(res_data.get("_http_code", 0))
 				var err_code := str(res_data.get("error_code", ""))
 				var detail := str(res_data.get("detail", ""))
 				if http_code == 409 or err_code == "NAME_TAKEN":
-					err_lbl.text = "⚠️ " + (detail if not detail.is_empty() else "Bu Lord ismi daha önce alınmış! Lütfen başka bir Lord ismi seçin.")
+					err_lbl.text = "⚠️ " + (detail if not detail.is_empty() else tr("authmanager.bu_lord_ismi_daha_once_alinmis_lutfen_baska_bir_lord_ism"))
 				elif not detail.is_empty():
 					err_lbl.text = "⚠️ " + detail
 				else:
-					err_lbl.text = "⚠️ Sunucuya bağlanılamadı. Lütfen tekrar deneyin."
+					err_lbl.text = tr("authmanager.sunucuya_baglanilamadi_lutfen_tekrar_deneyin")
 			, 0, clean_email, clean_uid)
 		else:
 			_dismiss_name_modal()

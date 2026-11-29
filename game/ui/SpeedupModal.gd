@@ -264,7 +264,7 @@ func _ensure_ui() -> void:
 	hdr.add_child(hdr_icon)
 
 	var title_lbl := Label.new()
-	title_lbl.text = "SÜRE HIZLANDIR"
+	title_lbl.text = tr("speedupmodal.sure_hizlandir")
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.add_theme_font_override("font", FontCinzelBold)
 	title_lbl.add_theme_font_size_override("font_size", 28)
@@ -367,7 +367,7 @@ func _ensure_ui() -> void:
 
 	_market_btn = Button.new()
 	_market_btn.name = "SpeedupOpenMarketBtn"
-	_market_btn.text = "🛒 Pazara Git"
+	_market_btn.text = tr("speedupmodal.pazara_git")
 	_market_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_market_btn.custom_minimum_size = Vector2(0, 54)
 	_market_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -389,7 +389,7 @@ func _ensure_ui() -> void:
 
 	_close_btn = Button.new()
 	_close_btn.name = "SpeedupCloseBtn"
-	_close_btn.text = "Kapat"
+	_close_btn.text = tr("common.close")
 	_close_btn.custom_minimum_size = Vector2(160, 54)
 	_close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_close_btn.add_theme_font_override("font", FontNunitoBold)
@@ -415,12 +415,12 @@ func _refresh_all() -> void:
 	if _diamond_lbl != null:
 		_diamond_lbl.text = "%d" % _get_diamonds()
 	if _task_title_lbl != null:
-		var def_title := "Aktif İşlem"
+		var def_title := tr("Aktif İşlem")
 		match _category:
-			"build": def_title = "🔨 Bina İnşaatı"
-			"train": def_title = "⚔️ Asker Eğitimi"
-			"research": def_title = "🔬 Birim Araştırması"
-			"march": def_title = "🐴 Ordu / Kervan Seferi"
+			"build": def_title = tr("🔨 Bina İnşaatı")
+			"train": def_title = tr("⚔️ Asker Eğitimi")
+			"research": def_title = tr("🔬 Birim Araştırması")
+			"march": def_title = tr("🐴 Ordu / Kervan Seferi")
 		_task_title_lbl.text = _title_text if not _title_text.is_empty() else def_title
 	_update_live_timer()
 	_populate_rows()
@@ -464,25 +464,25 @@ func _update_live_timer() -> void:
 		return
 	var item := _find_target_item()
 	if item.is_empty():
-		_timer_lbl.text = "✅ Tamamlandı!"
+		_timer_lbl.text = tr("speedupmodal.tamamlandi")
 		_timer_lbl.add_theme_color_override("font_color", Color(0.45, 0.96, 0.56))
 		return
 	var now := _current_now()
 	if _category == "march":
 		var arr := int(item.get("arrive_unix", now))
 		var rem := maxi(0, arr - now)
-		_timer_lbl.text = "⏱ Kalan Süre: %s" % _fmt_duration(rem)
+		_timer_lbl.text = tr("speedupmodal.kalan_sure_s") % _fmt_duration(rem)
 		_timer_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42))
 	else:
 		var start := int(item.get("start_unix", now))
 		var finish := int(item.get("finish_unix", now))
 		if now < start:
 			var dur := maxi(0, finish - start)
-			_timer_lbl.text = "⏳ Sırada • Süre: %s" % _fmt_duration(dur)
+			_timer_lbl.text = tr("speedupmodal.sirada_sure_s") % _fmt_duration(dur)
 			_timer_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.44))
 		else:
 			var rem := maxi(0, finish - now)
-			_timer_lbl.text = "⏱ Kalan Süre: %s" % _fmt_duration(rem)
+			_timer_lbl.text = tr("speedupmodal.kalan_sure_s") % _fmt_duration(rem)
 			_timer_lbl.add_theme_color_override("font_color", Color(0.42, 0.92, 1.0))
 
 
@@ -510,7 +510,7 @@ func _populate_rows() -> void:
 	for s_raw in scrolls:
 		var s: Dictionary = s_raw
 		var s_id := str(s.get("id", ""))
-		var s_name := str(s.get("name", s_id))
+		var s_name := tr(str(s.get("name", s_id)))
 		var secs := int(s.get("seconds", 600))
 		var cost := int(s.get("cost_diamonds", 5))
 		var owned := _get_scroll_count(s_id)
@@ -586,7 +586,7 @@ func _populate_rows() -> void:
 		hb.add_child(info_vb)
 
 		var n_lbl := Label.new()
-		n_lbl.text = "%s (-%s)" % [s_name, short_dur]
+		n_lbl.text = tr("speedupmodal.item_effect") % [s_name, short_dur]
 		n_lbl.add_theme_font_override("font", FontNunitoBold)
 		n_lbl.add_theme_font_size_override("font_size", 24)
 		n_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.82))
@@ -595,7 +595,7 @@ func _populate_rows() -> void:
 		info_vb.add_child(n_lbl)
 
 		var o_lbl := Label.new()
-		o_lbl.text = "Sahip: %d" % owned
+		o_lbl.text = tr("speedupmodal.sahip_d") % owned
 		o_lbl.add_theme_font_override("font", FontNunitoBold)
 		o_lbl.add_theme_font_size_override("font_size", 23)
 		o_lbl.add_theme_color_override("font_color", Color(0.48, 0.95, 0.58) if owned > 0 else Color(0.75, 0.74, 0.82))
@@ -605,7 +605,7 @@ func _populate_rows() -> void:
 
 		var use_btn := Button.new()
 		use_btn.name = "UseScrollBtn_" + s_id
-		use_btn.text = "⚡ Kullan (%s)" % short_dur
+		use_btn.text = tr("speedupmodal.kullan_s") % short_dur
 		use_btn.custom_minimum_size = Vector2(210, 52)
 		use_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		use_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -630,7 +630,7 @@ func _populate_rows() -> void:
 
 		var buy_more_btn := Button.new()
 		buy_more_btn.name = "BuyMoreScrollBtn_" + s_id
-		buy_more_btn.text = "+1 Al (💎 %d)" % cost
+		buy_more_btn.text = tr("speedupmodal.1_al_d") % cost
 		buy_more_btn.custom_minimum_size = Vector2(142, 52)
 		buy_more_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buy_more_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -653,7 +653,7 @@ func _populate_rows() -> void:
 
 		var quick_btn := Button.new()
 		quick_btn.name = "QuickBuyScrollBtn_" + s_id
-		quick_btn.text = "💎 %d Al & Kullan" % cost
+		quick_btn.text = tr("speedupmodal.d_al_kullan") % cost
 		quick_btn.custom_minimum_size = Vector2(210, 52)
 		quick_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		quick_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -697,7 +697,7 @@ func _update_rows_in_place() -> void:
 			sb.border_color = Color(0.48, 0.86, 0.56, 0.85) if owned > 0 else Color(0.75, 0.62, 0.34, 0.78)
 		var o_lbl := w.get("owned_lbl") as Label
 		if o_lbl != null and is_instance_valid(o_lbl):
-			o_lbl.text = "Sahip: %d" % owned
+			o_lbl.text = tr("speedupmodal.sahip_d") % owned
 			o_lbl.add_theme_color_override("font_color", Color(0.48, 0.95, 0.58) if owned > 0 else Color(0.75, 0.74, 0.82))
 		var use_btn := w.get("use_btn") as Button
 		if use_btn != null and is_instance_valid(use_btn):
@@ -717,17 +717,17 @@ func _on_buy_more_scroll_pressed(scroll_id: String, scroll_name: String, cost: i
 	call_deferred("_clear_tap_busy")
 	var sm := _get_store_manager()
 	if sm == null or not sm.has_method("buy_scroll"):
-		_show_status("Mağaza servisi hazır değil.", false)
+		_show_status(tr("Mağaza servisi hazır değil."), false)
 		return
 	var b_res = sm.call("buy_scroll", scroll_id, 1)
 	if typeof(b_res) == TYPE_DICTIONARY and bool((b_res as Dictionary).get("ok", false)):
-		_show_status("✅ +1 %s envantere eklendi! '⚡ Kullan' ile hemen uygulayabilirsiniz." % scroll_name, true)
+		_show_status(tr("✅ +1 %s envantere eklendi! '⚡ Kullan' ile hemen uygulayabilirsiniz.") % scroll_name, true)
 		_schedule_refresh()
 	else:
 		if _get_diamonds() < cost:
-			_show_status("💎 Yetersiz elmas (%d gerekli)." % cost, false)
+			_show_status(tr("💎 Yetersiz elmas (%d gerekli).") % cost, false)
 		else:
-			_show_status(str((b_res as Dictionary).get("error", "Satın alınamadı.")) if typeof(b_res) == TYPE_DICTIONARY else "Satın alınamadı.", false)
+			_show_status(str((b_res as Dictionary).get("error", tr("Satın alınamadı."))) if typeof(b_res) == TYPE_DICTIONARY else tr("Satın alınamadı."), false)
 
 
 func _show_status(msg: String, is_ok: bool) -> void:
@@ -756,7 +756,7 @@ func _on_use_scroll_pressed(scroll_id: String, _skip_busy_guard: bool = false) -
 		call_deferred("_clear_tap_busy")
 	var sm := _get_store_manager()
 	if sm == null or not sm.has_method("apply_scroll_to_queue"):
-		_show_status("Hızlandırma servisi hazır değil.", false)
+		_show_status(tr("Hızlandırma servisi hazır değil."), false)
 		return
 	var res = sm.call("apply_scroll_to_queue", scroll_id, _category, _target_id)
 	if typeof(res) == TYPE_DICTIONARY and bool((res as Dictionary).get("ok", false)):
@@ -764,10 +764,10 @@ func _on_use_scroll_pressed(scroll_id: String, _skip_busy_guard: bool = false) -
 			call_deferred("queue_free")
 			return
 		var sec := int((res as Dictionary).get("reduced_seconds", 0))
-		_show_status("⚡ Süre %s kısaltıldı!" % _fmt_duration(sec), true)
+		_show_status(tr("⚡ Süre %s kısaltıldı!") % _fmt_duration(sec), true)
 		_schedule_refresh()
 	else:
-		var err := str((res as Dictionary).get("error", "Parşömen uygulanamadı.")) if typeof(res) == TYPE_DICTIONARY else "Parşömen uygulanamadı."
+		var err := str((res as Dictionary).get("error", tr("Parşömen uygulanamadı."))) if typeof(res) == TYPE_DICTIONARY else tr("Parşömen uygulanamadı.")
 		_show_status(err, false)
 
 
@@ -778,14 +778,14 @@ func _on_quick_buy_use_pressed(scroll_id: String, cost: int) -> void:
 	call_deferred("_clear_tap_busy")
 	var sm := _get_store_manager()
 	if sm == null or not sm.has_method("buy_scroll"):
-		_show_status("Mağaza servisi hazır değil.", false)
+		_show_status(tr("Mağaza servisi hazır değil."), false)
 		return
 	var b_res = sm.call("buy_scroll", scroll_id, 1)
 	if typeof(b_res) != TYPE_DICTIONARY or not bool((b_res as Dictionary).get("ok", false)):
 		if _get_diamonds() < cost:
-			_show_status("💎 Yetersiz elmas (%d gerekli). Pazara giderek elmas alabilirsiniz." % cost, false)
+			_show_status(tr("💎 Yetersiz elmas (%d gerekli). Pazara giderek elmas alabilirsiniz.") % cost, false)
 		else:
-			_show_status(str((b_res as Dictionary).get("error", "Satın alınamadı.")) if typeof(b_res) == TYPE_DICTIONARY else "Satın alınamadı.", false)
+			_show_status(str((b_res as Dictionary).get("error", tr("Satın alınamadı."))) if typeof(b_res) == TYPE_DICTIONARY else tr("Satın alınamadı."), false)
 		return
 	_on_use_scroll_pressed(scroll_id, true)
 

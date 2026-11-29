@@ -90,10 +90,10 @@ func _update_server_status_ui() -> void:
 	if net == null:
 		return
 	if bool(net.get("is_server_reachable")):
-		_status_lbl.text = "● Sunucu Çevrimiçi — Google veya Apple ile giriş yapın."
+		_status_lbl.text = tr("villageselect.sunucu_cevrimici_google_veya_apple_ile_giris_yapin")
 		_status_lbl.add_theme_color_override("font_color", Color(0.55, 0.90, 0.60))
 	else:
-		_status_lbl.text = "Google veya Apple ile giriş yapıp Dünya 1'e katılın."
+		_status_lbl.text = tr("villageselect.google_veya_apple_ile_giris_yapip_dunya_1_e_katilin")
 		_status_lbl.add_theme_color_override("font_color", Color(0.72, 0.68, 0.62))
 
 
@@ -151,7 +151,7 @@ func _refresh_auth_state() -> void:
 					title_name = title_name.substr(5)
 				if not title_name.begins_with("Lord "):
 					title_name = "Lord " + title_name
-				lbl.text = "%s (%s)" % [title_name, prov_name]
+				lbl.text = tr("common.name_with_provider") % [title_name, prov_name]
 		_sync_player_name()
 		_build_world_rows()
 		_update_profile_continue_button()
@@ -197,7 +197,7 @@ func _setup_profile_bar() -> void:
 
 	var p_lbl := Label.new()
 	p_lbl.name = "ProfileLabel"
-	p_lbl.text = "Lord Gorkem (Google)"
+	p_lbl.text = tr("villageselect.profile_placeholder")
 	p_lbl.add_theme_font_override("font", FontCinzelBold)
 	p_lbl.add_theme_font_size_override("font_size", 26)
 	p_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.65))
@@ -206,7 +206,7 @@ func _setup_profile_bar() -> void:
 
 	_btn_profile_continue = Button.new()
 	_btn_profile_continue.name = "BtnProfileContinue"
-	_btn_profile_continue.text = "▶ Oyuna Devam Et"
+	_btn_profile_continue.text = tr("villageselect.oyuna_devam_et")
 	_btn_profile_continue.custom_minimum_size = Vector2(210, 44)
 	_btn_profile_continue.visible = false
 	_btn_profile_continue.add_theme_font_override("font", FontNunitoBold)
@@ -228,7 +228,7 @@ func _setup_profile_bar() -> void:
 	hbox.add_child(_btn_profile_continue)
 
 	var btn_logout := Button.new()
-	btn_logout.text = "Çıkış"
+	btn_logout.text = tr("menu.quit")
 	btn_logout.custom_minimum_size = Vector2(120, 44)
 	btn_logout.add_theme_font_override("font", FontNunitoBold)
 	btn_logout.add_theme_font_size_override("font_size", 22)
@@ -314,7 +314,7 @@ func _setup_auth_overlay() -> void:
 	vb.add_child(crown_container)
 
 	var title := Label.new()
-	title.text = "KRALLIK KAPISI"
+	title.text = tr("mainmenu.krallik_kapisi")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", FontCinzelBold)
 	title.add_theme_font_size_override("font_size", 44)
@@ -322,7 +322,7 @@ func _setup_auth_overlay() -> void:
 	vb.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Devam etmek için telefonunuzun Apple Hesabı (Face ID) veya Google Hesabı ile oturum açın:"
+	subtitle.text = tr("mainmenu.devam_etmek_icin_telefonunuzun_apple_hesabi_face_id_veya")
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle.add_theme_font_override("font", FontNunitoBold)
@@ -341,7 +341,7 @@ func _setup_auth_overlay() -> void:
 
 	# Giriş Butonları (Google & Apple)
 	var btn_google := Button.new()
-	btn_google.text = "Google ile Giriş Yap"
+	btn_google.text = tr("mainmenu.google_ile_giris_yap")
 	btn_google.custom_minimum_size = Vector2(0, 68)
 	btn_google.add_theme_font_override("font", FontNunitoBold)
 	btn_google.add_theme_font_size_override("font_size", 28)
@@ -366,7 +366,7 @@ func _setup_auth_overlay() -> void:
 	vb.add_child(btn_google)
 
 	var btn_apple := Button.new()
-	btn_apple.text = "Apple ile Giriş Yap"
+	btn_apple.text = tr("mainmenu.apple_ile_giris_yap")
 	btn_apple.custom_minimum_size = Vector2(0, 68)
 	btn_apple.add_theme_font_override("font", FontNunitoBold)
 	btn_apple.add_theme_font_size_override("font_size", 28)
@@ -391,7 +391,7 @@ func _setup_auth_overlay() -> void:
 	vb.add_child(btn_apple)
 
 	_status_lbl = Label.new()
-	_status_lbl.text = "Taht ve Kılıç sisteminde yalnızca Google ve Apple girişi geçerlidir."
+	_status_lbl.text = tr("mainmenu.taht_ve_kilic_sisteminde_yalnizca_google_ve_apple_girisi")
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_lbl.add_theme_font_size_override("font_size", 22)
@@ -401,8 +401,8 @@ func _setup_auth_overlay() -> void:
 	var auth_legal_row := HBoxContainer.new()
 	auth_legal_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	auth_legal_row.add_theme_constant_override("separation", 12)
-	auth_legal_row.add_child(_make_legal_link_btn("🔒 Gizlilik Politikası", "https://tahtkilic.vercel.app/privacy", 19))
-	auth_legal_row.add_child(_make_legal_link_btn("📜 Kullanım Koşulları (EULA)", "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", 19))
+	auth_legal_row.add_child(_make_legal_link_btn(tr("settings.legal.privacy"), "https://tahtkilic.vercel.app/privacy", 19))
+	auth_legal_row.add_child(_make_legal_link_btn(tr("settings.legal.terms"), "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", 19))
 	vb.add_child(auth_legal_row)
 
 
@@ -424,8 +424,8 @@ func _setup_legal_footer() -> void:
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(hbox)
 
-	hbox.add_child(_make_legal_link_btn("🔒 Gizlilik Politikası", "https://tahtkilic.vercel.app/privacy", 20))
-	hbox.add_child(_make_legal_link_btn("📜 Kullanım Koşulları (EULA)", "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", 20))
+	hbox.add_child(_make_legal_link_btn(tr("settings.legal.privacy"), "https://tahtkilic.vercel.app/privacy", 20))
+	hbox.add_child(_make_legal_link_btn(tr("settings.legal.terms"), "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", 20))
 
 
 func _make_legal_link_btn(label_text: String, url: String, font_sz: int = 20) -> Button:
@@ -681,7 +681,7 @@ func _check_conquered_state() -> void:
 func _set_continue_loading_ui(loading: bool) -> void:
 	if _btn_profile_continue != null and is_instance_valid(_btn_profile_continue):
 		_btn_profile_continue.disabled = loading
-		_btn_profile_continue.text = "⏳ Köy Yükleniyor..." if loading else "▶ Oyuna Devam Et"
+		_btn_profile_continue.text = tr("villageselect.koy_yukleniyor") if loading else tr("villageselect.oyuna_devam_et")
 
 
 func _on_profile_continue_pressed() -> void:
@@ -860,7 +860,7 @@ func _select_direction(target_x: int, target_y: int) -> void:
 	if net != null and net.get_script() != null and net.get_script().is_cloud_sync_enabled() and str(net.auth_token).is_empty() and auth != null and bool(auth.is_logged_in):
 		_joining_in_flight = true
 		if region_desc != null:
-			region_desc.text = "Sunucuya bağlanılıyor, lütfen bekleyin..."
+			region_desc.text = tr("villageselect.sunucuya_baglaniliyor_lutfen_bekleyin")
 		var done_ref: Array = [false]
 		var finish_join := func():
 			if bool(done_ref[0]):
@@ -904,7 +904,7 @@ func _complete_select_direction(target_x: int, target_y: int) -> void:
 				center_modal.hide()
 			get_tree().change_scene_to_file("res://scenes/Village.tscn")
 		elif region_desc != null:
-			region_desc.text = "⚠️ Bölgeye giriş tamamlanamadı, lütfen tekrar dokunun."
+			region_desc.text = tr("villageselect.bolgeye_giris_tamamlanamadi_lutfen_tekrar_dokunun")
 	else:
 		push_error("WorldManager bulunamadı!")
 
@@ -917,9 +917,9 @@ func _on_join_world(world_id: int) -> void:
 
 	_selected_world_id = world_id
 	if region_title != null:
-		region_title.text = "Başlangıç Yönü Seçin"
+		region_title.text = tr("village_select.title")
 	if region_desc != null:
-		region_desc.text = "Dünya %d topraklarında krallığınız kuruluyor.\nHaritada yerleşmek istediğiniz yönü seçin:" % world_id
+		region_desc.text = tr("villageselect.world_placement_prompt") % world_id
 
 	if center_modal != null:
 		center_modal.show()

@@ -233,7 +233,7 @@ func _build_ui() -> void:
 	_hand_hint_pill.add_theme_stylebox_override("panel", pill_sb)
 
 	_hand_hint_label = Label.new()
-	_hand_hint_label.text = "Dokunun"
+	_hand_hint_label.text = tr("tutorialmanager.dokunun")
 	_hand_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hand_hint_label.add_theme_font_override("font", FontNunitoBold)
 	_hand_hint_label.add_theme_font_size_override("font_size", 23)
@@ -324,7 +324,7 @@ func _build_vizier_card() -> void:
 	left_col.add_child(nameplate)
 
 	var np_lbl := Label.new()
-	np_lbl.text = "BAŞ VEZİR"
+	np_lbl.text = tr("tutorialmanager.bas_vezir")
 	np_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	np_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	np_lbl.add_theme_font_override("font", FontCinzelBold)
@@ -362,7 +362,7 @@ func _build_vizier_card() -> void:
 	top_bar.add_child(chap_pill)
 
 	_chapter_label = Label.new()
-	_chapter_label.text = "BÖLÜM 1/5 • KÖY DÜZENİ"
+	_chapter_label.text = tr("tutorialmanager.bolum_1_5_koy_duzeni")
 	_chapter_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chapter_label.add_theme_font_override("font", FontNunitoBold)
 	_chapter_label.add_theme_font_size_override("font_size", 22)
@@ -385,7 +385,7 @@ func _build_vizier_card() -> void:
 
 	_btn_skip = Button.new()
 	_btn_skip.name = "BtnSkipTutorial"
-	_btn_skip.text = "Atla ✕"
+	_btn_skip.text = tr("tutorialmanager.atla")
 	_btn_skip.custom_minimum_size = Vector2(96, 36)
 	_btn_skip.add_theme_font_override("font", FontNunitoBold)
 	_btn_skip.add_theme_font_size_override("font_size", 22)
@@ -425,7 +425,7 @@ func _build_vizier_card() -> void:
 
 	# Başlık
 	_title_label = Label.new()
-	_title_label.text = "Taht ve Kılıç'a Hoş Geldiniz"
+	_title_label.text = tr("tutorialmanager.taht_ve_kilic_a_hos_geldiniz")
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_label.add_theme_font_override("font", FontCinzelBold)
 	_title_label.add_theme_font_size_override("font_size", 26)
@@ -469,7 +469,7 @@ func _build_vizier_card() -> void:
 	right_col.add_child(_objective_panel)
 
 	_objective_label = Label.new()
-	_objective_label.text = "Görev: ..."
+	_objective_label.text = tr("tutorialmanager.gorev")
 	_objective_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_objective_label.custom_minimum_size = Vector2(740, 0)
 	_objective_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -488,7 +488,7 @@ func _build_vizier_card() -> void:
 
 	_btn_speedup = Button.new()
 	_btn_speedup.name = "BtnRoyalDecree"
-	_btn_speedup.text = "⚡ Kraliyet Fermanı: Hemen Tamamla"
+	_btn_speedup.text = tr("tutorialmanager.kraliyet_fermani_hemen_tamamla")
 	_btn_speedup.icon = TexRoyalSeal
 	_btn_speedup.expand_icon = true
 	_btn_speedup.custom_minimum_size = Vector2(0, 54)
@@ -500,7 +500,7 @@ func _build_vizier_card() -> void:
 
 	_btn_next = Button.new()
 	_btn_next.name = "BtnTutorialNext"
-	_btn_next.text = "Devam Et ➔"
+	_btn_next.text = tr("tutorialmanager.devam_et")
 	_btn_next.custom_minimum_size = Vector2(220, 54)
 	_btn_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_action_button(_btn_next, Color(0.74, 0.54, 0.16, 1.0), Color(1.0, 0.88, 0.48, 1.0), Color(1.0, 0.98, 0.92))
@@ -594,7 +594,7 @@ func _build_victory_modal() -> void:
 	crest_row.add_child(seal_pic)
 
 	var h_title := Label.new()
-	h_title.text = "TEBRİKLER LORDUM! HAZIRSINIZ!"
+	h_title.text = tr("tutorialmanager.tebrikler_lordum_hazirsiniz")
 	h_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h_title.add_theme_font_override("font", FontCinzelBold)
 	h_title.add_theme_font_size_override("font_size", 34)
@@ -613,7 +613,7 @@ func _build_victory_modal() -> void:
 	body.add_theme_font_size_override("normal_font_size", 25)
 	body.add_theme_font_size_override("bold_font_size", 25)
 	body.add_theme_color_override("default_color", Color(0.95, 0.93, 0.88))
-	body.text = "[b][color=#FFD86B]Lordum,[/color][/b] ilk birlikleriniz olan [b][color=#78F096]10 Silahtar[/color][/b] kışla avlusunda saf tuttu! Artık krallığınızı yönetmek için gereken her temeli öğrendiniz:"
+	body.text = tr("tutorialmanager.b_color_ffd86b_lordum_color_b_ilk_birlikleriniz_olan_b_c")
 	vbox.add_child(body)
 
 	var checklist := PanelContainer.new()
@@ -630,7 +630,7 @@ func _build_victory_modal() -> void:
 	vbox.add_child(checklist)
 
 	var cl_lbl := Label.new()
-	cl_lbl.text = "✓ Köy Düzeni & 15 Bina Stratejisi\n✓ Hammadde Ekonomisi & Gereksinim Zinciri (Depo & Değirmen Sv.3)\n✓ Dünya Haritası, Barbar Yağması & Sefer Yönetimi\n✓ İttifak Merkezi & Diplomasi\n✓ Kışla Kurulumu & 10 Silahtar Ordusu"
+	cl_lbl.text = tr("tutorialmanager.koy_duzeni_15_bina_stratejisi_hammadde_ekonomisi_gereksi")
 	cl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cl_lbl.custom_minimum_size = Vector2(780, 0)
 	cl_lbl.add_theme_font_override("font", FontNunitoSemiBold)
@@ -654,7 +654,7 @@ func _build_victory_modal() -> void:
 	vbox.add_child(reward_box)
 
 	var rw_lbl := Label.new()
-	rw_lbl.text = "🎁 Kraliyet Hazine Ödülü: +1.000 Odun • +1.000 Taş • +1.000 Demir"
+	rw_lbl.text = tr("tutorialmanager.kraliyet_hazine_odulu_1_000_odun_1_000_tas_1_000_demir")
 	rw_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rw_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rw_lbl.custom_minimum_size = Vector2(780, 0)
@@ -667,7 +667,7 @@ func _build_victory_modal() -> void:
 
 	_btn_finish = Button.new()
 	_btn_finish.name = "BtnTutorialFinish"
-	_btn_finish.text = "⚔️ Hükmetmeye Başla!"
+	_btn_finish.text = tr("tutorialmanager.hukmetmeye_basla")
 	_btn_finish.custom_minimum_size = Vector2(0, 68)
 	_style_action_button(_btn_finish, Color(0.18, 0.56, 0.30, 1.0), Color(0.62, 0.95, 0.70, 1.0), Color(1, 1, 1))
 	_btn_finish.add_theme_font_size_override("font_size", 28)
@@ -931,7 +931,7 @@ func _process(delta: float) -> void:
 
 	if _btn_skip != null and _skip_confirm_until > 0.0 and _anim_time > _skip_confirm_until:
 		_skip_confirm_until = 0.0
-		_btn_skip.text = "Atla ✕"
+		_btn_skip.text = tr("tutorialmanager.atla")
 
 	if DisplayServer.get_name() == "headless" and not tutorial_enabled_in_headless:
 		if visible:
@@ -1384,13 +1384,13 @@ func _refresh_tutorial(force: bool, scene_node: Node = null, scene_name: String 
 		_vizier_card.show()
 
 	var info := _get_step_copy(scene_node, scene_name, gs)
-	_chapter_label.text = str(info["chapter"])
-	_step_label.text = "%d / %d" % [mini(_current_step + 1, TOTAL_VISIBLE_STEPS), TOTAL_VISIBLE_STEPS]
+	_chapter_label.text = tr(str(info["chapter"]))
+	_step_label.text = tr("tutorialmanager.d_d") % [mini(_current_step + 1, TOTAL_VISIBLE_STEPS), TOTAL_VISIBLE_STEPS]
 	_progress_bar.value = float(mini(_current_step + 1, TOTAL_VISIBLE_STEPS))
-	_title_label.text = str(info["title"])
-	_objective_label.text = "🎯 Görev: " + str(info["objective"])
+	_title_label.text = tr(str(info["title"]))
+	_objective_label.text = tr("tutorialmanager.gorev_2") + tr(str(info["objective"]))
 
-	var bbcode_txt := str(info["dialogue"])
+	var bbcode_txt := tr(str(info["dialogue"]))
 	if step_changed:
 		_dialogue_label.text = bbcode_txt
 		_start_typewriter()
@@ -1398,7 +1398,7 @@ func _refresh_tutorial(force: bool, scene_node: Node = null, scene_name: String 
 		_dialogue_label.text = bbcode_txt
 		_dialogue_label.visible_ratio = 1.0
 
-	var next_lbl := str(info.get("next_text", ""))
+	var next_lbl := tr(str(info.get("next_text", "")))
 	if next_lbl.is_empty():
 		_btn_next.hide()
 	else:
@@ -1412,18 +1412,18 @@ func _refresh_tutorial(force: bool, scene_node: Node = null, scene_name: String 
 		var qt := str(head.get("type", ""))
 		match qt:
 			"build":
-				_btn_speedup.text = "⚡ Kraliyet Fermanı: İnşaatı Tamamla"
+				_btn_speedup.text = tr("tutorialmanager.kraliyet_fermani_insaati_tamamla")
 			"research":
-				_btn_speedup.text = "⚡ Kraliyet Fermanı: Araştırmayı Tamamla"
+				_btn_speedup.text = tr("tutorialmanager.kraliyet_fermani_arastirmayi_tamamla")
 			"train":
-				_btn_speedup.text = "⚡ Kraliyet Fermanı: Eğitimi Tamamla"
+				_btn_speedup.text = tr("tutorialmanager.kraliyet_fermani_egitimi_tamamla")
 			_:
-				_btn_speedup.text = "⚡ Kraliyet Fermanı: Hemen Tamamla"
+				_btn_speedup.text = tr("tutorialmanager.kraliyet_fermani_hemen_tamamla")
 		_btn_speedup.show()
 	else:
 		_btn_speedup.hide()
 
-	_hand_hint_label.text = str(info.get("hint", "Dokunun"))
+	_hand_hint_label.text = tr(str(info.get("hint", tr("tutorialmanager.dokunun"))))
 
 
 func _start_typewriter() -> void:
@@ -3000,7 +3000,7 @@ func _on_next_pressed() -> void:
 func _on_skip_pressed() -> void:
 	if DisplayServer.get_name() != "headless" and _skip_confirm_until <= _anim_time:
 		_skip_confirm_until = _anim_time + 3.2
-		_btn_skip.text = "Emin misin?"
+		_btn_skip.text = tr("tutorialmanager.emin_misin")
 		return
 	skip_tutorial()
 

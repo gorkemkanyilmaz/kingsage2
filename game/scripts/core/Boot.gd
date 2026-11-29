@@ -14,8 +14,8 @@ const COLOR_ERROR := Color(0.980392, 0.650980, 0.650980)  # pastel kırmızı
 
 
 func _ready() -> void:
-	_title_label.text = "Taht ve Kılıç"
-	_subtitle_label.text = "Kralın tahtı, kılıcı ve köyü"
+	_title_label.text = tr("Taht ve Kılıç")
+	_subtitle_label.text = tr("Kralın tahtı, kılıcı ve köyü")
 	_load_and_report()
 	# Oyun döngüsünü başlat (tick + offline telafi kancası hazır).
 	GameClock.start()
@@ -33,10 +33,10 @@ func _load_and_report() -> void:
 	var building_count := GameData.get_all_building_keys().size()
 
 	if ok and building_count > 0:
-		_status_label.text = "Veri katmanı hazır — %d bina yüklendi." % building_count
+		_status_label.text = tr("Veri katmanı hazır — %d bina yüklendi.") % building_count
 		_status_label.modulate = COLOR_OK
 	else:
-		_status_label.text = "Veri katmanı yüklenemedi!"
+		_status_label.text = tr("Veri katmanı yüklenemedi!")
 		_status_label.modulate = COLOR_ERROR
 
 	_detail_label.text = GameData.summary()

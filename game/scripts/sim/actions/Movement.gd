@@ -73,12 +73,12 @@ static func can_send(
 ) -> Dictionary:
 	var origin := _find_village(state, from_village_id)
 	if origin.is_empty():
-		return _fail("unknown_village", "Kaynak köy bulunamadı.")
+		return _fail("unknown_village", TranslationServer.translate("Kaynak köy bulunamadı."))
 	var target := _find_village(state, to_village_id)
 	if target.is_empty():
-		return _fail("unknown_village", "Hedef köy bulunamadı.")
+		return _fail("unknown_village", TranslationServer.translate("Hedef köy bulunamadı."))
 	if from_village_id == to_village_id:
-		return _fail("same_village", "Bir köy kendine gönderim yapamaz.")
+		return _fail("same_village", TranslationServer.translate("Bir köy kendine gönderim yapamaz."))
 
 	match type:
 		TYPE_ATTACK, TYPE_RAID:
@@ -89,7 +89,7 @@ static func can_send(
 			return _validate_support(state, origin, target, units)
 		TYPE_TRADE:
 			return _validate_trade(state, origin, target, carry)
-	return _fail("bad_type", "Bilinmeyen hareket türü: " + type)
+	return _fail("bad_type", TranslationServer.translate("Bilinmeyen hareket türü: ") + type)
 
 
 static func _validate_attack(
@@ -97,7 +97,7 @@ static func _validate_attack(
 ) -> Dictionary:
 	var clean := normalize_units(units)
 	if _sum(clean) <= 0:
-		return _fail("units_empty", "Gönderilecek birlik yok.")
+		return _fail("units_empty", TranslationServer.translate("Gönderilecek birlik yok."))
 	var availability := _units_available(origin, clean)
 	if not bool(availability.get("ok", false)):
 		return availability
@@ -105,15 +105,15 @@ static func _validate_attack(
 	# Min. saldırı birimi = 3 × Kışla seviyesi.
 	var min_units := RE.min_attack_units(_building_level(origin, "barracks"))
 	if _sum(clean) < min_units:
-		return _fail("min_units", "Saldırı için gereken en az birim: %d (3 × Kışla)." % min_units)
+		return _fail("min_units", TranslationServer.translate("Saldırı için gereken en az birim: %d (3 × Kışla).") % min_units)
 
 	# Kendi/ittifak köyüne saldırılamaz.
 	if _is_friendly(state, origin, target):
-		return _fail("friendly_target", "Kendi/ittifak köyüne saldırılamaz.")
+		return _fail("friendly_target", TranslationServer.translate("Kendi/ittifak köyüne saldırılamaz."))
 
 	# Koruma (yeni oyuncu faz 1).
 	if Protection.is_attack_protected(target, now_unix):
-		return _fail("target_protected", "Hedef köy saldırı koruması altında.")
+		return _fail("target_protected", TranslationServer.translate("Hedef köy saldırı koruması altında."))
 
 	# Kont mesafesi.
 	if int(clean.get("snob", 0)) > 0:
@@ -122,7 +122,7 @@ static func _validate_attack(
 			int(origin.get("x", 0)), int(origin.get("y", 0)),
 			int(target.get("x", 0)), int(target.get("y", 0)), max_fields
 		):
-			return _fail("count_too_far", "Kont en fazla %d alan uzağa gönderilebilir." % int(max_fields))
+			return _fail("count_too_far", TranslationServer.translate("Kont en fazla %d alan uzağa gönderilebilir.") % int(max_fields))
 
 	return _ok()
 
@@ -132,18 +132,18 @@ static func _validate_spy(
 ) -> Dictionary:
 	var clean := normalize_units(units)
 	if int(clean.get("spy", 0)) <= 0:
-		return _fail("units_empty", "Gönderilecek casus yok.")
+		return _fail("units_empty", TranslationServer.translate("Gönderilecek casus yok."))
 	# Yalnızca casus gönderilir.
 	for key in clean.keys():
 		if str(key) != "spy":
-			return _fail("bad_type", "Casuslukta yalnızca Casus gönderilebilir.")
+			return _fail("bad_type", TranslationServer.translate("Casuslukta yalnızca Casus gönderilebilir."))
 	var availability := _units_available(origin, clean)
 	if not bool(availability.get("ok", false)):
 		return availability
 	if Protection.is_attack_protected(target, now_unix):
-		return _fail("target_protected", "Hedef köy saldırı koruması altında.")
+		return _fail("target_protected", TranslationServer.translate("Hedef köy saldırı koruması altında."))
 	if _is_friendly(state, origin, target):
-		return _fail("friendly_target", "Kendi/ittifak köyüne casus gönderilemez.")
+		return _fail("friendly_target", TranslationServer.translate("Kendi/ittifak köyüne casus gönderilemez."))
 	return _ok()
 
 
@@ -152,7 +152,7 @@ static func _validate_support(
 ) -> Dictionary:
 	var clean := normalize_units(units)
 	if _sum(clean) <= 0:
-		return _fail("units_empty", "Gönderilecek birlik yok.")
+		return _fail("units_empty", TranslationServer.translate("Gönderilecek birlik yok."))
 	var availability := _units_available(origin, clean)
 	if not bool(availability.get("ok", false)):
 		return availability
@@ -180,17 +180,17 @@ static func _validate_trade(
 ) -> Dictionary:
 	var clean := normalize_resources(carry)
 	if _sum(clean) <= 0:
-		return _fail("resources_empty", "Gönderilecek hammadde yok.")
+		return _fail("resources_empty", TranslationServer.translate("Gönderilecek hammadde yok."))
 	var resources = origin.get("resources", {})
 	if typeof(resources) != TYPE_DICTIONARY:
-		return _fail("resources_unavailable", "Kaynak köyün hammaddesi yok.")
+		return _fail("resources_unavailable", TranslationServer.translate("Kaynak köyün hammaddesi yok."))
 	for r in RESOURCES:
 		if int((resources as Dictionary).get(r, 0)) < int(clean.get(r, 0)):
-			return _fail("resources_unavailable", "Kaynak köyde yeterli hammadde yok.")
+			return _fail("resources_unavailable", TranslationServer.translate("Kaynak köyde yeterli hammadde yok."))
 	if not _is_friendly(state, origin, target) and not _is_real_player_target(target):
-		return _fail("foreign_target", "Ticaret yalnızca gerçek oyunculara, kendi veya müttefik köylerinize yapılabilir.")
+		return _fail("foreign_target", TranslationServer.translate("Ticaret yalnızca gerçek oyunculara, kendi veya müttefik köylerinize yapılabilir."))
 	if REQUIRE_MARKET_FOR_TRADE and _building_level(origin, "market") < 1:
-		return _fail("market_required", "Ticaret için Market (en az seviye 1) gerekir.")
+		return _fail("market_required", TranslationServer.translate("Ticaret için Market (en az seviye 1) gerekir."))
 	return _ok()
 
 
@@ -242,7 +242,7 @@ static func _send_military(
 		if typeof(p_d) == TYPE_DICTIONARY and typeof((p_d as Dictionary).get("lord")) == TYPE_DICTIONARY:
 			var l_d := (p_d as Dictionary).get("lord") as Dictionary
 			if int(l_d.get("injured_until_unix", 0)) > now_unix:
-				return _fail("lord_injured", "Lord yaralı olduğu için sefere katılamaz.")
+				return _fail("lord_injured", TranslationServer.translate("Lord yaralı olduğu için sefere katılamaz."))
 
 	var origin := _find_village(state, from_village_id)
 	var target := _find_village(state, to_village_id)
@@ -319,11 +319,11 @@ static func recall_support(
 ) -> Dictionary:
 	var target := _find_village(state, target_village_id)
 	if target.is_empty():
-		return _fail("target_not_found", "Destek köyü bulunamadı.")
+		return _fail("target_not_found", TranslationServer.translate("Destek köyü bulunamadı."))
 	var origin := _find_village(state, from_village_id)
 	var support_raw = target.get("support", null)
 	if typeof(support_raw) != TYPE_ARRAY or (support_raw as Array).is_empty():
-		return _fail("support_not_found", "Köyde geri çağrılacak destek birliği yok.")
+		return _fail("support_not_found", TranslationServer.translate("Köyde geri çağrılacak destek birliği yok."))
 
 	var sup_arr: Array = support_raw
 	var match_idx := -1
@@ -338,7 +338,7 @@ static func recall_support(
 				match_idx = i
 				break
 	if match_idx < 0:
-		return _fail("support_not_found", "Belirtilen köye ait destek birliği bulunamadı.")
+		return _fail("support_not_found", TranslationServer.translate("Belirtilen köye ait destek birliği bulunamadı."))
 
 	var sup_entry: Dictionary = sup_arr[match_idx]
 	var actual_from_id := int(sup_entry.get("from_village_id", from_village_id))
@@ -367,7 +367,7 @@ static func recall_support(
 	sup_arr.remove_at(match_idx)
 
 	if _sum(returning_units) <= 0:
-		return {"ok": true, "code": "", "message": "Destek kaydı temizlendi.", "movement": {}, "events": []}
+		return {"ok": true, "code": "", "message": TranslationServer.translate("Destek kaydı temizlendi."), "movement": {}, "events": []}
 
 	var from_x := int(target.get("x", 100))
 	var from_y := int(target.get("y", 100))
@@ -402,7 +402,7 @@ static func recall_support(
 	return {
 		"ok": true,
 		"code": "",
-		"message": "Destek birlikleri geri dönüşe geçti.",
+		"message": TranslationServer.translate("Destek birlikleri geri dönüşe geçti."),
 		"movement": ret_movement,
 		"events": [{
 			"type": "support_recalled",
@@ -482,7 +482,7 @@ static func send_spy(
 static func cancel(state: Dictionary, movement_id: int, now_unix: int) -> Dictionary:
 	var movements = state.get("movements", null)
 	if typeof(movements) != TYPE_ARRAY:
-		return _fail("not_found", "Hareket bulunamadı.")
+		return _fail("not_found", TranslationServer.translate("Hareket bulunamadı."))
 	var arr: Array = movements
 	for i in range(arr.size()):
 		var entry = arr[i]
@@ -492,10 +492,10 @@ static func cancel(state: Dictionary, movement_id: int, now_unix: int) -> Dictio
 		if int(movement.get("id", -1)) != movement_id:
 			continue
 		if str(movement.get("state", "outgoing")) != "outgoing" or str(movement.get("type", "")) == TYPE_RETURN:
-			return _fail("not_cancellable", "Yalnızca yolda olan emirler iptal edilebilir.")
+			return _fail("not_cancellable", TranslationServer.translate("Yalnızca yolda olan emirler iptal edilebilir."))
 		var is_trade := str(movement.get("type", "")) == TYPE_TRADE
 		if not Travel.can_cancel(int(movement.get("depart_unix", 0)), now_unix, is_trade):
-			return _fail("window_closed", "İptal süresi (%d dk) geçti." % int(Travel.cancel_window_seconds(is_trade) / 60.0))
+			return _fail("window_closed", TranslationServer.translate("İptal süresi (%d dk) geçti.") % int(Travel.cancel_window_seconds(is_trade) / 60.0))
 		# İade.
 		var origin := _find_village(state, int(movement.get("village_id", 0)))
 		if not origin.is_empty():
@@ -505,7 +505,7 @@ static func cancel(state: Dictionary, movement_id: int, now_unix: int) -> Dictio
 				_add_units(origin, movement.get("units", {}))
 		arr.remove_at(i)
 		return {
-			"ok": true, "code": "", "message": "Emir iptal edildi.",
+			"ok": true, "code": "", "message": TranslationServer.translate("Emir iptal edildi."),
 			"movement": movement,
 			"events": [{
 				"type": "movement_cancelled",
@@ -514,7 +514,7 @@ static func cancel(state: Dictionary, movement_id: int, now_unix: int) -> Dictio
 				"movement_type": str(movement.get("type", "")),
 			}],
 		}
-	return _fail("not_found", "Hareket bulunamadı.")
+	return _fail("not_found", TranslationServer.translate("Hareket bulunamadı."))
 
 
 # =============================================================================
@@ -717,10 +717,10 @@ static func _share_alliance(state: Dictionary, a: String, b: String) -> bool:
 static func _units_available(origin: Dictionary, units: Dictionary) -> Dictionary:
 	var have = origin.get("units", null)
 	if typeof(have) != TYPE_DICTIONARY:
-		return _fail("units_unavailable", "Kaynak köyde birlik yok.")
+		return _fail("units_unavailable", TranslationServer.translate("Kaynak köyde birlik yok."))
 	for key in units.keys():
 		if int((have as Dictionary).get(key, 0)) < int(units[key]):
-			return _fail("units_unavailable", "%s: yeterli birlik yok." % str(key))
+			return _fail("units_unavailable", TranslationServer.translate("%s: yeterli birlik yok.") % str(key))
 	return _ok()
 
 

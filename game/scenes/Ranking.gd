@@ -335,11 +335,11 @@ func _populate_player_tab(state: Dictionary, player_name: String) -> void:
 
 	if _summary_label != null:
 		if my_rank > 0:
-			_summary_label.text = "👑 %s  •  Sıra: #%d / %d  •  Toplam Güç: %d P  (%d Köy)" % [
+			_summary_label.text = tr("ranking.player_summary") % [
 				player_name, my_rank, entries.size(), my_pts, my_vills
 			]
 		else:
-			_summary_label.text = "👑 Toplam %d Hükümdar Sıralanıyor" % entries.size()
+			_summary_label.text = tr("ranking.players_ranking_summary") % entries.size()
 
 
 func _populate_alliance_tab(state: Dictionary, player_name: String) -> void:
@@ -363,13 +363,13 @@ func _populate_alliance_tab(state: Dictionary, player_name: String) -> void:
 
 	if _summary_label != null:
 		if my_rank > 0:
-			_summary_label.text = "🛡️ İttifakın [%s]  •  Sıra: #%d / %d  •  Toplam Güç: %d P" % [
+			_summary_label.text = tr("ranking.alliance_summary") % [
 				str(my_alliance.get("tag", "")), my_rank, rows.size(), my_power
 			]
 		elif rows.is_empty():
-			_summary_label.text = "🛡️ Dünyada henüz kurulmuş bir ittifak bulunmuyor."
+			_summary_label.text = tr("ranking.dunyada_henuz_kurulmus_bir_ittifak_bulunmuyor")
 		else:
-			_summary_label.text = "🛡️ %d İttifak Güce Göre Sıralanıyor (Üyelerin Toplam Puanı)" % rows.size()
+			_summary_label.text = tr("ranking.alliances_ranking_summary") % rows.size()
 
 
 func _build_row_card(rank: int, highlight: bool) -> Dictionary:
@@ -447,7 +447,7 @@ func _make_player_row(rank: int, entry: Dictionary, is_player: bool) -> PanelCon
 
 	var title_lbl := Label.new()
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_lbl.text = ("%s  [%s]" % [owner, tag]) if not tag.is_empty() else owner
+	title_lbl.text = (tr("ranking.player_tag") % [owner, tag]) if not tag.is_empty() else owner
 	if is_player:
 		title_lbl.text += "  ★"
 	title_lbl.add_theme_font_override("font", FontCinzelBold)
@@ -457,7 +457,7 @@ func _make_player_row(rank: int, entry: Dictionary, is_player: bool) -> PanelCon
 
 	var sub_lbl := Label.new()
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sub_lbl.text = "🏰 %s (%d|%d)  •  %d Köy" % [
+	sub_lbl.text = tr("ranking.village_summary") % [
 		str(v_top.get("name", "Köy")),
 		int(v_top.get("x", 0)),
 		int(v_top.get("y", 0)),
@@ -474,7 +474,7 @@ func _make_player_row(rank: int, entry: Dictionary, is_player: bool) -> PanelCon
 	pts_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pts_lbl := Label.new()
 	pts_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pts_lbl.text = "%d P" % pts
+	pts_lbl.text = tr("ranking.points_short") % pts
 	pts_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pts_lbl.add_theme_font_override("font", FontCinzelBold)
 	pts_lbl.add_theme_font_size_override("font_size", 27)
@@ -483,7 +483,7 @@ func _make_player_row(rank: int, entry: Dictionary, is_player: bool) -> PanelCon
 	if is_player:
 		var you := Label.new()
 		you.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		you.text = "SENİN KRALLIĞIN"
+		you.text = tr("ranking.senin_kralligin")
 		you.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		you.add_theme_font_override("font", FontNunitoBold)
 		you.add_theme_font_size_override("font_size", 20)
@@ -507,7 +507,7 @@ func _make_alliance_row(rank: int, a_row: Dictionary, is_mine: bool) -> PanelCon
 
 	var title_lbl := Label.new()
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_lbl.text = "[%s] %s" % [str(a_row.get("tag", "")), str(a_row.get("name", "İttifak"))]
+	title_lbl.text = tr("common.bracketed_tag_name") % [str(a_row.get("tag", "")), str(a_row.get("name", tr("ranking.alliance_fallback")))]
 	if is_mine:
 		title_lbl.text += "  ★"
 	title_lbl.add_theme_font_override("font", FontCinzelBold)
@@ -517,7 +517,7 @@ func _make_alliance_row(rank: int, a_row: Dictionary, is_mine: bool) -> PanelCon
 
 	var sub_lbl := Label.new()
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sub_lbl.text = "👥 %d Üye  •  🏰 %d Köy  •  Lider: %s" % [
+	sub_lbl.text = tr("ranking.alliance_row_summary") % [
 		int(a_row.get("member_count", 0)),
 		int(a_row.get("village_count", 0)),
 		str(a_row.get("leader", "-"))
@@ -533,7 +533,7 @@ func _make_alliance_row(rank: int, a_row: Dictionary, is_mine: bool) -> PanelCon
 	pts_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pts_lbl := Label.new()
 	pts_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pts_lbl.text = "%d P" % int(a_row.get("total_power", 0))
+	pts_lbl.text = tr("ranking.points_short") % int(a_row.get("total_power", 0))
 	pts_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	pts_lbl.add_theme_font_override("font", FontCinzelBold)
 	pts_lbl.add_theme_font_size_override("font_size", 28)
@@ -542,7 +542,7 @@ func _make_alliance_row(rank: int, a_row: Dictionary, is_mine: bool) -> PanelCon
 
 	var sub_pow := Label.new()
 	sub_pow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sub_pow.text = "TOPLAM GÜÇ"
+	sub_pow.text = tr("ranking.toplam_guc")
 	sub_pow.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	sub_pow.add_theme_font_override("font", FontNunitoBold)
 	sub_pow.add_theme_font_size_override("font_size", 20)
@@ -569,7 +569,7 @@ func _make_empty_alliance_card() -> PanelContainer:
 	card.add_child(vb)
 
 	var lbl := Label.new()
-	lbl.text = "Bu dünyada henüz kurulmuş bir ittifak yok.\nİlk ittifakı kurarak krallığa liderlik edebilirsin!"
+	lbl.text = tr("ranking.bu_dunyada_henuz_kurulmus_bir_ittifak_yok_ilk_ittifaki_k")
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lbl.add_theme_font_override("font", FontNunitoBold)
@@ -578,7 +578,7 @@ func _make_empty_alliance_card() -> PanelContainer:
 	vb.add_child(lbl)
 
 	var btn := Button.new()
-	btn.text = "🛡️ İttifak Kur veya Katıl"
+	btn.text = tr("ranking.ittifak_kur_veya_katil")
 	btn.custom_minimum_size = Vector2(300, 56)
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn.add_theme_font_override("font", FontNunitoBold)

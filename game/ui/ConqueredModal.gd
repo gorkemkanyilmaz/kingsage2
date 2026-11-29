@@ -105,7 +105,7 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.name = "TitleLabel"
-	title.text = "TÜM KÖYLERİNİZİ KAYBETTİNİZ!"
+	title.text = tr("conqueredmodal.tum_koylerinizi_kaybettiniz")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_font_override("font", FontCinzelBold)
@@ -125,7 +125,7 @@ func _build_ui() -> void:
 	vb.add_child(_desc_lbl)
 
 	var dir_hdr := Label.new()
-	dir_hdr.text = "Yeni Başlangıç Lokasyonu Seçin:"
+	dir_hdr.text = tr("conqueredmodal.yeni_baslangic_lokasyonu_secin")
 	dir_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dir_hdr.add_theme_font_override("font", FontNunitoBold)
 	dir_hdr.add_theme_font_size_override("font_size", 24)
@@ -148,7 +148,7 @@ func _build_ui() -> void:
 	for d in dirs:
 		var db := Button.new()
 		db.name = str(d["name"])
-		db.text = str(d["label"])
+		db.text = tr(str(d["label"]))
 		db.custom_minimum_size = Vector2(0, 56)
 		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		db.add_theme_font_override("font", FontNunitoBold)
@@ -161,7 +161,7 @@ func _build_ui() -> void:
 
 	var rand_btn := Button.new()
 	rand_btn.name = "DirBtn_Random"
-	rand_btn.text = "🎲 Farklı Rastgele Konum"
+	rand_btn.text = tr("conqueredmodal.farkli_rastgele_konum")
 	rand_btn.custom_minimum_size = Vector2(0, 56)
 	rand_btn.add_theme_font_override("font", FontNunitoBold)
 	rand_btn.add_theme_font_size_override("font_size", 24)
@@ -185,7 +185,7 @@ func _build_ui() -> void:
 
 	_btn_restart = Button.new()
 	_btn_restart.name = "BtnRestartGame"
-	_btn_restart.text = "🔄 Oyuna Tekrar Başla"
+	_btn_restart.text = tr("conqueredmodal.oyuna_tekrar_basla")
 	_btn_restart.custom_minimum_size = Vector2(0, 72)
 	_btn_restart.add_theme_font_override("font", FontCinzelBold)
 	_btn_restart.add_theme_font_size_override("font_size", 30)
@@ -207,7 +207,7 @@ func _build_ui() -> void:
 
 	var btn_worlds := Button.new()
 	btn_worlds.name = "BtnWorldSelect"
-	btn_worlds.text = "Dünya Seçimine Dön"
+	btn_worlds.text = tr("conqueredmodal.dunya_secimine_don")
 	btn_worlds.custom_minimum_size = Vector2(0, 52)
 	btn_worlds.add_theme_font_override("font", FontNunitoBold)
 	btn_worlds.add_theme_font_size_override("font_size", 23)
@@ -229,9 +229,9 @@ func _update_desc() -> void:
 	if _desc_lbl == null:
 		return
 	if not _conquered_by.is_empty():
-		_desc_lbl.text = "Son köyünüz %s tarafından fethedildi.\nTüm köylerinizi kaybettiniz. Farklı bir bölgede sıfırdan yeni bir başkent kurarak oyuna tekrar başlayabilirsiniz." % _conquered_by
+		_desc_lbl.text = tr("conqueredmodal.son_koyunuz_s_tarafindan_fethedildi_tum_koylerinizi_kayb") % _conquered_by
 	else:
-		_desc_lbl.text = "Dünya %d topraklarındaki tüm köylerinizi kaybettiniz.\nFarklı bir lokasyonda sıfırdan yeni bir başkent kurarak oyuna tekrar başlayabilirsiniz." % _world_id
+		_desc_lbl.text = tr("conqueredmodal.dunya_d_topraklarindaki_tum_koylerinizi_kaybettiniz_fark") % _world_id
 
 
 func _on_dir_selected(btn: Button) -> void:
@@ -269,7 +269,7 @@ func _on_restart_pressed() -> void:
 	var wm := tree.root.get_node_or_null("WorldManager")
 	if wm == null or not wm.has_method("restart_after_conquest"):
 		if _status_lbl != null:
-			_status_lbl.text = "WorldManager bulunamadı."
+			_status_lbl.text = tr("conqueredmodal.worldmanager_bulunamadi")
 			_status_lbl.visible = true
 		return
 	var p_name := _player_name
@@ -295,7 +295,7 @@ func _on_restart_pressed() -> void:
 		if _btn_restart != null:
 			_btn_restart.disabled = false
 		if _status_lbl != null:
-			_status_lbl.text = "Yeni köy oluşturulamadı, lütfen tekrar deneyin."
+			_status_lbl.text = tr("conqueredmodal.yeni_koy_olusturulamadi_lutfen_tekrar_deneyin")
 			_status_lbl.visible = true
 
 

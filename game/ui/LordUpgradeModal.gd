@@ -323,7 +323,7 @@ func _build_ui() -> void:
 	main_vb.add_child(hdr)
 
 	var title := Label.new()
-	title.text = "⚒️ KRALİYET ÖRSÜ · EKİPMAN GELİŞTİRME"
+	title.text = tr("lordupgrademodal.kraliyet_orsu_ekipman_gelistirme")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", FontCinzelBold)
 	title.add_theme_font_size_override("font_size", 28)
@@ -382,7 +382,7 @@ func _build_ui() -> void:
 	left_panel.add_child(left_vb)
 
 	var l_hdr := Label.new()
-	l_hdr.text = "HEDEF EŞYA"
+	l_hdr.text = tr("lordupgrademodal.hedef_esya")
 	l_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l_hdr.add_theme_font_override("font", FontCinzelBold)
 	l_hdr.add_theme_font_size_override("font_size", 19)
@@ -406,7 +406,7 @@ func _build_ui() -> void:
 	_target_slot.add_child(_target_icon)
 
 	_target_name_lbl = Label.new()
-	_target_name_lbl.text = "Eşya Seçin"
+	_target_name_lbl.text = tr("lordupgrademodal.esya_secin")
 	_target_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_target_name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_name_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -415,7 +415,7 @@ func _build_ui() -> void:
 	left_vb.add_child(_target_name_lbl)
 
 	_target_sub_lbl = Label.new()
-	_target_sub_lbl.text = "Alttan takılı olmayan eşya seç"
+	_target_sub_lbl.text = tr("lordupgrademodal.alttan_takili_olmayan_esya_sec")
 	_target_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_target_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_sub_lbl.add_theme_font_override("font", FontNunitoSemiBold)
@@ -435,7 +435,7 @@ func _build_ui() -> void:
 	center_panel.add_child(center_vb)
 
 	var c_hdr := Label.new()
-	c_hdr.text = "PARŞÖMEN YUVASI (9 SLOT)"
+	c_hdr.text = tr("lordupgrademodal.parsomen_yuvasi_9_slot")
 	c_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	c_hdr.add_theme_font_override("font", FontCinzelBold)
 	c_hdr.add_theme_font_size_override("font_size", 18)
@@ -482,7 +482,7 @@ func _build_ui() -> void:
 	right_panel.add_child(right_vb)
 
 	var r_hdr := Label.new()
-	r_hdr.text = "PARŞÖMEN DÜKKANI"
+	r_hdr.text = tr("lordupgrademodal.parsomen_dukkani")
 	r_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	r_hdr.add_theme_font_override("font", FontCinzelBold)
 	r_hdr.add_theme_font_size_override("font_size", 18)
@@ -507,7 +507,7 @@ func _build_ui() -> void:
 	_shop_tile.add_child(shop_tr)
 
 	var shop_cost_lbl := Label.new()
-	shop_cost_lbl.text = "5.000 Odun · 5.000 Taş · 5.000 Demir"
+	shop_cost_lbl.text = tr("lordupgrademodal.5_000_odun_5_000_tas_5_000_demir")
 	shop_cost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shop_cost_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shop_cost_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -517,7 +517,7 @@ func _build_ui() -> void:
 
 	var btn_buy_res := Button.new()
 	btn_buy_res.name = "BtnBuyScrollResources"
-	btn_buy_res.text = "🪵 Hammadde İle Satın Al"
+	btn_buy_res.text = tr("lordupgrademodal.hammadde_ile_satin_al")
 	btn_buy_res.custom_minimum_size = Vector2(0, 46)
 	_style_btn(btn_buy_res, Color(0.46, 0.28, 0.09, 0.98), Color(0.96, 0.78, 0.34, 0.98), Color(1.0, 0.95, 0.82))
 	btn_buy_res.pressed.connect(func(): _prompt_buy_scroll_with_resources())
@@ -525,7 +525,7 @@ func _build_ui() -> void:
 
 	var btn_buy_diamond := Button.new()
 	btn_buy_diamond.name = "BtnBuyScrollDiamonds"
-	btn_buy_diamond.text = "5 Elmas ile Satın Al"
+	btn_buy_diamond.text = tr("lordupgrademodal.5_elmas_ile_satin_al")
 	btn_buy_diamond.icon = TexDiamond
 	btn_buy_diamond.expand_icon = true
 	btn_buy_diamond.custom_minimum_size = Vector2(0, 46)
@@ -543,7 +543,7 @@ func _build_ui() -> void:
 	_info_panel.add_child(info_vb)
 
 	_rate_lbl = Label.new()
-	_rate_lbl.text = "Başarı Oranı: —"
+	_rate_lbl.text = tr("lordupgrademodal.basari_orani")
 	_rate_lbl.add_theme_font_override("font", FontNunitoBold)
 	_rate_lbl.add_theme_font_size_override("font_size", 22)
 	_rate_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.46))
@@ -576,7 +576,7 @@ func _build_ui() -> void:
 
 	_btn_cancel_preview = Button.new()
 	_btn_cancel_preview.name = "BtnCancelPreview"
-	_btn_cancel_preview.text = "İptal"
+	_btn_cancel_preview.text = tr("common.cancel_plain")
 	_btn_cancel_preview.custom_minimum_size = Vector2(105, 48)
 	_style_btn(_btn_cancel_preview, Color(0.28, 0.18, 0.20, 0.96), Color(0.85, 0.55, 0.55, 0.9), Color(1, 0.92, 0.92))
 	_btn_cancel_preview.pressed.connect(func():
@@ -592,7 +592,7 @@ func _build_ui() -> void:
 
 	_btn_preview = Button.new()
 	_btn_preview.name = "BtnPreviewUpgrade"
-	_btn_preview.text = "👁️ Önizle"
+	_btn_preview.text = tr("lordupgrademodal.onizle")
 	_btn_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_preview.custom_minimum_size = Vector2(0, 62)
 	_style_btn(_btn_preview, Color(0.16, 0.28, 0.44, 0.98), Color(0.45, 0.80, 1.0, 0.98), Color(0.92, 0.98, 1.0))
@@ -601,7 +601,7 @@ func _build_ui() -> void:
 
 	_btn_upgrade = Button.new()
 	_btn_upgrade.name = "BtnDoUpgrade"
-	_btn_upgrade.text = "🔥 GELİŞTİR"
+	_btn_upgrade.text = tr("lordupgrademodal.gelistir")
 	_btn_upgrade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_btn_upgrade.custom_minimum_size = Vector2(0, 62)
 	_style_btn(_btn_upgrade, Color(0.56, 0.32, 0.08, 0.98), Color(1.0, 0.84, 0.32, 1.0), Color(1.0, 0.97, 0.86))
@@ -614,7 +614,7 @@ func _build_ui() -> void:
 	body_vb.add_child(inv_hdr_hb)
 
 	var inv_title := Label.new()
-	inv_title.text = "GELİŞTİRİLEBİLİR ENVANTER (Sadece Takılı Olmayanlar)"
+	inv_title.text = tr("lordupgrademodal.gelistirilebilir_envanter_sadece_takili_olmayanlar")
 	inv_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inv_title.add_theme_font_override("font", FontCinzelBold)
 	inv_title.add_theme_font_size_override("font_size", 20)
@@ -653,7 +653,7 @@ func _build_ui() -> void:
 	_inv_scroll_tile.add_child(inv_sc_tr)
 
 	var sc_help := Label.new()
-	sc_help.text = "Geliştirme Parşömeni · Örse yerleştirmek için dokunun veya 3×3 yuvaya sürükleyin."
+	sc_help.text = tr("lordupgrademodal.gelistirme_parsomeni_orse_yerlestirmek_icin_dokunun_veya")
 	sc_help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sc_help.add_theme_font_override("font", FontNunitoSemiBold)
@@ -668,7 +668,7 @@ func _build_ui() -> void:
 	body_vb.add_child(_inv_grid)
 
 	_empty_inv_lbl = Label.new()
-	_empty_inv_lbl.text = "Geliştirilebilecek boşta ekipman bulunmuyor. Takılı ekipmanları önce Lord ekranından çıkarın."
+	_empty_inv_lbl.text = tr("lordupgrademodal.gelistirilebilecek_bosta_ekipman_bulunmuyor_takili_ekipm")
 	_empty_inv_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty_inv_lbl.add_theme_font_override("font", FontNunitoSemiBold)
 	_empty_inv_lbl.add_theme_font_size_override("font_size", 19)
@@ -724,7 +724,7 @@ func _refresh_all() -> void:
 		_placed_scroll_slot = -1
 
 	_inv_scroll_tile.scroll_count = scroll_cnt
-	_scroll_badge_lbl.text = "📜 Parşömen: %d" % scroll_cnt
+	_scroll_badge_lbl.text = tr("lordmodal.parsomen_d") % scroll_cnt
 
 	# 3x3 Parşömen ızgarasını güncelle
 	for idx in range(9):
@@ -749,12 +749,12 @@ func _refresh_all() -> void:
 	# Sol hedef slotu güncelle
 	if selected_item.is_empty():
 		_target_icon.texture = null
-		_target_name_lbl.text = "Boş Slot"
+		_target_name_lbl.text = tr("lordupgrademodal.bos_slot")
 		_target_name_lbl.add_theme_color_override("font_color", Color(0.86, 0.84, 0.78))
-		_target_sub_lbl.text = "Aşağıdan eşyaya dokunun veya sürükleyin"
+		_target_sub_lbl.text = tr("lordupgrademodal.asagidan_esyaya_dokunun_veya_surukleyin")
 		if _target_slot != null:
 			_target_slot.add_theme_stylebox_override("panel", _dark_box_sb(Color(0.07, 0.06, 0.10, 1.0), Color(0.55, 0.48, 0.30, 0.85)))
-		_rate_lbl.text = "Başarı Oranı: Eşya ve parşömen yerleştirin"
+		_rate_lbl.text = tr("lordupgrademodal.basari_orani_esya_ve_parsomen_yerlestirin")
 		_warn_lbl.text = ""
 		_warn_lbl.hide()
 		_preview_box.hide()
@@ -767,23 +767,23 @@ func _refresh_all() -> void:
 		_target_icon.texture = load(LordModelScript.icon_path_for(st_type)) as Texture2D
 		if _target_slot != null:
 			_target_slot.add_theme_stylebox_override("panel", _dark_box_sb(Color(0.11, 0.09, 0.16, 1.0), LordModelScript.rarity_color(rar)))
-		_target_name_lbl.text = "%s (+%d)" % [str(selected_item.get("name", "Ekipman")), cur_plus]
+		_target_name_lbl.text = tr("lordupgrademodal.item_plus_level") % [tr(str(selected_item.get("name", tr("common.equipment")))), cur_plus]
 		_target_name_lbl.add_theme_color_override("font_color", LordModelScript.rarity_color(rar))
-		_target_sub_lbl.text = "%s · %s" % [LordModelScript.rarity_label(rar), LordModelScript.format_item_short_bonus(selected_item)]
+		_target_sub_lbl.text = tr("common.item_summary") % [LordModelScript.rarity_label(rar), LordModelScript.format_item_short_bonus(selected_item)]
 		if cur_plus >= LordModelScript.MAX_PLUS:
-			_rate_lbl.text = "Eşya maksimum (+8) seviyesinde!"
+			_rate_lbl.text = tr("lordupgrademodal.esya_maksimum_8_seviyesinde")
 			_warn_lbl.hide()
 			_preview_box.hide()
 			_btn_preview.disabled = true
 			_btn_upgrade.disabled = true
 		else:
 			var rate := LordModelScript.upgrade_rate_for_plus(cur_plus)
-			_rate_lbl.text = "+%d → +%d Yükseltme · Başarı Oranı: %%%d" % [cur_plus, cur_plus + 1, rate]
+			_rate_lbl.text = tr("lordupgrademodal.d_d_yukseltme_basari_orani_d") % [cur_plus, cur_plus + 1, rate]
 			if rate < 100:
-				_warn_lbl.text = "⚠️ Dikkat: Başarısız olursa bu eşya ve parşömen kalıcı olarak YOK OLUR!"
+				_warn_lbl.text = tr("lordupgrademodal.dikkat_basarisiz_olursa_bu_esya_ve_parsomen_kalici_olara")
 				_warn_lbl.show()
 			else:
-				_warn_lbl.text = "✅ +%d → +%d seviyesinde yanma riski yoktur (%%100 başarı)." % [cur_plus, cur_plus + 1]
+				_warn_lbl.text = tr("lordupgrademodal.d_d_seviyesinde_yanma_riski_yoktur_100_basari") % [cur_plus, cur_plus + 1]
 				_warn_lbl.add_theme_color_override("font_color", Color(0.55, 0.94, 0.64))
 				_warn_lbl.show()
 			if rate < 100:
@@ -795,7 +795,7 @@ func _refresh_all() -> void:
 				if bool(pv.get("ok", false)):
 					var cur_txt := LordModelScript.format_item_short_bonus(selected_item, cur_plus)
 					var nxt_txt := LordModelScript.format_item_short_bonus(selected_item, cur_plus + 1)
-					_preview_lbl.text = "👁️ Önizleme (+%d → +%d):\nŞimdi: %s\nSonra: %s" % [cur_plus, cur_plus + 1, cur_txt, nxt_txt]
+					_preview_lbl.text = tr("lordupgrademodal.onizleme_d_d_simdi_s_sonra_s") % [cur_plus, cur_plus + 1, cur_txt, nxt_txt]
 					_preview_box.show()
 				else:
 					_preview_box.hide()
@@ -842,7 +842,7 @@ func _refresh_all() -> void:
 		sc_hb.add_child(sc_vb)
 
 		var sc_nl := Label.new()
-		sc_nl.text = "Geliştirme Parşömeni (x%d)" % scroll_cnt
+		sc_nl.text = tr("lordmodal.gelistirme_parsomeni_x_d") % scroll_cnt
 		sc_nl.add_theme_font_override("font", FontNunitoBold)
 		sc_nl.add_theme_font_size_override("font_size", 19)
 		sc_nl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.46) if is_placed_sc else Color(0.72, 0.92, 1.0))
@@ -850,7 +850,7 @@ func _refresh_all() -> void:
 		sc_vb.add_child(sc_nl)
 
 		var sc_sl := Label.new()
-		sc_sl.text = "✓ Örste Yerleştirildi (Çıkar)" if is_placed_sc else "Sürükle veya Dokun · Örse Koy"
+		sc_sl.text = tr("lordupgrademodal.orste_yerlestirildi_cikar") if is_placed_sc else tr("lordupgrademodal.surukle_veya_dokun_orse_koy")
 		sc_sl.add_theme_font_override("font", FontNunitoSemiBold)
 		sc_sl.add_theme_font_size_override("font_size", 15)
 		sc_sl.add_theme_color_override("font_color", Color(0.70, 0.96, 0.72) if is_placed_sc else Color(0.84, 0.88, 0.94))
@@ -862,9 +862,9 @@ func _refresh_all() -> void:
 	_empty_inv_lbl.visible = items.is_empty()
 	if items.is_empty():
 		if scroll_cnt > 0:
-			_empty_inv_lbl.text = "Geliştirilebilecek boşta ekipman bulunmuyor. Parşömeniniz hazır — takılı ekipmanı Lord ekranından çıkarıp geliştirebilirsiniz."
+			_empty_inv_lbl.text = tr("lordupgrademodal.gelistirilebilecek_bosta_ekipman_bulunmuyor_parsomeniniz")
 		else:
-			_empty_inv_lbl.text = "Geliştirilebilecek boşta ekipman bulunmuyor. Takılı ekipmanları önce Lord ekranından çıkarın."
+			_empty_inv_lbl.text = tr("lordupgrademodal.gelistirilebilecek_bosta_ekipman_bulunmuyor_takili_ekipm")
 	for it in items:
 		var iid := str(it.get("id", ""))
 		var plus := int(it.get("plus", 0))
@@ -905,7 +905,7 @@ func _refresh_all() -> void:
 		hb.add_child(tx_vb)
 
 		var nl := Label.new()
-		nl.text = "%s (+%d)" % [str(it.get("name", "Ekipman")), plus]
+		nl.text = tr("lordupgrademodal.item_plus_level") % [tr(str(it.get("name", tr("common.equipment")))), plus]
 		nl.add_theme_font_override("font", FontNunitoBold)
 		nl.add_theme_font_size_override("font_size", 19)
 		nl.add_theme_color_override("font_color", LordModelScript.rarity_color(rar))
@@ -964,9 +964,9 @@ func _on_upgrade_pressed() -> void:
 		var cur_p := int(pv.get("cur_plus", 0))
 		var nxt_p := int(pv.get("next_plus", 1))
 		_show_confirm_dialog(
-			"Geliştirmeyi Onayla",
-			"+%d → +%d başarı şansı %%%d.\nBaşarısız olursa eşya ve parşömen kalıcı olarak YOK OLUR!\nDevam edilsin mi?" % [cur_p, nxt_p, rate],
-			"🔥 Geliştir",
+			tr("Geliştirmeyi Onayla"),
+			tr("+%d → +%d başarı şansı %%%d.\nBaşarısız olursa eşya ve parşömen kalıcı olarak YOK OLUR!\nDevam edilsin mi?") % [cur_p, nxt_p, rate],
+			tr("🔥 Geliştir"),
 			func(): _execute_upgrade()
 		)
 	else:
@@ -979,15 +979,15 @@ func _execute_upgrade() -> void:
 		return
 	var res: Dictionary = lm.call("upgrade_item", _selected_item_id)
 	if not bool(res.get("ok", false)):
-		_show_beam(false, str(res.get("error", "Geliştirme yapılamadı.")))
+		_show_beam(false, str(res.get("error", tr("Geliştirme yapılamadı."))))
 		return
 	_preview_active = false
 	_placed_scroll_slot = -1
 	if bool(res.get("upgraded", false)):
-		_show_beam(true, "✨ GELİŞTİRME BAŞARILI! (+%d → +%d)" % [int(res.get("old_plus", 0)), int(res.get("new_plus", 1))])
+		_show_beam(true, tr("✨ GELİŞTİRME BAŞARILI! (+%d → +%d)") % [int(res.get("old_plus", 0)), int(res.get("new_plus", 1))])
 	else:
 		_selected_item_id = ""
-		_show_beam(false, "💥 GELİŞTİRME BAŞARISIZ! Eşya Yandı ve Yok Oldu!")
+		_show_beam(false, tr("💥 GELİŞTİRME BAŞARISIZ! Eşya Yandı ve Yok Oldu!"))
 	_refresh_all()
 
 
@@ -1036,9 +1036,9 @@ func _on_buy_scroll_diamonds_pressed() -> void:
 	var diamonds := _get_current_diamonds()
 	if diamonds >= DIAMOND_COST:
 		_show_confirm_dialog(
-			"5 Elmas ile Parşömen Satın Al",
-			"1 adet Lord Geliştirme Parşömeni satın almak için 5 Elmas kullanılacaktır.\n(Mevcut Elmas: %d)\n\nOnaylıyor musunuz?" % diamonds,
-			"Evet (5 Elmas)",
+			tr("5 Elmas ile Parşömen Satın Al"),
+			tr("1 adet Lord Geliştirme Parşömeni satın almak için 5 Elmas kullanılacaktır.\n(Mevcut Elmas: %d)\n\nOnaylıyor musunuz?") % diamonds,
+			tr("Evet (5 Elmas)"),
 			func(): _execute_buy_scroll_with_diamonds()
 		)
 	else:
@@ -1058,21 +1058,21 @@ func _execute_buy_scroll_with_diamonds() -> void:
 	var loop := Engine.get_main_loop()
 	var sm: Node = (loop as SceneTree).root.get_node_or_null("StoreManager") if loop is SceneTree and (loop as SceneTree).root != null else null
 	if sm == null or not sm.has_method("buy_scroll"):
-		_show_beam(false, "Mağaza servisi hazır değil.")
+		_show_beam(false, tr("Mağaza servisi hazır değil."))
 		return
 	var res: Dictionary = sm.call("buy_scroll", "lord_upgrade_scroll", 1)
 	if bool(res.get("ok", false)):
-		_show_beam(true, "💎 5 Elmas ile Geliştirme Parşömeni alındı! Envanterden örse ekleyin.")
+		_show_beam(true, tr("💎 5 Elmas ile Geliştirme Parşömeni alındı! Envanterden örse ekleyin."))
 	else:
-		_show_beam(false, str(res.get("error", "Elmas ile satın alma başarısız.")))
+		_show_beam(false, str(res.get("error", tr("Elmas ile satın alma başarısız."))))
 	_refresh_all()
 
 
 func _prompt_buy_scroll_with_resources(auto_place_slot: int = -1) -> void:
 	_show_confirm_dialog(
-		"Geliştirme Parşömeni Satın Al",
-		"1 adet Lord Geliştirme Parşömeni satın almak için aktif köy deposundan:\n• 5.000 Odun\n• 5.000 Taş\n• 5.000 Demir\nharcanacaktır. Onaylıyor musunuz?",
-		"📜 Satın Al",
+		tr("Geliştirme Parşömeni Satın Al"),
+		tr("1 adet Lord Geliştirme Parşömeni satın almak için aktif köy deposundan:\n• 5.000 Odun\n• 5.000 Taş\n• 5.000 Demir\nharcanacaktır. Onaylıyor musunuz?"),
+		tr("📜 Satın Al"),
 		func():
 			var lm := _lord_mgr()
 			if lm == null:
@@ -1083,9 +1083,9 @@ func _prompt_buy_scroll_with_resources(auto_place_slot: int = -1) -> void:
 					_placed_scroll_slot = auto_place_slot
 				elif _placed_scroll_slot < 0:
 					_placed_scroll_slot = 0
-				_show_beam(true, "📜 Geliştirme Parşömeni alındı!")
+				_show_beam(true, tr("📜 Geliştirme Parşömeni alındı!"))
 			else:
-				_show_beam(false, str(res.get("error", "Satın alma başarısız.")))
+				_show_beam(false, str(res.get("error", tr("Satın alma başarısız."))))
 			_refresh_all()
 	)
 
@@ -1145,7 +1145,7 @@ func _show_confirm_dialog(title_txt: String, body_txt: String, ok_txt: String, o
 
 	var b_no := Button.new()
 	b_no.name = "BtnConfirmDialogNo"
-	b_no.text = "İptal"
+	b_no.text = tr("common.cancel_plain")
 	b_no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b_no.custom_minimum_size = Vector2(0, 56)
 	_style_btn(b_no, Color(0.24, 0.20, 0.26, 0.96), Color(0.65, 0.62, 0.72, 0.9), Color(0.95, 0.95, 0.98))

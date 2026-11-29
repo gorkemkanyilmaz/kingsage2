@@ -67,18 +67,28 @@ func _ready() -> void:
 	_style_legal_buttons()
 	_refresh_blocked_button()
 	_setup_language_selector()
-	if not LocalizationManager.locale_changed.is_connected(_on_locale_changed):
-		LocalizationManager.locale_changed.connect(_on_locale_changed)
+	var lm = _localization()
+	if lm != null and not lm.locale_changed.is_connected(_on_locale_changed):
+		lm.locale_changed.connect(_on_locale_changed)
+
+
+func _localization():
+	if not is_inside_tree():
+		return null
+	return get_node_or_null("/root/LocalizationManager")
 
 
 func _setup_language_selector() -> void:
 	if language_option == null:
 		return
+	var lm = _localization()
+	if lm == null:
+		return
 	language_option.clear()
-	var locales: Array = LocalizationManager.get_supported_locales()
+	var locales: Array = lm.get_supported_locales()
 	for i in range(locales.size()):
 		var code := str(locales[i])
-		language_option.add_item(LocalizationManager.get_locale_label(code), i)
+		language_option.add_item(lm.get_locale_label(code), i)
 		language_option.set_item_metadata(i, code)
 	_sync_language_selector()
 	if not language_option.item_selected.is_connected(_on_language_selected):
@@ -88,7 +98,10 @@ func _setup_language_selector() -> void:
 func _sync_language_selector() -> void:
 	if language_option == null:
 		return
-	var current := LocalizationManager.get_locale()
+	var lm = _localization()
+	if lm == null:
+		return
+	var current: String = str(lm.get_locale())
 	for i in range(language_option.item_count):
 		if str(language_option.get_item_metadata(i)) == current:
 			language_option.select(i)
@@ -98,10 +111,13 @@ func _sync_language_selector() -> void:
 func _on_language_selected(index: int) -> void:
 	if language_option == null:
 		return
-	var code := str(language_option.get_item_metadata(index))
-	if code.is_empty() or code == LocalizationManager.get_locale():
+	var lm = _localization()
+	if lm == null:
 		return
-	LocalizationManager.set_locale(code)
+	var code := str(language_option.get_item_metadata(index))
+	if code.is_empty() or code == str(lm.get_locale()):
+		return
+	lm.set_locale(code)
 
 
 func _on_locale_changed(_code: String) -> void:

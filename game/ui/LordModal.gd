@@ -170,7 +170,7 @@ func play_starter_gift_effect(items: Array) -> void:
 	card.add_child(vb)
 
 	var hdr := Label.new()
-	hdr.text = "✨ KRALİYET HEDİYESİ! ✨"
+	hdr.text = tr("lordmodal.kraliyet_hediyesi")
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hdr.add_theme_font_override("font", FontCinzelBold)
@@ -179,7 +179,7 @@ func play_starter_gift_effect(items: Array) -> void:
 	vb.add_child(hdr)
 
 	var sub := Label.new()
-	sub.text = "Lord envanterine 3 başlangıç ekipmanı (+0) eklendi!"
+	sub.text = tr("lordmodal.lord_envanterine_3_baslangic_ekipmani_0_eklendi")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -218,7 +218,7 @@ func play_starter_gift_effect(items: Array) -> void:
 		tvb.add_child(tr)
 		var lbl := Label.new()
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.text = "+%d %s" % [int(d.get("plus", 0)), str(d.get("name", "Ekipman"))]
+		lbl.text = tr("common.item_plus") % [int(d.get("plus", 0)), str(d.get("name", tr("common.equipment")))]
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lbl.add_theme_font_override("font", FontNunitoBold)
@@ -230,7 +230,7 @@ func play_starter_gift_effect(items: Array) -> void:
 
 	var btn_confirm := Button.new()
 	btn_confirm.name = "BtnGiftConfirm"
-	btn_confirm.text = "Tamam"
+	btn_confirm.text = tr("common.ok")
 	btn_confirm.custom_minimum_size = Vector2(260, 56)
 	btn_confirm.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn_confirm.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -331,14 +331,14 @@ func _build_ui() -> void:
 	hdr.add_child(title_vb)
 
 	_title_lbl = Label.new()
-	_title_lbl.text = "👑 LORD"
+	_title_lbl.text = tr("lordmodal.lord")
 	_title_lbl.add_theme_font_override("font", FontCinzelBold)
 	_title_lbl.add_theme_font_size_override("font_size", 28)
 	_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 	title_vb.add_child(_title_lbl)
 
 	_status_lbl = Label.new()
-	_status_lbl.text = "🟢 Savaşa Hazır"
+	_status_lbl.text = tr("lordmodal.savasa_hazir")
 	_status_lbl.add_theme_font_override("font", FontNunitoBold)
 	_status_lbl.add_theme_font_size_override("font_size", 18)
 	_status_lbl.add_theme_color_override("font_color", Color(0.55, 0.95, 0.65))
@@ -346,7 +346,7 @@ func _build_ui() -> void:
 
 	var btn_upgrade := Button.new()
 	btn_upgrade.name = "BtnOpenLordUpgrade"
-	btn_upgrade.text = "⚒️ Ekipman Geliştir"
+	btn_upgrade.text = tr("lordmodal.ekipman_gelistir")
 	btn_upgrade.custom_minimum_size = Vector2(240, 52)
 	_style_btn(btn_upgrade, Color(0.54, 0.30, 0.08, 0.98), Color(1.0, 0.84, 0.34, 1.0), Color(1.0, 0.96, 0.84))
 	btn_upgrade.pressed.connect(func(): open_upgrade_modal())
@@ -477,7 +477,7 @@ func _build_ui() -> void:
 	inv_vb.add_child(inv_hdr)
 
 	var inv_t := Label.new()
-	inv_t.text = "🎒 LORD ENVANTERİ"
+	inv_t.text = tr("lordmodal.lord_envanteri")
 	inv_t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inv_t.add_theme_font_override("font", FontCinzelBold)
 	inv_t.add_theme_font_size_override("font_size", 22)
@@ -492,7 +492,7 @@ func _build_ui() -> void:
 	]:
 		var fkey := str(fdef["key"])
 		var fb := Button.new()
-		fb.text = str(fdef["label"])
+		fb.text = tr(str(fdef["label"]))
 		fb.custom_minimum_size = Vector2(110, 42)
 		fb.pressed.connect(func():
 			_inv_filter = fkey
@@ -509,7 +509,7 @@ func _build_ui() -> void:
 	inv_vb.add_child(_inv_grid)
 
 	_empty_inv_lbl = Label.new()
-	_empty_inv_lbl.text = "Envanterde boşta ekipman yok. Haydut köylerine saldırarak yeni ekipman düşürebilirsiniz!"
+	_empty_inv_lbl.text = tr("lordmodal.envanterde_bosta_ekipman_yok_haydut_koylerine_saldirarak")
 	_empty_inv_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty_inv_lbl.add_theme_font_override("font", FontNunitoSemiBold)
 	_empty_inv_lbl.add_theme_font_size_override("font_size", 19)
@@ -596,8 +596,8 @@ func _refresh_all() -> void:
 		return
 	var lm := _lord_mgr()
 	var gs: Node = Engine.get_main_loop().root.get_node_or_null("GameState") if Engine.get_main_loop() is SceneTree else null
-	var p_name := str(gs.player.get("name", "Hükümdar")) if gs != null else "Hükümdar"
-	_title_lbl.text = "👑 LORD %s" % p_name.to_upper()
+	var p_name := str(gs.player.get("name", tr("Hükümdar"))) if gs != null else tr("Hükümdar")
+	_title_lbl.text = tr("lordmodal.lord_s") % p_name.to_upper()
 
 	if lm == null:
 		return
@@ -608,28 +608,28 @@ func _refresh_all() -> void:
 		var rem := int(lm.call("get_injury_remaining_secs"))
 		var mm := rem / 60
 		var ss := rem % 60
-		_status_lbl.text = "🩸 Yaralı · İyileşme: %02d:%02d (Ekipmanlar Güvende)" % [mm, ss]
+		_status_lbl.text = tr("lordmodal.yarali_iyilesme_02d_02d_ekipmanlar_guvende") % [mm, ss]
 		_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.50, 0.45))
 	else:
-		_status_lbl.text = "🟢 Savaşa Hazır · Kuşanılmış: %d / 13" % int(stats.get("equipped_count", 0))
+		_status_lbl.text = tr("lordmodal.savasa_hazir_kusanilmis_d_13") % int(stats.get("equipped_count", 0))
 		_status_lbl.add_theme_color_override("font_color", Color(0.55, 0.95, 0.65))
 
-	_hp_lbl.text = "❤️ HP: %d" % int(stats.get("hp", 500))
-	_atk_lbl.text = "⚔️ Saldırı: %d (+%%%.1f)" % [int(stats.get("attack", 120)), float(stats.get("attack_pct", 0.0))]
-	_def_lbl.text = "🛡️ Savunma: %d (+%%%.1f)" % [int(stats.get("defense", 100)), float(stats.get("defense_pct", 0.0))]
+	_hp_lbl.text = tr("lordmodal.hp_d") % int(stats.get("hp", 500))
+	_atk_lbl.text = tr("lordmodal.attack_stat") % [int(stats.get("attack", 120)), float(stats.get("attack_pct", 0.0))]
+	_def_lbl.text = tr("lordmodal.defense_stat") % [int(stats.get("defense", 100)), float(stats.get("defense_pct", 0.0))]
 
 	var ab_parts: Array[String] = []
 	if float(stats.get("infantry_atk_pct", 0.0)) > 0.0:
-		ab_parts.append("Piyade +%%%.1f" % float(stats["infantry_atk_pct"]))
+		ab_parts.append(tr("Piyade +%%%.1f") % float(stats["infantry_atk_pct"]))
 	if float(stats.get("archer_atk_pct", 0.0)) > 0.0:
-		ab_parts.append("Okçu +%%%.1f" % float(stats["archer_atk_pct"]))
+		ab_parts.append(tr("Okçu +%%%.1f") % float(stats["archer_atk_pct"]))
 	if float(stats.get("cavalry_def_pct", 0.0)) > 0.0:
-		ab_parts.append("Süvari Sav. +%%%.1f" % float(stats["cavalry_def_pct"]))
+		ab_parts.append(tr("Süvari Sav. +%%%.1f") % float(stats["cavalry_def_pct"]))
 	if float(stats.get("army_hp_pct", 0.0)) > 0.0:
-		ab_parts.append("Ordu HP +%%%.1f" % float(stats["army_hp_pct"]))
-	_army_lbl.text = "Ordu Bonusu: " + (" · ".join(ab_parts) if not ab_parts.is_empty() else "Yok (Nadir/Aksesuar kuşanın)")
+		ab_parts.append(tr("Ordu HP +%%%.1f") % float(stats["army_hp_pct"]))
+	_army_lbl.text = tr("lordmodal.ordu_bonusu") + (" · ".join(ab_parts) if not ab_parts.is_empty() else tr("lordmodal.yok_nadir_aksesuar_kusanin"))
 	var scroll_cnt := int(ld.get("upgrade_scrolls", 0))
-	_scrolls_lbl.text = "📜 Parşömen: %d" % scroll_cnt
+	_scrolls_lbl.text = tr("lordmodal.parsomen_d") % scroll_cnt
 
 	var eq_cnt := int(stats.get("equipped_count", 0))
 	var rare_glow := false
@@ -646,9 +646,9 @@ func _refresh_all() -> void:
 		if item.is_empty():
 			ic.texture = load(LordModelScript.icon_path_for(str(sdef["slot_type"]))) as Texture2D
 			ic.modulate = Color(0.45, 0.45, 0.50, 0.42)
-			top_l.text = str(sdef["name"])
+			top_l.text = tr(str(sdef["name"]))
 			top_l.add_theme_color_override("font_color", Color(0.65, 0.66, 0.72))
-			sub_l.text = "[Boş Slot]"
+			sub_l.text = tr("lordmodal.bos_slot")
 			sub_l.add_theme_color_override("font_color", Color(0.48, 0.50, 0.56))
 			_style_btn(btn, Color(0.08, 0.08, 0.12, 0.92), Color(0.32, 0.34, 0.42, 0.70), Color(0.7, 0.7, 0.75))
 		else:
@@ -659,7 +659,7 @@ func _refresh_all() -> void:
 				rare_glow = true
 			ic.texture = load(LordModelScript.icon_path_for(str(item.get("slot_type", sdef["slot_type"])))) as Texture2D
 			ic.modulate = Color(1, 1, 1, 1)
-			top_l.text = "+%d %s" % [plus, str(item.get("name", sdef["name"]))]
+			top_l.text = tr("common.item_plus") % [plus, tr(str(item.get("name", sdef["name"])))]
 			top_l.add_theme_color_override("font_color", rc)
 			sub_l.text = LordModelScript.format_item_short_bonus(item)
 			sub_l.add_theme_color_override("font_color", Color(0.88, 0.90, 0.94))
@@ -716,7 +716,7 @@ func _refresh_all() -> void:
 		sc_hb.add_child(sc_tx_vb)
 
 		var sc_nl := Label.new()
-		sc_nl.text = "Geliştirme Parşömeni (x%d)" % scroll_cnt
+		sc_nl.text = tr("lordmodal.gelistirme_parsomeni_x_d") % scroll_cnt
 		sc_nl.clip_text = true
 		sc_nl.add_theme_font_override("font", FontNunitoBold)
 		sc_nl.add_theme_font_size_override("font_size", 19)
@@ -725,7 +725,7 @@ func _refresh_all() -> void:
 		sc_tx_vb.add_child(sc_nl)
 
 		var sc_sl := Label.new()
-		sc_sl.text = "Ekipman Geliştirme · Örs Ekranında Kullan"
+		sc_sl.text = tr("lordmodal.ekipman_gelistirme_ors_ekraninda_kullan")
 		sc_sl.clip_text = true
 		sc_sl.add_theme_font_override("font", FontNunitoSemiBold)
 		sc_sl.add_theme_font_size_override("font_size", 16)
@@ -786,7 +786,7 @@ func _refresh_all() -> void:
 		hb.add_child(tx_vb)
 
 		var nl := Label.new()
-		nl.text = "+%d %s [%s]" % [plus, str(it.get("name", "Ekipman")), LordModelScript.rarity_label(rar)]
+		nl.text = tr("lordmodal.d_s_s") % [plus, tr(str(it.get("name", tr("common.equipment")))), tr(LordModelScript.rarity_label(rar))]
 		nl.clip_text = true
 		nl.add_theme_font_override("font", FontNunitoBold)
 		nl.add_theme_font_size_override("font_size", 19)
@@ -820,11 +820,11 @@ func _on_slot_pressed(slot_key: String) -> void:
 		c.queue_free()
 
 	var equipped_item: Dictionary = lm.call("get_equipped_item", slot_key)
-	title.text = "🛡️ %s Slotu (%s)" % [str(sdef.get("name", slot_key)), LordModelScript.slot_type_name(str(sdef.get("slot_type", "")))]
+	title.text = tr("lordmodal.s_slotu_s") % [tr(str(sdef.get("name", slot_key))), tr(LordModelScript.slot_type_name(str(sdef.get("slot_type", ""))))]
 
 	if not equipped_item.is_empty():
 		var cur_lbl := Label.new()
-		cur_lbl.text = "Takılı: +%d %s · %s" % [int(equipped_item.get("plus", 0)), str(equipped_item.get("name", "")), LordModelScript.format_item_short_bonus(equipped_item)]
+		cur_lbl.text = tr("lordmodal.takili_d_s_s") % [int(equipped_item.get("plus", 0)), tr(str(equipped_item.get("name", ""))), LordModelScript.format_item_short_bonus(equipped_item)]
 		cur_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cur_lbl.add_theme_font_override("font", FontNunitoBold)
 		cur_lbl.add_theme_font_size_override("font_size", 20)
@@ -833,7 +833,7 @@ func _on_slot_pressed(slot_key: String) -> void:
 
 		var btn_unequip := Button.new()
 		btn_unequip.name = "BtnSlotUnequip"
-		btn_unequip.text = "📤 Eşyayı Çıkar (Envantere Geri Al)"
+		btn_unequip.text = tr("lordmodal.esyayi_cikar_envantere_geri_al")
 		btn_unequip.custom_minimum_size = Vector2(0, 56)
 		_style_btn(btn_unequip, Color(0.36, 0.16, 0.16, 0.98), Color(0.95, 0.50, 0.48, 1.0), Color(1, 0.94, 0.94))
 		btn_unequip.pressed.connect(func():
@@ -846,7 +846,7 @@ func _on_slot_pressed(slot_key: String) -> void:
 	var matching: Array[Dictionary] = lm.call("get_unequipped_items", str(sdef.get("slot_type", "")))
 	if matching.is_empty():
 		var empty_l := Label.new()
-		empty_l.text = "Bu slota takılabilecek boşta eşya yok."
+		empty_l.text = tr("lordmodal.bu_slota_takilabilecek_bosta_esya_yok")
 		empty_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty_l.add_theme_font_override("font", FontNunitoSemiBold)
 		empty_l.add_theme_font_size_override("font_size", 19)
@@ -858,7 +858,7 @@ func _on_slot_pressed(slot_key: String) -> void:
 			var rar := str(it.get("rarity", "common"))
 			var rc := LordModelScript.rarity_color(rar)
 			var b := Button.new()
-			b.text = "⚔️ Kuşan: +%d %s (%s)" % [int(it.get("plus", 0)), str(it.get("name", "")), LordModelScript.format_item_short_bonus(it)]
+			b.text = tr("lordmodal.kusan_d_s_s") % [int(it.get("plus", 0)), tr(str(it.get("name", ""))), LordModelScript.format_item_short_bonus(it)]
 			b.custom_minimum_size = Vector2(0, 58)
 			_style_btn(b, Color(0.14, 0.24, 0.18, 0.98), rc, Color(0.98, 0.96, 0.88))
 			b.pressed.connect(func():
@@ -893,23 +893,23 @@ func _open_item_detail(item_id: String) -> void:
 	var act_hb := _item_detail_overlay.find_child("DetailActions", true, false) as HBoxContainer
 
 	icon_tr.texture = load(LordModelScript.icon_path_for(st_type)) as Texture2D
-	name_l.text = "+%d %s" % [plus, str(item.get("name", "Ekipman"))]
+	name_l.text = tr("common.item_plus") % [plus, tr(str(item.get("name", tr("common.equipment"))))]
 	name_l.add_theme_color_override("font_color", LordModelScript.rarity_color(rar))
 
-	var slot_txt := str(LordModelScript.get_slot_def(eq_slot).get("name", eq_slot)) if not eq_slot.is_empty() else ("%s (Envanterde)" % LordModelScript.slot_type_name(st_type))
+	var slot_txt := tr(str(LordModelScript.get_slot_def(eq_slot).get("name", eq_slot))) if not eq_slot.is_empty() else (tr("%s (Envanterde)") % tr(LordModelScript.slot_type_name(st_type)))
 	var lines: Array[String] = [
-		"Nadirlik: %s" % LordModelScript.rarity_label(rar),
-		"Slot: %s · Seviye: +%d / +8" % [slot_txt, plus],
-		"Saldırı Bonusu: +%d (%%%.1f)" % [int(stats.get("attack", 0)), float(stats.get("attack_pct", 0.0))],
-		"Savunma Bonusu: +%d (%%%.1f)" % [int(stats.get("defense", 0)), float(stats.get("defense_pct", 0.0))],
-		"Lord HP Katkısı: +%d" % int(stats.get("hp", 0)),
+		tr("Nadirlik: %s") % tr(LordModelScript.rarity_label(rar)),
+		tr("Slot: %s · Seviye: +%d / +8") % [slot_txt, plus],
+		tr("Saldırı Bonusu: +%d (%%%.1f)") % [int(stats.get("attack", 0)), float(stats.get("attack_pct", 0.0))],
+		tr("Savunma Bonusu: +%d (%%%.1f)") % [int(stats.get("defense", 0)), float(stats.get("defense_pct", 0.0))],
+		tr("Lord HP Katkısı: +%d") % int(stats.get("hp", 0)),
 	]
 	var ab_t := str(stats.get("army_bonus_type", ""))
 	if not ab_t.is_empty():
-		lines.append("Ordu Bonusu: %s +%%%.1f" % [LordModelScript.army_bonus_label(ab_t), float(stats.get("army_bonus_pct", 0.0))])
+		lines.append(tr("Ordu Bonusu: %s +%%%.1f") % [tr(LordModelScript.army_bonus_label(ab_t)), float(stats.get("army_bonus_pct", 0.0))])
 	var src := str(item.get("source", ""))
 	if not src.is_empty():
-		lines.append("Kaynak: %s" % src)
+		lines.append(tr("Kaynak: %s") % tr(src))
 	body_l.text = "\n".join(lines)
 
 	for ch in act_hb.get_children():
@@ -929,7 +929,7 @@ func _open_item_detail(item_id: String) -> void:
 				break
 		var btn_eq := Button.new()
 		btn_eq.name = "BtnDetailEquip"
-		btn_eq.text = "⚔️ Kuşan (%s)" % str(LordModelScript.get_slot_def(chosen_slot).get("name", chosen_slot))
+		btn_eq.text = tr("lordmodal.kusan_s") % tr(str(LordModelScript.get_slot_def(chosen_slot).get("name", chosen_slot)))
 		btn_eq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn_eq.custom_minimum_size = Vector2(0, 56)
 		_style_btn(btn_eq, Color(0.16, 0.42, 0.24, 0.98), Color(0.55, 0.94, 0.65, 1.0), Color(1, 1, 1))
@@ -941,7 +941,7 @@ func _open_item_detail(item_id: String) -> void:
 		act_hb.add_child(btn_eq)
 
 		var btn_upg := Button.new()
-		btn_upg.text = "⚒️ Geliştir"
+		btn_upg.text = tr("lordmodal.gelistir")
 		btn_upg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn_upg.custom_minimum_size = Vector2(0, 56)
 		_style_btn(btn_upg, Color(0.54, 0.30, 0.08, 0.98), Color(1.0, 0.84, 0.34, 1.0), Color(1, 0.96, 0.84))
@@ -953,7 +953,7 @@ func _open_item_detail(item_id: String) -> void:
 	else:
 		var btn_un := Button.new()
 		btn_un.name = "BtnDetailUnequip"
-		btn_un.text = "📤 Slottan Çıkar"
+		btn_un.text = tr("lordmodal.slottan_cikar")
 		btn_un.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn_un.custom_minimum_size = Vector2(0, 56)
 		_style_btn(btn_un, Color(0.36, 0.16, 0.16, 0.98), Color(0.95, 0.50, 0.48, 1.0), Color(1, 0.94, 0.94))

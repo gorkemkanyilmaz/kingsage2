@@ -349,17 +349,17 @@ static func bonus_training_speed_multiplier(bonus_type: String) -> float:
 static func bonus_effect_text(bonus_type: String) -> String:
 	match bonus_type:
 		"wood":
-			return "Odun üretimi +%d" % BONUS_RESOURCE_PERCENT
+			return TranslationServer.translate("Odun üretimi +%d") % BONUS_RESOURCE_PERCENT
 		"stone":
-			return "Taş üretimi +%d" % BONUS_RESOURCE_PERCENT
+			return TranslationServer.translate("Taş üretimi +%d") % BONUS_RESOURCE_PERCENT
 		"iron":
-			return "Demir üretimi +%d" % BONUS_RESOURCE_PERCENT
+			return TranslationServer.translate("Demir üretimi +%d") % BONUS_RESOURCE_PERCENT
 		"citizen":
-			return "Vatandaş sayısı +%d" % BONUS_CITIZEN_PERCENT
+			return TranslationServer.translate("Vatandaş sayısı +%d") % BONUS_CITIZEN_PERCENT
 		"training":
-			return "Birim eğitimi +%d daha hızlı" % BONUS_TRAINING_PERCENT
+			return TranslationServer.translate("Birim eğitimi +%d daha hızlı") % BONUS_TRAINING_PERCENT
 		"production":
-			return "Tüm hammadde üretimi +%d" % BONUS_PRODUCTION_PERCENT
+			return TranslationServer.translate("Tüm hammadde üretimi +%d") % BONUS_PRODUCTION_PERCENT
 	return ""
 
 

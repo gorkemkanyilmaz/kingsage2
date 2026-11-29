@@ -169,12 +169,12 @@ func equip_item(slot_key: String, item_id: String) -> Dictionary:
 	var ld := ensure_lord_state()
 	var sdef := LordModelScript.get_slot_def(slot_key)
 	if sdef.is_empty():
-		return {"ok": false, "error": "Geçersiz ekipman slotu."}
+		return {"ok": false, "error": TranslationServer.translate("Geçersiz ekipman slotu.")}
 	var item := LordModelScript.find_item_in_list(ld["inventory"] as Array, item_id)
 	if item.is_empty():
-		return {"ok": false, "error": "Eşya envanterde bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Eşya envanterde bulunamadı.")}
 	if str(item.get("slot_type", "")) != str(sdef.get("slot_type", "")):
-		return {"ok": false, "error": "Bu eşya %s slotuna takılamaz." % str(sdef.get("name", slot_key))}
+		return {"ok": false, "error": TranslationServer.translate("Bu eşya %s slotuna takılamaz.") % str(sdef.get("name", slot_key))}
 
 	var eq := ld["equipped"] as Dictionary
 	# Aynı item başka slotta takılıysa önce oradan çıkar (kopyalama/çift takma imkansız)
@@ -190,11 +190,11 @@ func unequip_slot(slot_key: String) -> Dictionary:
 	var ld := ensure_lord_state()
 	var sdef := LordModelScript.get_slot_def(slot_key)
 	if sdef.is_empty():
-		return {"ok": false, "error": "Geçersiz ekipman slotu."}
+		return {"ok": false, "error": TranslationServer.translate("Geçersiz ekipman slotu.")}
 	var eq := ld["equipped"] as Dictionary
 	var iid := str(eq.get(slot_key, ""))
 	if iid.is_empty():
-		return {"ok": false, "error": "Bu slotta takılı eşya yok."}
+		return {"ok": false, "error": TranslationServer.translate("Bu slotta takılı eşya yok.")}
 	eq[slot_key] = ""
 	_persist_and_notify(false)
 	return {"ok": true, "slot_key": slot_key, "stats": LordModelScript.compute_lord_stats(ld)}
@@ -204,12 +204,12 @@ func preview_upgrade(item_id: String) -> Dictionary:
 	var ld := ensure_lord_state()
 	var item := LordModelScript.find_item_in_list(ld["inventory"] as Array, item_id)
 	if item.is_empty():
-		return {"ok": false, "error": "Eşya bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Eşya bulunamadı.")}
 	if LordModelScript.is_item_equipped(ld, item_id):
-		return {"ok": false, "error": "Takılı eşya geliştirilemez. Önce eşyayı çıkarın."}
+		return {"ok": false, "error": TranslationServer.translate("Takılı eşya geliştirilemez. Önce eşyayı çıkarın.")}
 	var cur_plus := int(item.get("plus", 0))
 	if cur_plus >= LordModelScript.MAX_PLUS:
-		return {"ok": false, "error": "Bu eşya maksimum (+%d) seviyede." % LordModelScript.MAX_PLUS}
+		return {"ok": false, "error": TranslationServer.translate("Bu eşya maksimum (+%d) seviyede.") % LordModelScript.MAX_PLUS}
 	var next_plus := cur_plus + 1
 	var rate := LordModelScript.upgrade_rate_for_plus(cur_plus)
 	return {
@@ -233,18 +233,18 @@ func upgrade_item(item_id: String, force_roll: int = -1) -> Dictionary:
 			item_idx = i
 			break
 	if item_idx < 0:
-		return {"ok": false, "error": "Eşya envanterde bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Eşya envanterde bulunamadı.")}
 	if LordModelScript.is_item_equipped(ld, item_id):
-		return {"ok": false, "error": "Takılı eşyalar geliştirilemez. Önce eşyayı çıkarın."}
+		return {"ok": false, "error": TranslationServer.translate("Takılı eşyalar geliştirilemez. Önce eşyayı çıkarın.")}
 
 	var item := inv[item_idx] as Dictionary
 	var cur_plus := int(item.get("plus", 0))
 	if cur_plus >= LordModelScript.MAX_PLUS:
-		return {"ok": false, "error": "Eşya zaten maksimum (+%d) seviyede." % LordModelScript.MAX_PLUS}
+		return {"ok": false, "error": TranslationServer.translate("Eşya zaten maksimum (+%d) seviyede.") % LordModelScript.MAX_PLUS}
 
 	var scrolls := maxi(0, int(ld.get("upgrade_scrolls", 0)))
 	if scrolls < 1:
-		return {"ok": false, "error": "Envanterde Geliştirme Parşömeni yok."}
+		return {"ok": false, "error": TranslationServer.translate("Envanterde Geliştirme Parşömeni yok.")}
 
 	var rate := LordModelScript.upgrade_rate_for_plus(cur_plus)
 	var roll := force_roll
@@ -314,19 +314,19 @@ func upgrade_item(item_id: String, force_roll: int = -1) -> Dictionary:
 func buy_scroll_with_resources() -> Dictionary:
 	var gs := _autoload("GameState")
 	if gs == null or not gs.has_method("get_active_village"):
-		return {"ok": false, "error": "Aktif köy bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Aktif köy bulunamadı.")}
 	var v: Dictionary = gs.call("get_active_village")
 	if v.is_empty():
-		return {"ok": false, "error": "Aktif köy bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Aktif köy bulunamadı.")}
 	if typeof(v.get("resources")) != TYPE_DICTIONARY:
-		return {"ok": false, "error": "Köy deposu hazır değil."}
+		return {"ok": false, "error": TranslationServer.translate("Köy deposu hazır değil.")}
 	var res := v["resources"] as Dictionary
 	var cost: Dictionary = LordModelScript.SCROLL_RESOURCE_COST
 	for rk in ["wood", "stone", "iron"]:
 		var need := int(cost.get(rk, 5000))
 		var have := int(floor(float(res.get(rk, 0))))
 		if have < need:
-			return {"ok": false, "error": "Yetersiz hammadde! Her hammaddeden 5.000 adet gerekir."}
+			return {"ok": false, "error": TranslationServer.translate("Yetersiz hammadde! Her hammaddeden 5.000 adet gerekir.")}
 
 	for rk in ["wood", "stone", "iron"]:
 		var need := int(cost.get(rk, 5000))
@@ -360,20 +360,20 @@ func grant_bandit_drop(bandit_level: int, village_name: String = "", seed_hint: 
 		if lvl < 10 and (lvl == 3 or lvl == 5 or lvl == 7):
 			push_speech(
 				"bandit_unlock",
-				"Yeni Haydut Seviyesi!",
-				"Sv.%d Haydut Köyünü aştın! Haritada Sv.%d+ köylerinden daha nadir ganimet düşürebilirsin." % [lvl, lvl + 1],
+				tr("Yeni Haydut Seviyesi!"),
+				tr("Sv.%d Haydut Köyünü aştın! Haritada Sv.%d+ köylerinden daha nadir ganimet düşürebilirsin.") % [lvl, lvl + 1],
 				"lord_screen",
 				""
 			)
 
-	var rar_tr := LordModelScript.rarity_label(str(item.get("rarity", "common")))
+	var rar_tr := tr(LordModelScript.rarity_label(str(item.get("rarity", "common"))))
 	push_speech(
 		"item_drop",
-		"Yeni Ekipman Kazandın!",
-		"%s yağmasından [%s] %s (+%d) elde ettin!" % [
-			village_name if not village_name.is_empty() else ("Haydut Köyü Sv.%d" % lvl),
+		tr("Yeni Ekipman Kazandın!"),
+		tr("%s yağmasından [%s] %s (+%d) elde ettin!") % [
+			village_name if not village_name.is_empty() else (tr("Haydut Köyü Sv.%d") % lvl),
 			rar_tr,
-			str(item.get("name", "Ekipman")),
+			tr(str(item.get("name", tr("Ekipman")))),
 			int(item.get("plus", 0)),
 		],
 		"item_detail",
@@ -396,10 +396,10 @@ func grant_minigame_accessory(slot_type: String = "", rarity: String = "uncommon
 	(ld["inventory"] as Array).append(item)
 	push_speech(
 		"minigame_reward",
-		"Mini Oyun Aksesuarı!",
-		"[%s] %s (+%d) Lord envanterine eklendi!" % [
-			LordModelScript.rarity_label(str(item.get("rarity", "uncommon"))),
-			str(item.get("name", "Aksesuar")),
+		tr("Mini Oyun Aksesuarı!"),
+		tr("[%s] %s (+%d) Lord envanterine eklendi!") % [
+			tr(LordModelScript.rarity_label(str(item.get("rarity", "uncommon")))),
+			tr(str(item.get("name", tr("Aksesuar")))),
 			int(item.get("plus", 0)),
 		],
 		"item_detail",
@@ -474,8 +474,8 @@ func injure_lord(loss_ratio: float = 0.5, now_u: int = 0) -> int:
 	var mins := int(ceil(float(dur) / 60.0))
 	push_speech(
 		"lord_injured",
-		"Lord Yaralandı!",
-		"Savaşta ağır darbe aldım. Ekipmanlarım güvende ancak %d dakika iyileşmem gerekiyor." % mins,
+		tr("Lord Yaralandı!"),
+		tr("Savaşta ağır darbe aldım. Ekipmanlarım güvende ancak %d dakika iyileşmem gerekiyor.") % mins,
 		"lord_screen",
 		""
 	)
@@ -500,8 +500,8 @@ func tick_recovery(now_u: int = 0) -> bool:
 		ld["recovery_notified_until"] = until
 		push_speech(
 			"lord_recovered",
-			"Lord İyileşti!",
-			"Yaralarım tamamen kapandı, tekrar seferlere liderlik etmeye hazırım!",
+			tr("Lord İyileşti!"),
+			tr("Yaralarım tamamen kapandı, tekrar seferlere liderlik etmeye hazırım!"),
 			"lord_screen",
 			""
 		)

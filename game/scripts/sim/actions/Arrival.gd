@@ -558,16 +558,16 @@ static func _grant_bandit_drop_in_state(state: Dictionary, bandit_level: int, vi
 		ld["highest_bandit_cleared"] = lvl
 		if lvl < 10 and (lvl == 3 or lvl == 5 or lvl == 7):
 			_push_speech_to_state_lord(
-				ld, "bandit_unlock", "Yeni Haydut Seviyesi!",
-				"Sv.%d Haydut Köyünü aştın! Haritada Sv.%d+ köylerinden daha nadir ganimet düşürebilirsin." % [lvl, lvl + 1],
+				ld, "bandit_unlock", TranslationServer.translate("Yeni Haydut Seviyesi!"),
+				TranslationServer.translate("Sv.%d Haydut Köyünü aştın! Haritada Sv.%d+ köylerinden daha nadir ganimet düşürebilirsin.") % [lvl, lvl + 1],
 				"lord_screen", "", now_unix
 			)
 	_push_speech_to_state_lord(
-		ld, "item_drop", "Yeni Ekipman Kazandın!",
-		"%s yağmasından [%s] %s (+%d) elde ettin!" % [
-			village_name if not village_name.is_empty() else ("Haydut Köyü Sv.%d" % lvl),
-			LordModelScript.rarity_label(str(item.get("rarity", "common"))),
-			str(item.get("name", "Ekipman")),
+		ld, "item_drop", TranslationServer.translate("Yeni Ekipman Kazandın!"),
+		TranslationServer.translate("%s yağmasından [%s] %s (+%d) elde ettin!") % [
+			village_name if not village_name.is_empty() else (TranslationServer.translate("Haydut Köyü Sv.%d") % lvl),
+			TranslationServer.translate(LordModelScript.rarity_label(str(item.get("rarity", "common")))),
+			TranslationServer.translate(str(item.get("name", TranslationServer.translate("Ekipman")))),
 			int(item.get("plus", 0)),
 		],
 		"item_detail", str(item.get("id", "")), now_unix
@@ -593,8 +593,8 @@ static func _injure_player_lord_in_state(state: Dictionary, loss_ratio: float, n
 	ld["recovery_notified_until"] = 0
 	var mins := int(ceil(float(dur) / 60.0))
 	_push_speech_to_state_lord(
-		ld, "lord_injured", "Lord Yaralandı!",
-		"Savaşta ağır darbe aldım. Ekipmanlarım güvende ancak %d dakika iyileşmem gerekiyor." % mins,
+		ld, "lord_injured", TranslationServer.translate("Lord Yaralandı!"),
+		TranslationServer.translate("Savaşta ağır darbe aldım. Ekipmanlarım güvende ancak %d dakika iyileşmem gerekiyor.") % mins,
 		"lord_screen", "", now_unix
 	)
 	ld["updated_unix"] = now_unix

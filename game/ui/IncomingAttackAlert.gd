@@ -123,13 +123,13 @@ static func get_incoming_attacks(gs: Node, now_unix: int, only_village_id: int =
 
 		var from_v: Dictionary = village_by_id.get(from_id, {})
 		var to_v: Dictionary = village_by_id.get(to_id, {})
-		var attacker_name := str(m.get("owner", from_v.get("owner", "Düşman Lord"))).strip_edges()
+		var attacker_name := str(m.get("owner", from_v.get("owner", TranslationServer.translate("Düşman Lord")))).strip_edges()
 		if attacker_name.is_empty():
-			attacker_name = "Düşman Lord"
-		var from_v_name := str(from_v.get("name", "Köy #%d" % from_id))
+			attacker_name = TranslationServer.translate("Düşman Lord")
+		var from_v_name := str(from_v.get("name", TranslationServer.translate("Köy #%d") % from_id))
 		var from_x := int(m.get("from_x", from_v.get("x", 0)))
 		var from_y := int(m.get("from_y", from_v.get("y", 0)))
-		var to_v_name := str(to_v.get("name", "Köyünüz"))
+		var to_v_name := str(to_v.get("name", TranslationServer.translate("Köyünüz")))
 
 		result.append({
 			"sig": sig,
@@ -186,26 +186,26 @@ static func format_vizier_bbcode(incoming: Array[Dictionary]) -> String:
 	var rem_sec := int(first.get("remaining_sec", 0))
 	var rem_min := int(first.get("remaining_min", 1))
 	var att_type := str(first.get("type", "attack"))
-	var kind_label := "Casus Seferi" if att_type == "spy" else ("Talan Saldırısı" if att_type == "raid" else "Kuşatma Saldırısı")
+	var kind_label := TranslationServer.translate("Casus Seferi") if att_type == "spy" else (TranslationServer.translate("Talan Saldırısı") if att_type == "raid" else TranslationServer.translate("Kuşatma Saldırısı"))
 
 	var time_line := ""
 	if rem_sec < 60:
-		time_line = "[b][color=#FF4D4D]⏳ Saldırının ulaşmasına 1 dakikadan az (%d saniye) kaldı![/color][/b]" % rem_sec
+		time_line = TranslationServer.translate("[b][color=#FF4D4D]⏳ Saldırının ulaşmasına 1 dakikadan az (%d saniye) kaldı![/color][/b]") % rem_sec
 	else:
-		time_line = "[b][color=#FFD86B]⏳ Saldırının ulaşmasına %d dakika kaldı (%s).[/color][/b]" % [rem_min, fmt_countdown(rem_sec)]
+		time_line = TranslationServer.translate("[b][color=#FFD86B]⏳ Saldırının ulaşmasına %d dakika kaldı (%s).[/color][/b]") % [rem_min, fmt_countdown(rem_sec)]
 
 	var multi_line := ""
 	if incoming.size() > 1:
-		multi_line = "\n[color=#FF9999]⚠️ Toplam %d düşman ordusu köylerinize ilerliyor![/color]" % incoming.size()
+		multi_line = TranslationServer.translate("\n[color=#FF9999]⚠️ Toplam %d düşman ordusu köylerinize ilerliyor![/color]") % incoming.size()
 
 	return (
-		"[b][color=#FF5555]Lordum, size yaklaşan bir saldırı var![/color][/b]\n\n"
+		TranslationServer.translate("[b][color=#FF5555]Lordum, size yaklaşan bir saldırı var![/color][/b]\n\n")
 		+ time_line
 		+ "\n\n"
-		+ "[color=#EFE6D5]• [b]Saldıran:[/b] %s (%s %s)\n" % [str(first.get("attacker_name", "Düşman")), str(first.get("from_village_name", "")), str(first.get("from_coords", ""))]
-		+ "• [b]Hedef Köy:[/b] %s (%s)[/color]" % [str(first.get("to_village_name", "Köyünüz")), kind_label]
+		+ TranslationServer.translate("[color=#EFE6D5]• [b]Saldıran:[/b] %s (%s %s)\n") % [str(first.get("attacker_name", TranslationServer.translate("Düşman"))), str(first.get("from_village_name", "")), str(first.get("from_coords", ""))]
+		+ TranslationServer.translate("• [b]Hedef Köy:[/b] %s (%s)[/color]") % [str(first.get("to_village_name", TranslationServer.translate("Köyünüz"))), kind_label]
 		+ multi_line
-		+ "\n\n[color=#D8CCB8][i]Derhal Sur ve Kışla savunmanızı güçlendirin, gerekirse ittifaktan destek isteyin![/i][/color]"
+		+ TranslationServer.translate("\n\n[color=#D8CCB8][i]Derhal Sur ve Kışla savunmanızı güçlendirin, gerekirse ittifaktan destek isteyin![/i][/color]")
 	)
 
 
@@ -296,7 +296,7 @@ static func show_modal(host: Node, incoming: Array[Dictionary], is_on_village: b
 
 	var title := Label.new()
 	title.name = "VizierAlertTitle"
-	title.text = "🚨 BAŞ VEZİR — ACİL SALDIRI ALARMI!"
+	title.text = TranslationServer.translate("incomingattackalert.bas_vezir_acil_saldiri_alarmi")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.custom_minimum_size = Vector2(inner_w - 60.0, 0.0)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -372,7 +372,7 @@ static func show_modal(host: Node, incoming: Array[Dictionary], is_on_village: b
 	var nav_btn := Button.new()
 	nav_btn.name = "BtnInspectIncoming"
 	nav_btn.custom_minimum_size = Vector2(220, 52)
-	nav_btn.text = "🗺️ Haritada Gör" if is_on_village else "🏰 Köye Dön & Savun"
+	nav_btn.text = TranslationServer.translate("incomingattackalert.haritada_gor") if is_on_village else TranslationServer.translate("incomingattackalert.koye_don_savun")
 	var nav_sb := StyleBoxFlat.new()
 	nav_sb.bg_color = Color(0.16, 0.24, 0.40, 0.98)
 	nav_sb.border_color = Color(0.92, 0.76, 0.34, 0.96)
@@ -394,7 +394,7 @@ static func show_modal(host: Node, incoming: Array[Dictionary], is_on_village: b
 	var ok_btn := Button.new()
 	ok_btn.name = "BtnAckAttackAlert"
 	ok_btn.custom_minimum_size = Vector2(260, 52)
-	ok_btn.text = "🛡️ Savunmaya Geç (Anladım)"
+	ok_btn.text = TranslationServer.translate("incomingattackalert.savunmaya_gec_anladim")
 	var ok_sb := StyleBoxFlat.new()
 	ok_sb.bg_color = Color(0.72, 0.14, 0.14, 0.98)
 	ok_sb.border_color = Color(1.0, 0.65, 0.38, 0.98)

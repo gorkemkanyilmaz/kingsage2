@@ -28,24 +28,24 @@ const RESOURCE_NAMES_TR := {"wood": "odun", "stone": "taş", "iron": "demir"}
 
 ## Birim anahtarının resmî Türkçe adını döndürür.
 static func unit_name(key: String) -> String:
-	return str(UNIT_NAMES_TR.get(key, key))
+	return TranslationServer.translate(str(UNIT_NAMES_TR.get(key, key)))
 
 
 ## `BattleSimulator.simulate()` sonucundan yapısal + metinsel rapor üretir.
 ## `attacker` / `defender` isteğe bağlıdır (isim/taraf bilgisi için).
 static func build(result: Dictionary, attacker: Dictionary = {}, defender: Dictionary = {}) -> Dictionary:
 	var attacker_won := bool(result.get("attacker_won", false))
-	var outcome := "Saldıran kazandı" if attacker_won else "Savunan kazandı"
+	var outcome := TranslationServer.translate("Saldıran kazandı") if attacker_won else TranslationServer.translate("Savunan kazandı")
 	if not attacker_won and _sum(result.get("attacker_losses", {})) == 0 and _sum(result.get("defender_losses", {})) == 0:
-		outcome = "Muharebe olmadı"
+		outcome = TranslationServer.translate("Muharebe olmadı")
 
 	var morale := float(result.get("morale", 1.0))
 	var luck := float(result.get("luck", 0.0))
 
 	var lines := PackedStringArray()
-	lines.append("Savaş Raporu")
-	lines.append("Sonuç: %s" % outcome)
-	lines.append("Moral: %%%d · Şans: %s%%%d" % [
+	lines.append(TranslationServer.translate("Savaş Raporu"))
+	lines.append(TranslationServer.translate("Sonuç: %s") % outcome)
+	lines.append(TranslationServer.translate("Moral: %%%d · Şans: %s%%%d") % [
 		_round_half_up(morale * 100.0),
 		"+" if luck >= 0.0 else "-",
 		_round_half_up(absf(luck) * 100.0),
@@ -58,23 +58,23 @@ static func build(result: Dictionary, attacker: Dictionary = {}, defender: Dicti
 			continue
 		phase_lines.append(_phase_line(phase))
 	lines.append("")
-	lines.append("Fazlar:")
+	lines.append(TranslationServer.translate("Fazlar:"))
 	for line in phase_lines:
 		lines.append("  " + line)
 
 	var attacker_losses: Dictionary = result.get("attacker_losses", {})
 	var defender_losses: Dictionary = result.get("defender_losses", {})
-	var lines_losses := "Saldıran kayıpları: %s" % _losses_text(attacker_losses)
-	lines_losses += "\nSavunan kayıpları: %s" % _losses_text(defender_losses)
+	var lines_losses := TranslationServer.translate("Saldıran kayıpları: %s") % _losses_text(attacker_losses)
+	lines_losses += TranslationServer.translate("\nSavunan kayıpları: %s") % _losses_text(defender_losses)
 
 	var loot: Dictionary = result.get("loot", {})
-	var loot_text := "Yağma: %s (taşıma kapasitesi %s · gizli depo %s)" % [
+	var loot_text := TranslationServer.translate("Yağma: %s (taşıma kapasitesi %s · gizli depo %s)") % [
 		_resources_text(loot),
 		_format_int(int(result.get("carry_capacity", 0))),
 		_format_int(int(result.get("hideout_capacity", 0))),
 	]
 	if _sum(loot) == 0:
-		loot_text = "Yağma: yok (taşıma kapasitesi %s · gizli depo %s)" % [
+		loot_text = TranslationServer.translate("Yağma: yok (taşıma kapasitesi %s · gizli depo %s)") % [
 			_format_int(int(result.get("carry_capacity", 0))),
 			_format_int(int(result.get("hideout_capacity", 0))),
 		]
@@ -86,11 +86,11 @@ static func build(result: Dictionary, attacker: Dictionary = {}, defender: Dicti
 
 	var notes := PackedStringArray()
 	if not bool(result.get("min_attack_ok", true)):
-		notes.append("Uyarı: Saldırı için gereken en az birim (%s) karşılanmıyor." % _format_int(int(result.get("min_attack_units", 0))))
+		notes.append(TranslationServer.translate("Uyarı: Saldırı için gereken en az birim (%s) karşılanmıyor.") % _format_int(int(result.get("min_attack_units", 0))))
 	if bool(result.get("is_raid", false)):
-		notes.append("Bu bir talan (raid) saldırısıdır; fetih denenmez.")
+		notes.append(TranslationServer.translate("Bu bir talan (raid) saldırısıdır; fetih denenmez."))
 	if bool(result.get("night", false)):
-		notes.append("Gece bonusu etkindi (savunma gücü çarpanı uygulandı).")
+		notes.append(TranslationServer.translate("Gece bonusu etkindi (savunma gücü çarpanı uygulandı)."))
 	for note in notes:
 		lines.append(note)
 
@@ -106,7 +106,7 @@ static func build(result: Dictionary, attacker: Dictionary = {}, defender: Dicti
 			})
 
 	return {
-		"title": "Savaş Raporu",
+		"title": TranslationServer.translate("Savaş Raporu"),
 		"outcome": outcome,
 		"attacker_won": attacker_won,
 		"morale": morale,
@@ -128,9 +128,9 @@ static func to_text(report: Dictionary) -> String:
 
 ## Kısa tek satır özet (liste görünümü için).
 static func summary_line(result: Dictionary) -> String:
-	var outcome := "Saldıran kazandı" if bool(result.get("attacker_won", false)) else "Savunan kazandı"
+	var outcome := TranslationServer.translate("Saldıran kazandı") if bool(result.get("attacker_won", false)) else TranslationServer.translate("Savunan kazandı")
 	var lost := _sum(result.get("attacker_losses", {}))
-	return "%s · saldıran kaybı %s · yağma %s" % [
+	return TranslationServer.translate("%s · saldıran kaybı %s · yağma %s") % [
 		outcome, _format_int(lost), _resources_text(result.get("loot", {})),
 	]
 
@@ -139,43 +139,43 @@ static func summary_line(result: Dictionary) -> String:
 
 static func _phase_line(phase: Dictionary) -> String:
 	var order := int(phase.get("order", 0))
-	var name_tr := str(phase.get("name_tr", ""))
+	var name_tr := TranslationServer.translate(str(phase.get("name_tr", "")))
 	var did := bool(phase.get("did_occur", false))
 	var data: Dictionary = phase.get("data", {})
 	var detail := ""
 	match str(phase.get("key", "")):
 		"wall_damage":
-			detail = "Şahmerdan %s · sur %d → %d (hasar %%%d)" % [
+			detail = TranslationServer.translate("Şahmerdan %s · sur %d → %d (hasar %%%d)") % [
 				_format_int(int(data.get("rams", 0))),
 				int(data.get("wall_level_before", 0)),
 				int(data.get("wall_level_after", 0)),
 				_round_half_up(float(data.get("wall_damage_pct", 0.0))),
 			]
 		"spy_attack":
-			detail = "Casus %s → hayatta %s (savunan casus %s)" % [
+			detail = TranslationServer.translate("Casus %s → hayatta %s (savunan casus %s)") % [
 				_format_int(int(data.get("attack_spies", 0))),
 				_format_int(int(data.get("spy_survivors", 0))),
 				_format_int(int(data.get("defence_spies", 0))),
 			]
 		"normal_battle":
-			detail = "saldırı %s ↔ savunma %s · %s" % [
+			detail = TranslationServer.translate("saldırı %s ↔ savunma %s · %s") % [
 				_format_int(int(floor(float(data.get("attack_value", 0.0))))),
 				_format_int(int(floor(float(data.get("defence_value", 0.0))))),
-				"Saldıran üstün" if bool(data.get("attacker_won", false)) else "Savunan üstün",
+				TranslationServer.translate("Saldıran üstün") if bool(data.get("attacker_won", false)) else TranslationServer.translate("Savunan üstün"),
 			]
 		"building_damage":
-			detail = "Mancınık %s · yıkılan seviye %s" % [
+			detail = TranslationServer.translate("Mancınık %s · yıkılan seviye %s") % [
 				_format_int(int(data.get("katas_alive", 0))),
 				_format_int(int(data.get("levels_destroyed", 0))),
 			]
 		"conquest_and_pillage":
-			detail = "yağma %s" % _resources_text(data.get("loot", {}))
+			detail = TranslationServer.translate("yağma %s") % _resources_text(data.get("loot", {}))
 			if bool(data.get("conquered", false)):
-				detail += " · KÖY FETHEDİLDİ"
+				detail += TranslationServer.translate(" · KÖY FETHEDİLDİ")
 		_:
 			detail = ""
 	if not did:
-		detail = "tetiklenmedi" + (" · " + detail if not detail.is_empty() else "")
+		detail = TranslationServer.translate("tetiklenmedi") + (" · " + detail if not detail.is_empty() else "")
 	return "%d) %s — %s" % [order, name_tr, detail]
 
 
@@ -188,59 +188,59 @@ static func _losses_text(losses: Dictionary) -> String:
 		if count > 0:
 			parts.append("%s %s" % [_format_int(count), unit_name(str(key))])
 	if parts.is_empty():
-		return "yok"
+		return TranslationServer.translate("yok")
 	return ", ".join(parts)
 
 
 static func _resources_text(resources: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for key in ["wood", "stone", "iron"]:
-		parts.append("%s %s" % [_format_int(int(resources.get(key, 0))), str(RESOURCE_NAMES_TR.get(key, key))])
+		parts.append("%s %s" % [_format_int(int(resources.get(key, 0))), TranslationServer.translate(str(RESOURCE_NAMES_TR.get(key, key)))])
 	return ", ".join(parts)
 
 
 static func _conquest_text(result: Dictionary) -> String:
 	if not bool(result.get("attacker_won", false)):
-		return "Fetih: saldıran kaybetti."
+		return TranslationServer.translate("Fetih: saldıran kaybetti.")
 	if bool(result.get("is_raid", false)):
-		return "Fetih: talan saldırısında fetih yok."
+		return TranslationServer.translate("Fetih: talan saldırısında fetih yok.")
 	if bool(result.get("conquest_blocked", false)):
-		return "Fetih: hedef köy fetih koruması altında olduğu için Güç Alanı düşmedi."
+		return TranslationServer.translate("Fetih: hedef köy fetih koruması altında olduğu için Güç Alanı düşmedi.")
 	var had := int(result.get("count_had", 0))
 	if had <= 0:
-		return "Fetih: orduda Kont yok."
+		return TranslationServer.translate("Fetih: orduda Kont yok.")
 	if bool(result.get("count_died", false)):
-		return "Fetih: Kont muharebede öldü."
+		return TranslationServer.translate("Fetih: Kont muharebede öldü.")
 	var realm_before := int(result.get("realm_of_power_before", -1))
 	var realm_loss := int(result.get("realm_loss_applied", result.get("realm_loss", 0)))
 	var realm_after := int(result.get("realm_of_power_after", -1))
 	if bool(result.get("conquered", false)):
 		if realm_before >= 0:
-			return "Fetih: başarılı — köy ele geçirildi! Güç Alanı %s → 0 (-%s), yeni Güç Alanı: %s (%%30)." % [
+			return TranslationServer.translate("Fetih: başarılı — köy ele geçirildi! Güç Alanı %s → 0 (-%s), yeni Güç Alanı: %s (%%30).") % [
 				_format_int(realm_before),
 				_format_int(realm_loss),
 				_format_int(realm_after),
 			]
-		return "Fetih: başarılı — köy ele geçirildi (Güç Alanı %s seviyesine düştü)." % _format_int(realm_after)
+		return TranslationServer.translate("Fetih: başarılı — köy ele geçirildi (Güç Alanı %s seviyesine düştü).") % _format_int(realm_after)
 	if realm_after >= 0:
 		var est_min := int(result.get("est_attacks_min", 0))
 		var est_max := int(result.get("est_attacks_max", est_min))
 		var rem_txt := ""
 		if est_min > 0:
-			rem_txt = " Fethe tahmini %s." % (("%d Kont saldırısı daha" % est_min) if est_min == est_max else ("%d–%d Kont saldırısı daha" % [est_min, est_max]))
+			rem_txt = TranslationServer.translate(" Fethe tahmini %s.") % ((TranslationServer.translate("%d Kont saldırısı daha") % est_min) if est_min == est_max else (TranslationServer.translate("%d–%d Kont saldırısı daha") % [est_min, est_max]))
 		if realm_before >= 0:
-			return "Fetih: Kont etkili — Güç Alanı %s → %s (-%s).%s" % [
+			return TranslationServer.translate("Fetih: Kont etkili — Güç Alanı %s → %s (-%s).%s") % [
 				_format_int(realm_before),
 				_format_int(realm_after),
 				_format_int(realm_loss),
 				rem_txt,
 			]
-		return "Fetih: Kont etkili (Güç Alanı -%s → %s).%s" % [
+		return TranslationServer.translate("Fetih: Kont etkili (Güç Alanı -%s → %s).%s") % [
 			_format_int(int(result.get("realm_loss", 0))),
 			_format_int(realm_after),
 			rem_txt,
 		]
-	return "Fetih: Kont hayatta; Güç Alanı düşürüldü (hedef değeri bilinmiyor)."
+	return TranslationServer.translate("Fetih: Kont hayatta; Güç Alanı düşürüldü (hedef değeri bilinmiyor).")
 
 
 static func _sum(d: Dictionary) -> int:

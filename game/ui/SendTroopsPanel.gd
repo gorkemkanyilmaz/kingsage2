@@ -70,7 +70,7 @@ func _ready() -> void:
 
 	btn_support = Button.new()
 	btn_support.name = "BtnSupport"
-	btn_support.text = "🛡️ Destek Gönder"
+	btn_support.text = tr("sendtroopspanel.destek_gonder")
 	btn_support.custom_minimum_size = btn_attack.custom_minimum_size
 	btn_support.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_support.hide()
@@ -243,7 +243,7 @@ func _ensure_switch_button() -> void:
 		return
 	_btn_switch_to_village = Button.new()
 	_btn_switch_to_village.name = "BtnSwitchToVillage"
-	_btn_switch_to_village.text = "🏰 Bu Köye Geç (Aktif Köy Yap)"
+	_btn_switch_to_village.text = tr("sendtroopspanel.bu_koye_gec_aktif_koy_yap")
 	_btn_switch_to_village.custom_minimum_size = Vector2(0, 56)
 	_btn_switch_to_village.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_btn_switch_to_village.add_theme_font_override("font", FontNunitoBold)
@@ -314,7 +314,7 @@ func show_target(from_v: Dictionary, to_v: Dictionary) -> void:
 
 
 func _populate_target_info() -> void:
-	var to_name: String = str(_to_village.get("name", "Köy"))
+	var to_name: String = str(_to_village.get("name", tr("Köy")))
 	var to_x: int = int(_to_village.get("x", 0))
 	var to_y: int = int(_to_village.get("y", 0))
 	var from_x: int = int(_from_village.get("x", 0))
@@ -329,24 +329,24 @@ func _populate_target_info() -> void:
 	)
 
 	if is_abandoned:
-		target_header_label.text = " Terk Edilmiş Köy (%d|%d)" % [to_x, to_y]
-		target_info_label.text = "🏚️ Terk Edilmiş Köy (%d|%d) — Fethedilebilir · Mesafe: %.1f alan" % [to_x, to_y, dist]
-		owner_label.text = " Sahip: Terk Edilmiş"
-		alliance_label.text = " İttifak: İttifak Yok"
+		target_header_label.text = tr("sendtroopspanel.terk_edilmis_koy_d_d") % [to_x, to_y]
+		target_info_label.text = tr("sendtroopspanel.abandoned_village_info") % [to_x, to_y, dist]
+		owner_label.text = tr("sendtroopspanel.sahip_terk_edilmis")
+		alliance_label.text = tr("sendtroopspanel.ittifak_ittifak_yok")
 		alliance_label.remove_theme_color_override("font_color")
 	elif is_bandit:
 		var blvl := LordModelScript.bandit_level_for_village(_to_village)
-		target_header_label.text = " %s (%d|%d)" % [to_name, to_x, to_y]
-		target_info_label.text = "🏴 Haydut Köyü Sv.%d (%d|%d) — Fethedilemez · Ekipman Düşer · Mesafe: %.1f alan" % [blvl, to_x, to_y, dist]
+		target_header_label.text = tr("sendtroopspanel.target_name_coords") % [to_name, to_x, to_y]
+		target_info_label.text = tr("sendtroopspanel.haydut_koyu_sv_d_d_d_fethedilemez_ekipman_duser_mesafe_1") % [blvl, to_x, to_y, dist]
 	else:
-		target_header_label.text = " %s (%d|%d)" % [to_name, to_x, to_y]
-		target_info_label.text = "Hedef: %s (%d|%d) — Mesafe: %.1f alan" % [to_name, to_x, to_y, dist]
+		target_header_label.text = tr("sendtroopspanel.target_name_coords") % [to_name, to_x, to_y]
+		target_info_label.text = tr("sendtroopspanel.target_distance_info") % [to_name, to_x, to_y, dist]
 
 	var owner_name: String = str(_to_village.get("owner", ""))
 	if not is_abandoned:
 		if owner_name.is_empty():
-			owner_name = "Düşman"
-		owner_label.text = " Sahip: %s" % owner_name
+			owner_name = tr("Düşman")
+		owner_label.text = tr("sendtroopspanel.sahip_s") % owner_name
 
 		var gs = Engine.get_main_loop().root.get_node_or_null("GameState") if Engine.get_main_loop() is SceneTree else null
 		var state: Dictionary = gs.to_dict() if gs != null else {}
@@ -363,19 +363,19 @@ func _populate_target_info() -> void:
 							alliance_name = "[%s] %s" % [str((a as Dictionary).get("tag", "")), str((a as Dictionary).get("name", ""))]
 							break
 		if alliance_name.is_empty():
-			alliance_name = "İttifak Yok"
+			alliance_name = tr("İttifak Yok")
 
 		if is_ally:
-			alliance_label.text = " İttifak: %s (Müttefik)" % alliance_name
+			alliance_label.text = tr("sendtroopspanel.ittifak_s_muttefik") % alliance_name
 			alliance_label.add_theme_color_override("font_color", Color(0.40, 0.85, 1.0))
 		else:
-			alliance_label.text = " İttifak: %s" % alliance_name
+			alliance_label.text = tr("sendtroopspanel.ittifak_s") % alliance_name
 			alliance_label.remove_theme_color_override("font_color")
 
 	var points: int = int(_to_village.get("points", 0))
-	points_label.text = " Puan: %d" % points
+	points_label.text = tr("common.points") % points
 
-	distance_label.text = " Mesafe: %.1f alan" % dist
+	distance_label.text = tr("sendtroopspanel.distance_fields") % dist
 
 
 func _ensure_lord_row() -> void:
@@ -403,7 +403,7 @@ func _ensure_lord_row() -> void:
 
 	_lord_check = CheckBox.new()
 	_lord_check.name = "ChkIncludeLord"
-	_lord_check.text = "👑 Lord'u Sefere Dahil Et"
+	_lord_check.text = tr("sendtroopspanel.lord_u_sefere_dahil_et")
 	_lord_check.button_pressed = true
 	_lord_check.add_theme_font_override("font", FontNunitoBold)
 	_lord_check.add_theme_font_size_override("font_size", 24)
@@ -438,17 +438,17 @@ func _refresh_lord_row(is_friendly: bool) -> void:
 		var mins := int(ceil(float(rem) / 60.0))
 		_lord_check.button_pressed = false
 		_lord_check.disabled = true
-		_lord_status_label.text = "🩸 Lord Yaralı (~%d dk)" % maxi(1, mins)
+		_lord_status_label.text = tr("sendtroopspanel.lord_yarali_d_dk") % maxi(1, mins)
 		_lord_status_label.add_theme_color_override("font_color", Color(1.0, 0.52, 0.48))
 	elif MovementScript.is_lord_on_march(state_l, owner_l):
 		_lord_check.button_pressed = false
 		_lord_check.disabled = true
-		_lord_status_label.text = "🐎 Lord başka seferde"
+		_lord_status_label.text = tr("sendtroopspanel.lord_baska_seferde")
 		_lord_status_label.add_theme_color_override("font_color", Color(0.98, 0.80, 0.40))
 	else:
 		_lord_check.disabled = false
 		var st: Dictionary = lm.call("get_lord_stats") if lm != null else LordModelScript.compute_lord_stats({})
-		_lord_status_label.text = "⚔️ %d · 🛡️ %d · ❤️ %d" % [int(st.get("attack", 120)), int(st.get("defense", 100)), int(st.get("hp", 500))]
+		_lord_status_label.text = tr("sendtroopspanel.lord_stats") % [int(st.get("attack", 120)), int(st.get("defense", 100)), int(st.get("hp", 500))]
 		_lord_status_label.add_theme_color_override("font_color", Color(0.60, 0.95, 0.68))
 
 
@@ -462,13 +462,13 @@ func _populate_units() -> void:
 	for u_key in ["farmer", "spear", "sword", "axe", "bow", "spy", "light", "heavy", "ram", "kata", "snob"]:
 		var have: int = int(available.get(u_key, 0))
 		var u_data: Dictionary = RulesEngineScript.unit_data(u_key)
-		var u_name: String = str(u_data.get("name", u_key))
+		var u_name: String = tr(str(u_data.get("name", u_key)))
 
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 14)
 
 		var lbl := Label.new()
-		lbl.text = "%s (Mevcut: %d)" % [u_name, have]
+		lbl.text = tr("sendtroopspanel.s_mevcut_d") % [u_name, have]
 		lbl.add_theme_font_override("font", FontNunitoBold)
 		lbl.add_theme_font_size_override("font_size", 26)
 		lbl.add_theme_constant_override("outline_size", 3)
@@ -489,7 +489,7 @@ func _populate_units() -> void:
 		row.add_child(spin)
 
 		var btn_all := Button.new()
-		btn_all.text = "Tümü"
+		btn_all.text = tr("sendtroopspanel.tumu")
 		btn_all.custom_minimum_size = Vector2(90, 52)
 		_style_all_button(btn_all)
 		btn_all.pressed.connect(func():
@@ -518,12 +518,12 @@ func _populate_resources() -> void:
 	var res_dict: Dictionary = _from_village.get("resources", {})
 	for item in res_data:
 		var r_key: String = item["key"]
-		var r_name: String = item["name"]
+		var r_name: String = tr(str(item["name"]))
 		var r_row: HBoxContainer = item["row"]
 		var have: int = int(res_dict.get(r_key, 0))
 
 		var lbl := Label.new()
-		lbl.text = "%s (Mevcut: %d)" % [r_name, have]
+		lbl.text = tr("sendtroopspanel.s_mevcut_d") % [r_name, have]
 		lbl.add_theme_font_override("font", FontNunitoBold)
 		lbl.add_theme_font_size_override("font_size", 26)
 		lbl.add_theme_constant_override("outline_size", 3)
@@ -545,7 +545,7 @@ func _populate_resources() -> void:
 		r_row.add_child(spin)
 
 		var btn_all := Button.new()
-		btn_all.text = "Tümü"
+		btn_all.text = tr("sendtroopspanel.tumu")
 		btn_all.custom_minimum_size = Vector2(90, 52)
 		_style_all_button(btn_all)
 		btn_all.pressed.connect(func():
@@ -581,7 +581,7 @@ func _switch_tab(tab: String) -> void:
 			btn_attack.show()
 			if btn_support != null:
 				btn_support.visible = _is_target_supportable()
-		btn_tab_trade.text = " Hammadde Gönder (Katır)"
+		btn_tab_trade.text = tr("send_troops.trade_tab")
 	else:
 		scroll_troops.hide()
 		trade_container.show()
@@ -589,7 +589,7 @@ func _switch_tab(tab: String) -> void:
 		if btn_support != null:
 			btn_support.hide()
 		btn_trade.show()
-		btn_tab_trade.text = " Birlik Gönder (Saldırı / Destek)"
+		btn_tab_trade.text = tr("sendtroopspanel.birlik_gonder_saldiri_destek")
 	refresh()
 
 
@@ -639,11 +639,11 @@ func _refresh_troops_mode(state: Dictionary, from_x: int, from_y: int, to_x: int
 		var ss := int(travel_secs) % 60
 		var dt := Time.get_time_dict_from_unix_time(arrive_unix)
 
-		estimate_label.text = " En Yavaş: %s (%.1f dk/alan · %.1fx Hız)  |  Yolculuk: %02d:%02d  |  Varış: %02d:%02d:%02d" % [
+		estimate_label.text = tr("sendtroopspanel.slowest_unit_estimate") % [
 			slowest_name, slowest_speed, TravelScript.unit_speed_multiplier(), mm, ss, dt["hour"], dt["minute"], dt["second"]
 		]
 	else:
-		estimate_label.text = " En Yavaş Birim: —  |   Yolculuk Süresi: 00:00  |   Varış Saati: --:--:--"
+		estimate_label.text = tr("sendtroopspanel.en_yavas_birim_yolculuk_suresi_00_00_varis_saati")
 
 	var barracks_lvl: int = int(_from_village.get("buildings", {}).get("barracks", 0))
 	var min_units: int = RulesEngineScript.min_attack_units(barracks_lvl)
@@ -663,9 +663,9 @@ func _refresh_troops_mode(state: Dictionary, from_x: int, from_y: int, to_x: int
 			warning_label.show()
 			var scode := str(sup_check.get("code", ""))
 			if scode == "units_empty":
-				warning_label.text = "Destek için birlik seçiniz."
+				warning_label.text = tr("sendtroopspanel.destek_icin_birlik_seciniz")
 			else:
-				warning_label.text = "Uyarı: " + str(sup_check.get("message", "Geçersiz destek gönderimi"))
+				warning_label.text = tr("sendtroopspanel.uyari") + str(sup_check.get("message", tr("sendtroopspanel.gecersiz_destek_gonderimi")))
 		else:
 			if btn_support != null:
 				btn_support.disabled = false
@@ -683,7 +683,7 @@ func _refresh_troops_mode(state: Dictionary, from_x: int, from_y: int, to_x: int
 	var is_only_spies: bool = total_selected > 0 and int(selected_units.get("spy", 0)) == total_selected
 	var check_type: String = MovementScript.TYPE_SPY if is_only_spies else MovementScript.TYPE_ATTACK
 	btn_attack.show()
-	btn_attack.text = "🕵️ Casus Gönder" if is_only_spies else "⚔️ Saldır"
+	btn_attack.text = tr("sendtroopspanel.casus_gonder") if is_only_spies else tr("send_troops.attack")
 
 	var check: Dictionary = MovementScript.can_send(state, from_id, to_id, check_type, selected_units, {}, now)
 
@@ -692,17 +692,17 @@ func _refresh_troops_mode(state: Dictionary, from_x: int, from_y: int, to_x: int
 		btn_attack.disabled = true
 		warning_label.show()
 		if code == "min_units":
-			warning_label.text = "Asgari ordu şartı: En az %d birim seçmelisiniz (3 * Kışla)." % min_units
+			warning_label.text = tr("sendtroopspanel.asgari_ordu_sarti_en_az_d_birim_secmelisiniz_3_kisla") % min_units
 		elif code == "count_too_far":
-			warning_label.text = "Kont menzil dışı! Hedef 80 alandan uzak olamaz."
+			warning_label.text = tr("sendtroopspanel.kont_menzil_disi_hedef_80_alandan_uzak_olamaz")
 		elif code == "target_protected":
-			warning_label.text = "Hedef köy koruma altında."
+			warning_label.text = tr("sendtroopspanel.hedef_koy_koruma_altinda")
 		elif code == "friendly_target":
-			warning_label.text = "İttifak Kuralı: Kendi veya ittifak üyesi köylere saldıramazsınız!"
+			warning_label.text = tr("sendtroopspanel.ittifak_kurali_kendi_veya_ittifak_uyesi_koylere_saldiram")
 		elif code == "units_empty":
-			warning_label.text = "Sefer için birlik seçiniz."
+			warning_label.text = tr("sendtroopspanel.sefer_icin_birlik_seciniz")
 		else:
-			warning_label.text = "Uyarı: " + str(check.get("message", "Geçersiz gönderim"))
+			warning_label.text = tr("sendtroopspanel.uyari") + str(check.get("message", tr("sendtroopspanel.gecersiz_gonderim")))
 	else:
 		warning_label.hide()
 		btn_attack.disabled = false
@@ -724,13 +724,13 @@ func _refresh_trade_mode(state: Dictionary, from_x: int, from_y: int, to_x: int,
 	var ss := int(travel_secs) % 60
 	var dt := Time.get_time_dict_from_unix_time(arrive_unix)
 
-	estimate_label.text = " Katır Hızı: %.1f dk/alan (%.1fx Hız)  |  Yolculuk: %02d:%02d  |  Varış: %02d:%02d:%02d" % [
+	estimate_label.text = tr("sendtroopspanel.mule_estimate") % [
 		donkey_speed, TravelScript.unit_speed_multiplier(), mm, ss, dt["hour"], dt["minute"], dt["second"]
 	]
 
 	if total_res <= 0:
 		warning_label.show()
-		warning_label.text = "Sevk edilecek hammadde miktarını giriniz."
+		warning_label.text = tr("sendtroopspanel.sevk_edilecek_hammadde_miktarini_giriniz")
 		btn_trade.disabled = true
 		return
 
@@ -740,11 +740,11 @@ func _refresh_trade_mode(state: Dictionary, from_x: int, from_y: int, to_x: int,
 		warning_label.show()
 		var code: String = str(check.get("code", ""))
 		if code == "foreign_target":
-			warning_label.text = " Ticaret yalnızca gerçek oyunculara, kendi veya müttefik köylerinize yapılabilir."
+			warning_label.text = tr("sendtroopspanel.ticaret_yalnizca_gercek_oyunculara_kendi_veya_muttefik_k")
 		elif code == "market_required":
-			warning_label.text = " Ticaret için Market binası (en az Sv. 1) gereklidir."
+			warning_label.text = tr("sendtroopspanel.ticaret_icin_market_binasi_en_az_sv_1_gereklidir")
 		else:
-			warning_label.text = "Uyarı: " + str(check.get("message", "Geçersiz hammadde sevki"))
+			warning_label.text = tr("sendtroopspanel.uyari") + str(check.get("message", tr("sendtroopspanel.gecersiz_hammadde_sevki")))
 		btn_trade.disabled = true
 	else:
 		warning_label.hide()
@@ -792,7 +792,7 @@ func _fmt_shield_duration(secs: int) -> String:
 	var hrs := (s % 86400) / 3600
 	var mins := (s % 3600) / 60
 	if days > 0:
-		return "%d gün %d sa" % [days, hrs]
+		return tr("%d gün %d sa") % [days, hrs]
 	if hrs > 0:
 		return "%d sa %d dk" % [hrs, mins]
 	return "%d dk" % maxi(1, mins)
@@ -860,7 +860,7 @@ func _show_vizier_protection_warning(attack_type: String, remaining_secs: int) -
 	hdr.add_child(seal)
 
 	var title := Label.new()
-	title.text = "BAŞ VEZİR UYARISI • KORUMA KALKANI"
+	title.text = tr("sendtroopspanel.bas_vezir_uyarisi_koruma_kalkani")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", FontCinzelBold)
 	title.add_theme_font_size_override("font_size", 28)
@@ -899,7 +899,7 @@ func _show_vizier_protection_warning(attack_type: String, remaining_secs: int) -
 	msg_lbl.add_theme_font_size_override("normal_font_size", 23)
 	msg_lbl.add_theme_font_size_override("bold_font_size", 23)
 	msg_lbl.add_theme_color_override("default_color", Color(0.96, 0.93, 0.86))
-	msg_lbl.text = "[b][color=#FFD86B]Lordum,[/color][/b] köyünüz şu anda [color=#66EE88]Yeni Oyuncu Koruma Kalkanı[/color] altındadır (Kalan: [b]%s[/b]).\n\n[color=#FF8877]Bu saldırıyı gerçekleştirirseniz üzerindeki koruma kalkanı kaldırılacaktır[/color] ve diğer oyuncular köyünüze saldırabilecektir!\n\nYine de seferi başlatmak istiyor musunuz?" % _fmt_shield_duration(remaining_secs)
+	msg_lbl.text = tr("sendtroopspanel.b_color_ffd86b_lordum_color_b_koyunuz_su_anda_color_66ee") % _fmt_shield_duration(remaining_secs)
 	body_hb.add_child(msg_lbl)
 
 	var btn_hb := HBoxContainer.new()
@@ -908,7 +908,7 @@ func _show_vizier_protection_warning(attack_type: String, remaining_secs: int) -
 
 	var btn_cancel := Button.new()
 	btn_cancel.name = "BtnCancelProtectionWarning"
-	btn_cancel.text = "🛡️ Vazgeç (Kalkanı Koru)"
+	btn_cancel.text = tr("sendtroopspanel.vazgec_kalkani_koru")
 	btn_cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_cancel.custom_minimum_size = Vector2(0, 60)
 	btn_cancel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -930,7 +930,7 @@ func _show_vizier_protection_warning(attack_type: String, remaining_secs: int) -
 
 	var btn_confirm := Button.new()
 	btn_confirm.name = "BtnConfirmProtectionWarning"
-	btn_confirm.text = "⚔️ Kalkanı Kaldır ve Saldır"
+	btn_confirm.text = tr("sendtroopspanel.kalkani_kaldir_ve_saldir")
 	btn_confirm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_confirm.custom_minimum_size = Vector2(0, 60)
 	btn_confirm.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -968,7 +968,7 @@ func _dispatch(type: String, protection_confirmed: bool = false) -> void:
 	elif type == MovementScript.TYPE_RAID:
 		if MovementScript._is_friendly(state, _from_village, _to_village):
 			warning_label.show()
-			warning_label.text = "İttifak Kuralı: İttifak üyeleri birbirlerine saldıramaz!"
+			warning_label.text = tr("sendtroopspanel.ittifak_kurali_ittifak_uyeleri_birbirlerine_saldiramaz")
 			return
 		var selected_units := _collect_selected_units()
 		if not protection_confirmed and will_drop_attacker_protection(type, selected_units, now):
@@ -981,7 +981,7 @@ func _dispatch(type: String, protection_confirmed: bool = false) -> void:
 	else:
 		if MovementScript._is_friendly(state, _from_village, _to_village):
 			warning_label.show()
-			warning_label.text = "İttifak Kuralı: İttifak üyeleri birbirlerine saldıramaz!"
+			warning_label.text = tr("sendtroopspanel.ittifak_kurali_ittifak_uyeleri_birbirlerine_saldiramaz")
 			return
 		var selected_units := _collect_selected_units()
 		var total_selected := _sum_units_dict(selected_units)
@@ -1028,7 +1028,7 @@ func _dispatch(type: String, protection_confirmed: bool = false) -> void:
 	else:
 		var err_msg := str(res.get("message", ""))
 		if err_msg.is_empty():
-			err_msg = "Sefer gönderilemedi (%s)." % str(res.get("code", "hata"))
-		warning_label.text = "Uyarı: " + err_msg
+			err_msg = tr("Sefer gönderilemedi (%s).") % str(res.get("code", "hata"))
+		warning_label.text = tr("sendtroopspanel.uyari") + err_msg
 		warning_label.show()
 		refresh()

@@ -1385,7 +1385,7 @@ func _build_ui() -> void:
 	h_row.add_child(_header_icon)
 
 	_header_title = Label.new()
-	_header_title.text = "GÖREVLER"
+	_header_title.text = tr("questmanager.gorevler")
 	_header_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_header_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_header_title.add_theme_font_override("font", FontNunitoBold)
@@ -1398,7 +1398,7 @@ func _build_ui() -> void:
 
 	_header_badge = Label.new()
 	_header_badge.name = "HeaderBadge"
-	_header_badge.text = "0/%d" % QUEST_DEFS.size()
+	_header_badge.text = tr("questmanager.0_d") % QUEST_DEFS.size()
 	_header_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_header_badge.add_theme_font_override("font", FontNunitoBold)
 	_header_badge.add_theme_font_size_override("font_size", 23)
@@ -1453,7 +1453,7 @@ func _build_ui() -> void:
 		_drawer_vbox.add_child(slot["card"])
 
 	_empty_banner = Label.new()
-	_empty_banner.text = "👑 Tüm Krallık Görevleri Tamamlandı!"
+	_empty_banner.text = tr("questmanager.tum_krallik_gorevleri_tamamlandi")
 	_empty_banner.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_empty_banner.add_theme_font_override("font", FontNunitoBold)
@@ -1532,7 +1532,7 @@ func _create_quest_slot(idx: int) -> Dictionary:
 	prem_row.add_child(prem_badge)
 
 	var prem_badge_lbl := Label.new()
-	prem_badge_lbl.text = "👑 PREMİUM GÖREV"
+	prem_badge_lbl.text = tr("questmanager.premium_gorev")
 	prem_badge_lbl.add_theme_font_override("font", FontNunitoBold)
 	prem_badge_lbl.add_theme_font_size_override("font_size", 17)
 	prem_badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.56))
@@ -1572,7 +1572,7 @@ func _create_quest_slot(idx: int) -> Dictionary:
 	prem_rew_hb.add_child(prem_d_ico)
 
 	var prem_rew_lbl := Label.new()
-	prem_rew_lbl.text = "+50 Elmas"
+	prem_rew_lbl.text = tr("questmanager.50_elmas")
 	prem_rew_lbl.add_theme_font_override("font", FontNunitoBold)
 	prem_rew_lbl.add_theme_font_size_override("font_size", 17)
 	prem_rew_lbl.add_theme_color_override("font_color", Color(0.62, 0.96, 1.0))
@@ -1634,7 +1634,7 @@ func _create_quest_slot(idx: int) -> Dictionary:
 	# Alt bar: Ya "Detay için dokun (Vezir)" ipucu ya da "🎁 Ödülünü Al" butonu
 	var hint_btn := Button.new()
 	hint_btn.name = "DetailHintBtn_%d" % idx
-	hint_btn.text = "📜 Vezir Açıklaması İçin Dokun ▸"
+	hint_btn.text = tr("questmanager.vezir_aciklamasi_icin_dokun")
 	hint_btn.flat = true
 	hint_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hint_btn.add_theme_font_override("font", FontNunitoSemiBold)
@@ -1644,7 +1644,7 @@ func _create_quest_slot(idx: int) -> Dictionary:
 
 	var claim_btn := Button.new()
 	claim_btn.name = "ClaimBtn_%d" % idx
-	claim_btn.text = "🎁 Ödülünü Al"
+	claim_btn.text = tr("questmanager.odulunu_al")
 	claim_btn.custom_minimum_size = Vector2(0, 38)
 	claim_btn.add_theme_font_override("font", FontNunitoBold)
 	claim_btn.add_theme_font_size_override("font_size", 23)
@@ -1735,7 +1735,7 @@ func _build_detail_modal() -> void:
 	mp_sb.content_margin_bottom = 8
 	_modal_premium_banner.add_theme_stylebox_override("panel", mp_sb)
 	_modal_premium_label = Label.new()
-	_modal_premium_label.text = "👑 PREMİUM KRALİYET GÖREVİ  •  ÖZEL ELMAS ÖDÜLÜ"
+	_modal_premium_label.text = tr("questmanager.premium_kraliyet_gorevi_ozel_elmas_odulu")
 	_modal_premium_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_modal_premium_label.add_theme_font_override("font", FontNunitoBold)
 	_modal_premium_label.add_theme_font_size_override("font_size", 22)
@@ -1828,7 +1828,7 @@ func _build_detail_modal() -> void:
 	s_row.add_child(v_col)
 
 	var v_tag := Label.new()
-	v_tag.text = "BAŞ VEZİRİN REHBERLİĞİ"
+	v_tag.text = tr("questmanager.bas_vezirin_rehberligi")
 	v_tag.add_theme_font_override("font", FontNunitoBold)
 	v_tag.add_theme_font_size_override("font_size", 22)
 	v_tag.add_theme_color_override("font_color", Color(1.0, 0.84, 0.40))
@@ -1922,7 +1922,7 @@ func _build_detail_modal() -> void:
 
 	_modal_btn_goto = Button.new()
 	_modal_btn_goto.name = "ModalGotoBtn"
-	_modal_btn_goto.text = "🎯 Hedefe Git ➔"
+	_modal_btn_goto.text = tr("questmanager.hedefe_git")
 	_modal_btn_goto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_modal_btn_goto.custom_minimum_size = Vector2(0, 62)
 	_modal_btn_goto.add_theme_font_override("font", FontNunitoBold)
@@ -1940,7 +1940,7 @@ func _build_detail_modal() -> void:
 
 	_modal_btn_claim = Button.new()
 	_modal_btn_claim.name = "ModalClaimBtn"
-	_modal_btn_claim.text = "🎁 Ödülünü Al"
+	_modal_btn_claim.text = tr("questmanager.odulunu_al")
 	_modal_btn_claim.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_modal_btn_claim.custom_minimum_size = Vector2(0, 62)
 	_modal_btn_claim.add_theme_font_override("font", FontNunitoBold)
@@ -1961,7 +1961,7 @@ func _build_detail_modal() -> void:
 
 	_modal_btn_close = Button.new()
 	_modal_btn_close.name = "ModalCloseBtn"
-	_modal_btn_close.text = "Kapat"
+	_modal_btn_close.text = tr("common.close")
 	_modal_btn_close.custom_minimum_size = Vector2(180, 62)
 	_modal_btn_close.add_theme_font_override("font", FontNunitoBold)
 	_modal_btn_close.add_theme_font_size_override("font_size", 26)
@@ -2031,9 +2031,9 @@ func refresh_quests(force: bool = false) -> void:
 
 	if _header_badge != null:
 		if ready_cnt > 0:
-			_header_badge.text = "🎁 %d Hazır" % ready_cnt
+			_header_badge.text = tr("questmanager.d_hazir") % ready_cnt
 		else:
-			_header_badge.text = "%d/%d" % [claimed_cnt, get_all_quest_defs(gs).size()]
+			_header_badge.text = tr("questmanager.d_d") % [claimed_cnt, get_all_quest_defs(gs).size()]
 
 	if _header_chevron != null:
 		_header_chevron.text = "▲" if _expanded else "▼"
@@ -2066,14 +2066,14 @@ func refresh_quests(force: bool = false) -> void:
 			if prem_row != null:
 				prem_row.visible = is_prem
 				if is_prem and prem_rew_lbl != null:
-					prem_rew_lbl.text = "+%s Elmas" % _fmt_num(maxi(0, rew_d))
+					prem_rew_lbl.text = tr("questmanager.s_elmas") % _fmt_num(maxi(0, rew_d))
 
 			var title_lbl := slot["title_lbl"] as Label
-			title_lbl.text = "%s %s" % [str(def.get("icon", "📜")), str(def.get("title", ""))]
+			title_lbl.text = tr("common.space_separated_pair") % [str(def.get("icon", "📜")), tr(str(def.get("title", "")))]
 			title_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.66) if is_prem else Color(0.98, 0.94, 0.84))
 
 			var cnt_lbl := slot["count_lbl"] as Label
-			cnt_lbl.text = "%d/%d" % [cur, tgt]
+			cnt_lbl.text = tr("questmanager.d_d") % [cur, tgt]
 			if completed:
 				cnt_lbl.add_theme_color_override("font_color", Color(0.46, 0.98, 0.56))
 			elif is_prem:
@@ -2107,16 +2107,16 @@ func refresh_quests(force: bool = false) -> void:
 			var claim_btn := slot["claim_btn"] as Button
 
 			if is_prem:
-				hint_btn.text = "💎 Slot İlerlemesi & Vezir Rehberi ▸"
+				hint_btn.text = tr("questmanager.slot_ilerlemesi_vezir_rehberi")
 				hint_btn.add_theme_color_override("font_color", Color(0.64, 0.94, 1.0))
 			else:
-				hint_btn.text = "📜 Vezir Açıklaması İçin Dokun ▸"
+				hint_btn.text = tr("questmanager.vezir_aciklamasi_icin_dokun")
 				hint_btn.add_theme_color_override("font_color", Color(0.72, 0.82, 0.94))
 
 			if is_prem and rew_d > 0:
-				claim_btn.text = "💎 +%s Elmas Ödülünü Al" % _fmt_num(rew_d)
+				claim_btn.text = tr("questmanager.s_elmas_odulunu_al") % _fmt_num(rew_d)
 			else:
-				claim_btn.text = "🎁 Ödülünü Al"
+				claim_btn.text = tr("questmanager.odulunu_al")
 
 			_rebind_btn(top_btn, func(): open_quest_modal(qid))
 			_rebind_btn(hint_btn, func(): open_quest_modal(qid))
@@ -2156,7 +2156,7 @@ func open_quest_modal(quest_id: String) -> void:
 	if _modal_premium_banner != null:
 		_modal_premium_banner.visible = is_prem
 		if is_prem and _modal_premium_label != null and rew_d > 0:
-			_modal_premium_label.text = "👑 PREMİUM KRALİYET GÖREVİ  •  +%s ELMAS ÖDÜLÜ" % _fmt_num(rew_d)
+			_modal_premium_label.text = tr("questmanager.premium_kraliyet_gorevi_s_elmas_odulu") % _fmt_num(rew_d)
 	if _modal_stylebox != null:
 		if is_prem:
 			_modal_stylebox.bg_color = Color(0.11, 0.07, 0.16, 0.99)
@@ -2174,10 +2174,10 @@ func open_quest_modal(quest_id: String) -> void:
 			_modal_rew_stylebox.bg_color = Color(0.14, 0.13, 0.10, 0.95)
 			_modal_rew_stylebox.border_color = Color(0.70, 0.56, 0.25, 0.85)
 
-	_modal_category.text = "%s  •  %s" % [str(q.get("icon", "📜")), str(q.get("category", "GÖREV"))]
+	_modal_category.text = tr("questmanager.s_s") % [str(q.get("icon", "📜")), tr(str(q.get("category", tr("questmanager.gorev"))))]
 	_modal_category.add_theme_color_override("font_color", Color(0.64, 0.96, 1.0) if is_prem else Color(0.65, 0.85, 1.0))
-	_modal_title.text = str(q.get("title", ""))
-	_modal_vizier_text.text = str(q.get("vizier_desc", ""))
+	_modal_title.text = tr(str(q.get("title", "")))
+	_modal_vizier_text.text = tr(str(q.get("vizier_desc", "")))
 
 	# Dinamik bina önkoşulları veya Lord ekipman slot ilerlemesi
 	var req_text := ""
@@ -2187,7 +2187,7 @@ func open_quest_modal(quest_id: String) -> void:
 		var statuses := get_lord_set_slot_status(gs, min_p)
 		var slot_parts: Array[String] = []
 		for st_row in statuses:
-			var lbl_s := str(st_row.get("label", ""))
+			var lbl_s := tr(str(st_row.get("label", "")))
 			var met_s := bool(st_row.get("met", false))
 			var eq_s := bool(st_row.get("equipped", false))
 			var plus_s := int(st_row.get("plus", -1))
@@ -2232,7 +2232,7 @@ func open_quest_modal(quest_id: String) -> void:
 	_modal_req_label.text = req_text
 	_modal_req_label.visible = not req_text.is_empty()
 
-	_modal_prog_label.text = "İlerleme Durumu:  %d / %d  %s" % [cur, tgt, "(Tamamlandı!)" if completed else ""]
+	_modal_prog_label.text = tr("questmanager.ilerleme_durumu_d_d_s") % [cur, tgt, tr("questmanager.tamamlandi") if completed else ""]
 	if completed:
 		_modal_prog_label.add_theme_color_override("font_color", Color(0.45, 0.98, 0.56))
 	elif is_prem:
@@ -2247,7 +2247,7 @@ func open_quest_modal(quest_id: String) -> void:
 		ch.queue_free()
 
 	var rw_title := Label.new()
-	rw_title.text = "💎 Premium Ödül:" if (is_prem and rew_d > 0) else "🎁 Görev Ödülü:"
+	rw_title.text = tr("questmanager.premium_odul") if (is_prem and rew_d > 0) else tr("questmanager.gorev_odulu")
 	rw_title.add_theme_font_override("font", FontNunitoBold)
 	rw_title.add_theme_font_size_override("font_size", 24)
 	rw_title.add_theme_color_override("font_color", Color(0.64, 0.96, 1.0) if (is_prem and rew_d > 0) else Color(1.0, 0.90, 0.50))
@@ -2262,7 +2262,7 @@ func open_quest_modal(quest_id: String) -> void:
 	if int(rew.get("iron", 0)) > 0:
 		_add_reward_pill(IconIron, int(rew.get("iron", 0)))
 
-	_modal_btn_claim.text = ("💎 +%s Elmas Ödülünü Al" % _fmt_num(rew_d)) if rew_d > 0 else "🎁 Ödülünü Al"
+	_modal_btn_claim.text = (tr("questmanager.s_elmas_odulunu_al") % _fmt_num(rew_d)) if rew_d > 0 else tr("questmanager.odulunu_al")
 	_modal_btn_claim.visible = completed
 	var pending_actions := [] if completed else get_pending_navigation_actions(q, gs)
 	for ch in _modal_goto_box.get_children():
@@ -2274,7 +2274,7 @@ func open_quest_modal(quest_id: String) -> void:
 		_modal_goto_box.visible = false
 	elif pending_actions.size() == 1:
 		var act0: Dictionary = pending_actions[0]
-		_modal_btn_goto.text = str(act0.get("label", "🎯 Hedefe Git ➔"))
+		_modal_btn_goto.text = tr(str(act0.get("label", tr("questmanager.hedefe_git"))))
 		_modal_btn_goto.visible = true
 		_modal_goto_box.visible = false
 	else:
@@ -2283,7 +2283,7 @@ func open_quest_modal(quest_id: String) -> void:
 		for act in pending_actions:
 			var act_dict: Dictionary = act
 			var sub_btn := Button.new()
-			sub_btn.text = str(act_dict.get("label", "🎯 Hedefe Git ➔"))
+			sub_btn.text = tr(str(act_dict.get("label", tr("questmanager.hedefe_git"))))
 			sub_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			sub_btn.custom_minimum_size = Vector2(0, 56)
 			sub_btn.add_theme_font_override("font", FontNunitoBold)
@@ -2784,7 +2784,7 @@ func get_lord_set_slot_status(gs: Node, min_plus: int = 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for s in LORD_SET_SLOTS:
 		var sk := str(s["key"])
-		var lbl := str(s["label"])
+		var lbl := tr(str(s["label"]))
 		var iid := str(eq.get(sk, ""))
 		var item := LordModelScript.find_item_in_list(inv, iid)
 		var equipped := not item.is_empty()

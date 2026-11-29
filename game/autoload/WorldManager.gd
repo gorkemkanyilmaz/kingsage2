@@ -840,7 +840,7 @@ func join_world(world_id: int, player_name: String, target_x: int = 100, target_
 			max_vid = vid
 	var player_vid: int = max_vid + 1
 	var now := int(Time.get_unix_time_from_system())
-	var player_v: Dictionary = VillageModelScript.create(player_vid, "Başkent", free_spot.x, free_spot.y, player_name, false)
+	var player_v: Dictionary = VillageModelScript.create(player_vid, TranslationServer.translate("Başkent"), free_spot.x, free_spot.y, player_name, false)
 	player_v["is_bot"] = false
 	player_v["is_barbarian"] = false
 	player_v["is_abandoned"] = false
@@ -941,10 +941,10 @@ func join_world(world_id: int, player_name: String, target_x: int = 100, target_
 	if not already_welcomed:
 		msgs.append({
 			"id": now * 1000 + 1,
-			"from": "Taht ve Kılıç Konseyi",
+			"from": TranslationServer.translate("Taht ve Kılıç Konseyi"),
 			"to": player_name,
-			"subject": "👑 Dünya %d'ye Hoş Geldiniz, Sayın Lord" % world_id,
-			"body": "Selamlar Sayın %s,\n\nDünya %d topraklarına hoş geldiniz! 15 günlük fetih korumanız aktif durumdadır. Bu süre zarfında köylerinizi geliştirebilir ve ordunuzu kurabilirsiniz.\n\nKılıcınız keskin, krallığınız daim olsun.\n\nSaygılarımızla,\nTaht ve Kılıç Konseyi" % [player_name, world_id],
+			"subject": TranslationServer.translate("👑 Dünya %d'ye Hoş Geldiniz, Sayın Lord") % world_id,
+			"body": TranslationServer.translate("Selamlar Sayın %s,\n\nDünya %d topraklarına hoş geldiniz! 15 günlük fetih korumanız aktif durumdadır. Bu süre zarfında köylerinizi geliştirebilir ve ordunuzu kurabilirsiniz.\n\nKılıcınız keskin, krallığınız daim olsun.\n\nSaygılarımızla,\nTaht ve Kılıç Konseyi") % [player_name, world_id],
 			"created_unix": now,
 			"read": false
 		})
@@ -2678,8 +2678,8 @@ func _live_sync_game_state_from_world(merged_w: Dictionary, p_name: String) -> v
 				var msig_w := "%d>%d:%d" % [fr_v, to_v, arr_u]
 				if not prev_mov_sigs.has(msig_w) and (rt == "attack" or rt == "raid") and rs == "outgoing" and owned_vids.has(to_v) and not owned_vids.has(fr_v) and arr_u > now_mov:
 					var eta_m := maxi(1, int(round(float(arr_u - now_mov) / 60.0)))
-					var att_n := str(rmd.get("owner", "Düşman Lord"))
-					nm_mov.call("notify_web_background_event", "incoming_attack", "🚨 Baş Vezir: SALDIRI ALTINDASINIZ!", "Lordum, %s ordusu köyünüze yola çıktı (~%d dk)! Hemen savunmaya geçin!" % [att_n, eta_m], "village", to_v, "atk:" + msig_w)
+					var att_n := str(rmd.get("owner", TranslationServer.translate("Düşman Lord")))
+					nm_mov.call("notify_web_background_event", "incoming_attack", "🚨 Baş Vezir: SALDIRI ALTINDASINIZ!", TranslationServer.translate("Lordum, %s ordusu köyünüze yola çıktı (~%d dk)! Hemen savunmaya geçin!") % [att_n, eta_m], "village", to_v, "atk:" + msig_w)
 		if _last_local_mutation_unix > _last_cloud_save_unix or wallet_locked:
 			gs.movements = _merge_player_and_remote_movements(gs.movements, st["movements"] as Array, p_name, owned_vids)
 		else:
@@ -2730,7 +2730,7 @@ func _live_sync_game_state_from_world(merged_w: Dictionary, p_name: String) -> v
 			if nm_msg != null and nm_msg.has_method("notify_web_background_event"):
 				if not prev_msg_sigs.has(msig) and _matches_player(m_to, p_name) and not _matches_player(m_from, p_name) and not bool(mmd.get("read", false)) and not _is_welcome_message_dict(mmd):
 					var subj_w := str(mmd.get("subject", "Yeni Mektup"))
-					nm_msg.call("notify_web_background_event", "incoming_message", "✉️ Baş Vezir: Yeni Bir Mektubunuz Var!", "Lordum, %s size '%s' konulu mektup gönderdi. Okumak için hemen dönün!" % [m_from, subj_w], "messages", -1, "msg:" + msig)
+					nm_msg.call("notify_web_background_event", "incoming_message", "✉️ Baş Vezir: Yeni Bir Mektubunuz Var!", TranslationServer.translate("Lordum, %s size '%s' konulu mektup gönderdi. Okumak için hemen dönün!") % [m_from, subj_w], "messages", -1, "msg:" + msig)
 			if seen_sync_msgs.has(msig):
 				var prev_mmd := sync_msgs[int(seen_sync_msgs[msig])] as Dictionary
 				if bool(mmd.get("read", false)) or (is_own and msg_read_sync.has(msig)):
@@ -2816,7 +2816,7 @@ func _inject_server_village_into_world(w_data: Dictionary, sv_dict: Dictionary, 
 	var sv_id := int(sv_dict.get("id", 51))
 	var vx := int(sv_dict.get("x", 100))
 	var vy := int(sv_dict.get("y", 100))
-	var v_name := str(sv_dict.get("name", "Başkent"))
+	var v_name := str(sv_dict.get("name", TranslationServer.translate("Başkent")))
 	var player_v := VillageModelScript.create(sv_id, v_name, vx, vy, p_name, false)
 	player_v["is_bot"] = false
 	player_v["is_barbarian"] = false
@@ -3183,7 +3183,7 @@ static func convert_village_to_abandoned(v: Dictionary, now_unix: int) -> void:
 	v["is_bot"] = false
 	v["is_bandit"] = false
 	v["owner"] = ""
-	v["name"] = "Terk Edilmiş Köy"
+	v["name"] = TranslationServer.translate("Terk Edilmiş Köy")
 	v["alliance"] = ""
 	v["protection_until"] = 0
 	v["protection_until_unix"] = 0
@@ -3430,7 +3430,7 @@ static func _apply_bandit_level_to_dict(vd: Dictionary, lvl: int) -> void:
 	vd["bandit_level"] = lvl
 	vd["bandit_initialized"] = true
 	vd["owner"] = str(tmpl.get("owner", "Haydutlar"))
-	vd["name"] = str(tmpl.get("name", "Haydut Köyü Sv.%d" % lvl))
+	vd["name"] = str(tmpl.get("name", TranslationServer.translate("Haydut Köyü Sv.%d") % lvl))
 	vd["buildings"] = (tmpl.get("buildings", {}) as Dictionary).duplicate(true)
 	vd["units"] = (tmpl.get("units", {}) as Dictionary).duplicate(true)
 	vd["resources"] = (tmpl.get("resources", {"wood": 1000, "stone": 1000, "iron": 1000}) as Dictionary).duplicate(true)

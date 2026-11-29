@@ -518,19 +518,19 @@ func _current_sim_now() -> int:
 
 func buy_scroll(scroll_id: String, qty: int = 1) -> Dictionary:
 	if qty < 1:
-		return {"ok": false, "error": "Geçersiz parşömen adedi."}
+		return {"ok": false, "error": TranslationServer.translate("Geçersiz parşömen adedi.")}
 	var def := get_scroll_def(scroll_id)
 	if def.is_empty():
-		return {"ok": false, "error": "Bilinmeyen parşömen: %s" % scroll_id}
+		return {"ok": false, "error": TranslationServer.translate("Bilinmeyen parşömen: %s") % scroll_id}
 	var gs := _game_state()
 	if gs == null:
-		return {"ok": false, "error": "Oyun durumu hazır değil."}
+		return {"ok": false, "error": TranslationServer.translate("Oyun durumu hazır değil.")}
 	_ensure_player_wallet(gs)
 	var player_dict := gs.get("player") as Dictionary
 	var cur_diamonds := maxi(0, int(player_dict.get("diamonds", STARTER_DIAMONDS)))
 	var total_cost := int(def.get("cost_diamonds", 0)) * qty
 	if cur_diamonds < total_cost:
-		return {"ok": false, "error": "Yetersiz elmas (Gereken: %d, Mevcut: %d)." % [total_cost, cur_diamonds]}
+		return {"ok": false, "error": TranslationServer.translate("Yetersiz elmas (Gereken: %d, Mevcut: %d).") % [total_cost, cur_diamonds]}
 
 	var scrolls_dict := player_dict.get("scrolls") as Dictionary
 	var new_diamonds := cur_diamonds - total_cost
@@ -571,20 +571,20 @@ func buy_scroll(scroll_id: String, qty: int = 1) -> Dictionary:
 func buy_resource_pack(pack_id: String) -> Dictionary:
 	var def := get_resource_pack_def(pack_id)
 	if def.is_empty():
-		return {"ok": false, "error": "Bilinmeyen kaynak paketi: %s" % pack_id}
+		return {"ok": false, "error": TranslationServer.translate("Bilinmeyen kaynak paketi: %s") % pack_id}
 	var gs := _game_state()
 	if gs == null or not gs.has_method("get_active_village"):
-		return {"ok": false, "error": "Aktif köy bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Aktif köy bulunamadı.")}
 	var v: Dictionary = gs.call("get_active_village")
 	if v.is_empty():
-		return {"ok": false, "error": "Aktif köy bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Aktif köy bulunamadı.")}
 
 	_ensure_player_wallet(gs)
 	var player_dict := gs.get("player") as Dictionary
 	var cur_diamonds := maxi(0, int(player_dict.get("diamonds", STARTER_DIAMONDS)))
 	var cost := int(def.get("cost_diamonds", 5))
 	if cur_diamonds < cost:
-		return {"ok": false, "error": "Yetersiz elmas (Gereken: %d, Mevcut: %d)." % [cost, cur_diamonds]}
+		return {"ok": false, "error": TranslationServer.translate("Yetersiz elmas (Gereken: %d, Mevcut: %d).") % [cost, cur_diamonds]}
 
 	var blds: Dictionary = v.get("buildings", {}) if typeof(v.get("buildings")) == TYPE_DICTIONARY else {}
 	var storage_lvl := maxi(1, int(blds.get("storage", blds.get("warehouse", 1))))
@@ -607,7 +607,7 @@ func buy_resource_pack(pack_id: String) -> Dictionary:
 		total_added += diff
 
 	if total_added <= 0:
-		return {"ok": false, "error": "Depo tamamen dolu (%d / %d)! Önce Depo'yu yükseltin veya kaynak harcayın." % [cap, cap]}
+		return {"ok": false, "error": TranslationServer.translate("Depo tamamen dolu (%d / %d)! Önce Depo'yu yükseltin veya kaynak harcayın.") % [cap, cap]}
 
 	for rk in ["wood", "stone", "iron"]:
 		if int(added[rk]) > 0:
@@ -645,25 +645,25 @@ func buy_resource_pack(pack_id: String) -> Dictionary:
 
 func apply_scroll_to_queue(scroll_id: String, category: String, target_id: Variant = null) -> Dictionary:
 	if _applying_scroll:
-		return {"ok": false, "error": "İşlem devam ediyor..."}
+		return {"ok": false, "error": TranslationServer.translate("İşlem devam ediyor...")}
 	var def := get_scroll_def(scroll_id)
 	if def.is_empty():
-		return {"ok": false, "error": "Bilinmeyen parşömen."}
+		return {"ok": false, "error": TranslationServer.translate("Bilinmeyen parşömen.")}
 	var def_cat := str(def.get("category", ""))
 	if def_cat != category:
-		return {"ok": false, "error": "Parşömen kategorisi eşleşmiyor."}
+		return {"ok": false, "error": TranslationServer.translate("Parşömen kategorisi eşleşmiyor.")}
 	var gs := _game_state()
 	if gs == null:
-		return {"ok": false, "error": "Oyun durumu hazır değil."}
+		return {"ok": false, "error": TranslationServer.translate("Oyun durumu hazır değil.")}
 	_ensure_player_wallet(gs)
 	if get_scroll_count(scroll_id) < 1:
-		return {"ok": false, "error": "Bu parşömenden envanterde yok."}
+		return {"ok": false, "error": TranslationServer.translate("Bu parşömenden envanterde yok.")}
 
 	var scroll_secs := maxi(1, int(def.get("seconds", 0)))
 	var now := _current_sim_now()
 
 	_applying_scroll = true
-	var out: Dictionary = {"ok": false, "error": "Desteklenmeyen hızlandırma kategorisi."}
+	var out: Dictionary = {"ok": false, "error": TranslationServer.translate("Desteklenmeyen hızlandırma kategorisi.")}
 	if category in ["build", "train", "research"]:
 		out = _apply_scroll_to_village_queue(gs, scroll_id, category, scroll_secs, target_id, now)
 	elif category == "march":
@@ -702,7 +702,7 @@ func _apply_scroll_to_village_queue(gs: Node, scroll_id: String, category: Strin
 	var active_vid := int(gs.get("active_village_id"))
 	var queues_raw = gs.get("queues")
 	if typeof(queues_raw) != TYPE_ARRAY:
-		return {"ok": false, "error": "Aktif kuyruk bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Aktif kuyruk bulunamadı.")}
 
 	var matching: Array = []
 	for item in (queues_raw as Array):
@@ -713,7 +713,7 @@ func _apply_scroll_to_village_queue(gs: Node, scroll_id: String, category: Strin
 			matching.append(d)
 
 	if matching.is_empty():
-		return {"ok": false, "error": "Bu kategoride aktif kuyruk öğesi yok."}
+		return {"ok": false, "error": TranslationServer.translate("Bu kategoride aktif kuyruk öğesi yok.")}
 
 	matching.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var sa := int(a.get("start_unix", 0))
@@ -740,7 +740,7 @@ func _apply_scroll_to_village_queue(gs: Node, scroll_id: String, category: Strin
 
 	var start_idx := _find_queue_target_index(matching, target_id)
 	if start_idx < 0:
-		return {"ok": false, "error": "Hedef kuyruk öğesi bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Hedef kuyruk öğesi bulunamadı.")}
 
 	var pool := scroll_secs
 	var total_reduced := 0
@@ -780,7 +780,7 @@ func _apply_scroll_to_village_queue(gs: Node, scroll_id: String, category: Strin
 				any_completed = true
 
 	if total_reduced <= 0 and not any_completed:
-		return {"ok": false, "error": "Kısaltılacak süre bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Kısaltılacak süre bulunamadı.")}
 
 	var wm_mut := _autoload("WorldManager")
 	if wm_mut != null and wm_mut.has_method("notify_local_mutation"):
@@ -873,7 +873,7 @@ func _is_player_movement(m: Dictionary, active_vid: int, player_name: String, ow
 func _apply_scroll_to_march(gs: Node, scroll_id: String, scroll_secs: int, target_id: Variant, now: int) -> Dictionary:
 	var movements_raw = gs.get("movements")
 	if typeof(movements_raw) != TYPE_ARRAY:
-		return {"ok": false, "error": "Aktif sefer bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Aktif sefer bulunamadı.")}
 
 	var active_vid := int(gs.get("active_village_id"))
 	var player_dict: Dictionary = gs.get("player") if typeof(gs.get("player")) == TYPE_DICTIONARY else {}
@@ -895,7 +895,7 @@ func _apply_scroll_to_march(gs: Node, scroll_id: String, scroll_secs: int, targe
 			candidates.append(m)
 
 	if candidates.is_empty():
-		return {"ok": false, "error": "Hızlandırılacak aktif sefer bulunamadı."}
+		return {"ok": false, "error": TranslationServer.translate("Hızlandırılacak aktif sefer bulunamadı.")}
 
 	var target_m: Dictionary = {}
 	if target_id == null or (typeof(target_id) == TYPE_STRING and str(target_id).strip_edges().is_empty()):

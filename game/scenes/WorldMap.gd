@@ -487,9 +487,9 @@ func _style_header() -> void:
 		if not p_ally.is_empty():
 			ally_info = "  •   [%s] %s" % [str(p_ally.get("tag", "")), str(p_ally.get("name", ""))]
 		else:
-			ally_info = "  •   İttifak: Yok"
+			ally_info = tr("  •   İttifak: Yok")
 
-	title.text = "Dünya Haritası" + ally_info
+	title.text = tr("world_map.title") + ally_info
 	title.add_theme_font_override("font", FontNunitoBold)
 	title.add_theme_font_size_override("font_size", 26)
 	title.add_theme_constant_override("outline_size", 1)
@@ -529,7 +529,7 @@ func _style_header() -> void:
 				le.add_theme_stylebox_override("normal", sb_box)
 				le.add_theme_stylebox_override("focus", sb_box)
 
-	btn_goto.text = " Git"
+	btn_goto.text = tr("world_map.go")
 	btn_goto.custom_minimum_size = Vector2(130, 52)
 	btn_goto.add_theme_font_override("font", FontNunitoBold)
 	btn_goto.add_theme_font_size_override("font_size", 26)
@@ -572,7 +572,7 @@ func _style_legend() -> void:
 
 		var own: Label = legend.get_node_or_null("HBox/Own")
 		if own != null:
-			own.text = "• Kendi Köyün"
+			own.text = tr("worldmap.kendi_koyun")
 			own.add_theme_font_override("font", FontNunitoBold)
 			own.add_theme_font_size_override("font_size", 24)
 			own.add_theme_constant_override("outline_size", 3)
@@ -581,7 +581,7 @@ func _style_legend() -> void:
 
 		var ally: Label = legend.get_node_or_null("HBox/Ally")
 		if ally != null:
-			ally.text = "• İttifak Üyelerin"
+			ally.text = tr("worldmap.ittifak_uyelerin")
 			ally.add_theme_font_override("font", FontNunitoBold)
 			ally.add_theme_font_size_override("font_size", 24)
 			ally.add_theme_constant_override("outline_size", 3)
@@ -590,7 +590,7 @@ func _style_legend() -> void:
 
 		var enemy: Label = legend.get_node_or_null("HBox/Enemy")
 		if enemy != null:
-			enemy.text = "• Düşman"
+			enemy.text = tr("worldmap.dusman")
 			enemy.add_theme_font_override("font", FontNunitoBold)
 			enemy.add_theme_font_size_override("font_size", 24)
 			enemy.add_theme_constant_override("outline_size", 3)
@@ -1090,7 +1090,7 @@ func _create_floating_controls() -> void:
 	# Haritada Köye Odaklan Butonu (Alt menüdeki Köy sekmesiyle çakışmaz)
 	var btn_home := Button.new()
 	btn_home.name = "BtnCenterHome"
-	btn_home.text = "Odaklan"
+	btn_home.text = tr("worldmap.odaklan")
 	btn_home.custom_minimum_size = Vector2(160, 56)
 	btn_home.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	btn_home.offset_left = 24.0
@@ -1786,7 +1786,7 @@ func _setup_movement_status_bar() -> void:
 	hbox.add_child(movement_status_label)
 
 	var btn_track := Button.new()
-	btn_track.text = " Takip Et"
+	btn_track.text = tr("worldmap.takip_et")
 	btn_track.custom_minimum_size = Vector2(120, 42)
 	btn_track.add_theme_font_override("font", FontNunitoBold)
 	btn_track.add_theme_font_size_override("font_size", 22)
@@ -1795,7 +1795,7 @@ func _setup_movement_status_bar() -> void:
 
 	var btn_speed := Button.new()
 	btn_speed.name = "TopMarchSpeedupBtn"
-	btn_speed.text = "⚡ Hızlandır"
+	btn_speed.text = tr("common.speed_up")
 	btn_speed.custom_minimum_size = Vector2(142, 42)
 	btn_speed.add_theme_font_override("font", FontNunitoBold)
 	btn_speed.add_theme_font_size_override("font_size", 22)
@@ -1803,7 +1803,7 @@ func _setup_movement_status_bar() -> void:
 	hbox.add_child(btn_speed)
 
 	var btn_detail := Button.new()
-	btn_detail.text = " Detay & İptal"
+	btn_detail.text = tr("worldmap.detay_iptal")
 	btn_detail.custom_minimum_size = Vector2(150, 42)
 	btn_detail.add_theme_font_override("font", FontNunitoBold)
 	btn_detail.add_theme_font_size_override("font_size", 22)
@@ -1857,7 +1857,7 @@ func _setup_bottom_march_bar() -> void:
 
 	_bottom_march_toggle_btn = Button.new()
 	_bottom_march_toggle_btn.name = "BottomMarchToggleBtn"
-	_bottom_march_toggle_btn.text = "▼ Gizle"
+	_bottom_march_toggle_btn.text = tr("worldmap.gizle")
 	_bottom_march_toggle_btn.custom_minimum_size = Vector2(124, 34)
 	_style_floating_btn(_bottom_march_toggle_btn, 18)
 	_bottom_march_toggle_btn.pressed.connect(func():
@@ -1953,7 +1953,7 @@ func _create_bottom_march_row(idx: int) -> Dictionary:
 	var track_btn := Button.new()
 	track_btn.name = "BottomMarchTrackBtn_%d" % idx
 	track_btn.text = "🎯"
-	track_btn.tooltip_text = "Odakla"
+	track_btn.tooltip_text = tr("worldmap.odakla")
 	track_btn.custom_minimum_size = Vector2(56, 50)
 	_style_floating_btn(track_btn, 20)
 	root_hb.add_child(track_btn)
@@ -1961,7 +1961,7 @@ func _create_bottom_march_row(idx: int) -> Dictionary:
 	var speed_btn := Button.new()
 	speed_btn.name = "BottomMarchSpeedupBtn_%d" % idx
 	speed_btn.text = "⚡"
-	speed_btn.tooltip_text = "Hızlandır"
+	speed_btn.tooltip_text = tr("worldmap.hizlandir")
 	speed_btn.custom_minimum_size = Vector2(96, 50)
 	speed_btn.add_theme_font_override("font", FontNunitoBold)
 	speed_btn.add_theme_font_size_override("font_size", 20)
@@ -1971,7 +1971,7 @@ func _create_bottom_march_row(idx: int) -> Dictionary:
 	var detail_btn := Button.new()
 	detail_btn.name = "BottomMarchDetailBtn_%d" % idx
 	detail_btn.text = "🔍"
-	detail_btn.tooltip_text = "Detay"
+	detail_btn.tooltip_text = tr("common.detail")
 	detail_btn.custom_minimum_size = Vector2(56, 50)
 	_style_floating_btn(detail_btn, 20)
 	root_hb.add_child(detail_btn)
@@ -2031,7 +2031,7 @@ func _open_speedup_for_movement(m: Dictionary) -> void:
 	var target_id: Variant = m.get("id", null)
 	var to_id := int(m.get("to_village_id", 0))
 	var tgt_v := _find_any_village(to_id, gs)
-	var title_txt := "Ordu Seferi → %s" % str(tgt_v.get("name", "Köy #%d" % to_id))
+	var title_txt := tr("Ordu Seferi → %s") % str(tgt_v.get("name", tr("Köy #%d") % to_id))
 	if sm != null and sm.has_method("open_speedup_modal"):
 		sm.call("open_speedup_modal", self, "march", target_id, title_txt)
 	elif sm != null and sm.has_method("open_market"):
@@ -2102,8 +2102,8 @@ func _refresh_movement_status_bar() -> void:
 	if _bottom_march_header_row != null:
 		_bottom_march_header_row.visible = has_multi
 		if has_multi:
-			_bottom_march_header_lbl.text = "⚔️ Aktif Seferler (%d)" % total_cnt
-			_bottom_march_toggle_btn.text = "▲ Göster" if _bottom_march_collapsed else "▼ Gizle"
+			_bottom_march_header_lbl.text = tr("worldmap.active_marches") % total_cnt
+			_bottom_march_toggle_btn.text = tr("worldmap.goster") if _bottom_march_collapsed else tr("worldmap.gizle")
 
 	if _bottom_march_scroll != null:
 		_bottom_march_scroll.visible = (not has_multi) or (not _bottom_march_collapsed)
@@ -2158,8 +2158,8 @@ func _refresh_movement_status_bar() -> void:
 		var from_id := int(m.get("from_village_id", m.get("village_id", 0)))
 		var tgt_v := _find_any_village(to_id, gs)
 		var orig_v := _find_any_village(from_id, gs)
-		var tgt_name := str(tgt_v.get("name", "Köy #%d" % to_id))
-		var orig_name := str(orig_v.get("name", "Köy #%d" % from_id))
+		var tgt_name := str(tgt_v.get("name", tr("Köy #%d") % to_id))
+		var orig_name := str(orig_v.get("name", tr("Köy #%d") % from_id))
 
 		var t_lbl := r_rec["title"] as Label
 		var tm_lbl := r_rec["timer"] as Label
@@ -2170,54 +2170,54 @@ func _refresh_movement_status_bar() -> void:
 
 		if not is_owned_march:
 			if m_type == "attack" or m_type == "raid":
-				t_lbl.text = "🚨 Gelen Saldırı: %s → %s" % [orig_name, tgt_name]
+				t_lbl.text = tr("worldmap.incoming_attack") % [orig_name, tgt_name]
 				pb_fg.bg_color = Color(0.95, 0.28, 0.28, 1.0)
 				r_sb.border_color = Color(0.95, 0.34, 0.34, 0.90)
 			elif is_spy:
-				t_lbl.text = "🚨 Gelen Casus: %s → %s" % [orig_name, tgt_name]
+				t_lbl.text = tr("worldmap.incoming_spy") % [orig_name, tgt_name]
 				pb_fg.bg_color = Color(0.96, 0.45, 0.28, 1.0)
 				r_sb.border_color = Color(0.96, 0.45, 0.28, 0.85)
 			elif is_support:
-				t_lbl.text = "🛡️ Gelen Destek: %s → %s" % [orig_name, tgt_name]
+				t_lbl.text = tr("worldmap.incoming_support") % [orig_name, tgt_name]
 				pb_fg.bg_color = Color(0.32, 0.84, 0.50, 1.0)
 				r_sb.border_color = Color(0.32, 0.84, 0.50, 0.80)
 			elif is_trade:
-				t_lbl.text = "⚖️ Gelen Kervan: %s → %s" % [orig_name, tgt_name]
+				t_lbl.text = tr("worldmap.incoming_caravan") % [orig_name, tgt_name]
 				pb_fg.bg_color = Color(0.94, 0.78, 0.28, 1.0)
 				r_sb.border_color = Color(0.94, 0.78, 0.28, 0.80)
 			else:
-				t_lbl.text = "🚨 Gelen Hareket: %s → %s" % [orig_name, tgt_name]
+				t_lbl.text = tr("worldmap.incoming_movement") % [orig_name, tgt_name]
 				pb_fg.bg_color = Color(0.96, 0.52, 0.30, 1.0)
 				r_sb.border_color = Color(0.96, 0.52, 0.30, 0.80)
 		elif is_returning:
-			t_lbl.text = "↩ Dönüş → %s" % tgt_name
+			t_lbl.text = tr("worldmap.return_to") % tgt_name
 			pb_fg.bg_color = Color(0.30, 0.82, 0.96, 1.0)
 			r_sb.border_color = Color(0.36, 0.74, 0.92, 0.75)
 		elif is_spy:
-			t_lbl.text = "🕵️ Casus → %s" % tgt_name
+			t_lbl.text = tr("worldmap.spy_to") % tgt_name
 			pb_fg.bg_color = Color(0.55, 0.82, 1.0, 1.0)
 			r_sb.border_color = Color(0.50, 0.72, 0.92, 0.75)
 		elif is_trade:
-			t_lbl.text = "⚖️ Kervan → %s" % tgt_name
+			t_lbl.text = tr("worldmap.caravan_to") % tgt_name
 			pb_fg.bg_color = Color(0.96, 0.80, 0.28, 1.0)
 			r_sb.border_color = Color(0.86, 0.70, 0.30, 0.75)
 		elif is_support:
-			t_lbl.text = "🛡️ Destek: %s → %s" % [orig_name, tgt_name]
+			t_lbl.text = tr("worldmap.support_to") % [orig_name, tgt_name]
 			pb_fg.bg_color = Color(0.36, 0.86, 0.54, 1.0)
 			r_sb.border_color = Color(0.36, 0.80, 0.52, 0.75)
 		else:
-			t_lbl.text = "⚔️ Sefer: %s → %s" % [orig_name, tgt_name]
+			t_lbl.text = tr("worldmap.march_to") % [orig_name, tgt_name]
 			pb_fg.bg_color = Color(0.96, 0.56, 0.18, 1.0)
 			r_sb.border_color = Color(0.86, 0.62, 0.26, 0.75)
 
-		tm_lbl.text = "⏱ %s" % time_str
+		tm_lbl.text = tr("worldmap.timer") % time_str
 		pb.value = pct
 
 		if not is_owned_march:
 			sp_btn.hide()
 		else:
 			sp_btn.show()
-			sp_btn.text = "⚡ (%d)" % sp_cnt if sp_cnt > 0 else "⚡ Hız"
+			sp_btn.text = tr("worldmap.speedup_count") % sp_cnt if sp_cnt > 0 else tr("worldmap.speedup_short")
 			sp_btn.add_theme_stylebox_override("normal", sp_sb)
 			sp_btn.add_theme_stylebox_override("hover", sp_sb_h)
 			sp_btn.add_theme_stylebox_override("pressed", sp_sb_h)
@@ -2412,7 +2412,7 @@ func _create_movement_detail_panel() -> void:
 	header_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header_hbox.add_theme_constant_override("separation", 10)
 	_detail_title_lbl = Label.new()
-	_detail_title_lbl.text = "⚔️ Sefer Detayları"
+	_detail_title_lbl.text = tr("worldmap.sefer_detaylari")
 	_detail_title_lbl.clip_text = true
 	_detail_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_detail_title_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -2545,7 +2545,7 @@ func _create_movement_detail_panel() -> void:
 
 	# 4) Seferdeki Birlikler Başlığı ve Izgara
 	_detail_units_title = Label.new()
-	_detail_units_title.text = " Seferdeki Birlikler / Sevkiyat:"
+	_detail_units_title.text = tr("worldmap.seferdeki_birlikler_sevkiyat")
 	_detail_units_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail_units_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_units_title.add_theme_font_override("font", FontNunitoBold)
@@ -2581,7 +2581,7 @@ func _create_movement_detail_panel() -> void:
 
 	_detail_btn_speedup = Button.new()
 	_detail_btn_speedup.name = "DetailSpeedupButton"
-	_detail_btn_speedup.text = "⚡ Hızlandır"
+	_detail_btn_speedup.text = tr("common.speed_up")
 	_detail_btn_speedup.custom_minimum_size = Vector2(0, 56)
 	_detail_btn_speedup.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_btn_speedup.add_theme_font_override("font", FontNunitoBold)
@@ -2595,7 +2595,7 @@ func _create_movement_detail_panel() -> void:
 	btns_hbox.add_child(_detail_btn_speedup)
 
 	_detail_btn_cancel = Button.new()
-	_detail_btn_cancel.text = "İptal Et"
+	_detail_btn_cancel.text = tr("worldmap.iptal_et")
 	_detail_btn_cancel.custom_minimum_size = Vector2(0, 56)
 	_detail_btn_cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_btn_cancel.add_theme_font_override("font", FontNunitoBold)
@@ -2627,7 +2627,7 @@ func _create_movement_detail_panel() -> void:
 
 	var btn_dismiss := Button.new()
 	btn_dismiss.name = "DetailDismissButton"
-	btn_dismiss.text = "Kapat"
+	btn_dismiss.text = tr("common.close")
 	btn_dismiss.custom_minimum_size = Vector2(150, 56)
 	btn_dismiss.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn_dismiss.add_theme_font_override("font", FontNunitoBold)
@@ -2683,44 +2683,44 @@ func _refresh_movement_detail_content() -> void:
 
 	if not is_owned_detail:
 		if is_trade:
-			_detail_title_lbl.text = "⚖️ Gelen Hammadde Sevkiyatı"
+			_detail_title_lbl.text = tr("worldmap.gelen_hammadde_sevkiyati")
 		elif is_support:
-			_detail_title_lbl.text = "🛡️ Gelen Destek Birliği"
+			_detail_title_lbl.text = tr("worldmap.gelen_destek_birligi")
 		elif is_spy:
-			_detail_title_lbl.text = "🚨 Gelen Casus Saldırısı"
+			_detail_title_lbl.text = tr("worldmap.gelen_casus_saldirisi")
 		else:
-			_detail_title_lbl.text = "🚨 Gelen Düşman Saldırısı"
+			_detail_title_lbl.text = tr("worldmap.gelen_dusman_saldirisi")
 	elif is_returning:
-		_detail_title_lbl.text = "↩ Birlik Dönüş Hareketi Detayı"
+		_detail_title_lbl.text = tr("worldmap.birlik_donus_hareketi_detayi")
 	elif is_trade:
-		_detail_title_lbl.text = "⚖️ Katır Kervanı Sevkiyat Detayı"
+		_detail_title_lbl.text = tr("worldmap.katir_kervani_sevkiyat_detayi")
 	elif is_support:
-		_detail_title_lbl.text = "🛡️ Destek Birliği Detayları"
+		_detail_title_lbl.text = tr("worldmap.destek_birligi_detaylari")
 	elif is_spy:
-		_detail_title_lbl.text = "🕵️ Casus Seferi Detayları"
+		_detail_title_lbl.text = tr("worldmap.casus_seferi_detaylari")
 	else:
-		_detail_title_lbl.text = "⚔️ Ordu Seferi Detayları (Saldırı)"
+		_detail_title_lbl.text = tr("worldmap.ordu_seferi_detaylari_saldiri")
 
 	var from_id := int(m.get("from_village_id", m.get("village_id", 0)))
 	var to_id := int(m.get("to_village_id", 0))
 	var origin_v: Dictionary = _find_any_village(from_id, gs) if gs else {}
 	var target_v: Dictionary = _find_any_village(to_id, gs) if gs else {}
 
-	var orig_name: String = str(origin_v.get("name", "Köy"))
+	var orig_name: String = str(origin_v.get("name", tr("Köy")))
 	var orig_x: int = int(origin_v.get("x", m.get("from_x", 0)))
 	var orig_y: int = int(origin_v.get("y", m.get("from_y", 0)))
 
-	var tgt_name: String = str(target_v.get("name", "Hedef"))
+	var tgt_name: String = str(target_v.get("name", tr("Hedef")))
 	var tgt_x: int = int(target_v.get("x", m.get("to_x", 0)))
 	var tgt_y: int = int(target_v.get("y", m.get("to_y", 0)))
 
 	if is_returning:
-		_detail_route_lbl.text = " Konum: (%.1f|%.1f)   Üs: %s (%d|%d)" % [float(m.get("from_x", orig_x)), float(m.get("from_y", orig_y)), orig_name, orig_x, orig_y]
-		_detail_status_lbl.text = "• Durum: Köye Geri Dönüyor"
+		_detail_route_lbl.text = tr("worldmap.route_from_base") % [float(m.get("from_x", orig_x)), float(m.get("from_y", orig_y)), orig_name, orig_x, orig_y]
+		_detail_status_lbl.text = tr("worldmap.durum_koye_geri_donuyor")
 		_detail_status_lbl.add_theme_color_override("font_color", Color(0.35, 0.90, 1.0))
 	else:
-		_detail_route_lbl.text = " Çıkış: %s (%d|%d)   Hedef: %s (%d|%d)" % [orig_name, orig_x, orig_y, tgt_name, tgt_x, tgt_y]
-		_detail_status_lbl.text = "• Durum: Köyünüze İlerliyor" if not is_owned_detail else "• Durum: Hedefe İlerliyor"
+		_detail_route_lbl.text = tr("worldmap.route_from_to") % [orig_name, orig_x, orig_y, tgt_name, tgt_x, tgt_y]
+		_detail_status_lbl.text = tr("worldmap.durum_koyunuze_ilerliyor") if not is_owned_detail else tr("worldmap.durum_hedefe_ilerliyor")
 		_detail_status_lbl.add_theme_color_override("font_color", Color(1.0, 0.42, 0.36) if not is_owned_detail else Color(1.0, 0.50, 0.30))
 
 	_update_movement_detail_timer()
@@ -2731,7 +2731,7 @@ func _refresh_movement_detail_content() -> void:
 	var hide_contents := (not is_owned_detail and not is_trade and not is_support)
 	if hide_contents:
 		if _detail_units_title != null:
-			_detail_units_title.text = "🔒 Gelen Birlik Bilgisi:"
+			_detail_units_title.text = tr("worldmap.gelen_birlik_bilgisi")
 		_detail_units_grid.columns = 1
 		var mask_panel := PanelContainer.new()
 		mask_panel.name = "MaskedEnemyIntelPanel"
@@ -2748,7 +2748,7 @@ func _refresh_movement_detail_content() -> void:
 		mask_panel.add_theme_stylebox_override("panel", msb)
 		var mask_lbl := Label.new()
 		mask_lbl.name = "MaskedEnemyIntelLabel"
-		mask_lbl.text = "🔒 Düşman ordusunun birlik sayısı ve içeriği gizlidir.\nGelen saldırının detayları yalnızca çarpışma sonucunda raporda ortaya çıkar."
+		mask_lbl.text = tr("worldmap.dusman_ordusunun_birlik_sayisi_ve_icerigi_gizlidir_gelen")
 		mask_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		mask_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mask_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -2758,7 +2758,7 @@ func _refresh_movement_detail_content() -> void:
 		_detail_units_grid.add_child(mask_panel)
 	else:
 		if _detail_units_title != null:
-			_detail_units_title.text = " Seferdeki Birlikler / Sevkiyat:"
+			_detail_units_title.text = tr("worldmap.seferdeki_birlikler_sevkiyat")
 		_detail_units_grid.columns = 2
 		var units: Dictionary = m.get("units", {})
 		var carry: Dictionary = m.get("carry", {})
@@ -2782,8 +2782,8 @@ func _refresh_movement_detail_content() -> void:
 				pill.add_theme_stylebox_override("panel", pill_sb)
 
 				var plbl := Label.new()
-				var u_tr: String = UNIT_NAMES_MAP.get(u_key, u_key)
-				plbl.text = " %s: %d" % [u_tr, count]
+				var u_tr: String = tr(str(UNIT_NAMES_MAP.get(u_key, u_key)))
+				plbl.text = tr("worldmap.unit_count") % [u_tr, count]
 				plbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				plbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 				plbl.add_theme_font_override("font", FontNunitoBold)
@@ -2813,8 +2813,8 @@ func _refresh_movement_detail_content() -> void:
 					pill.add_theme_stylebox_override("panel", pill_sb)
 
 					var plbl := Label.new()
-					var r_tr := "Odun" if r_key == "wood" else ("Taş" if r_key == "stone" else "Demir")
-					plbl.text = "%s: %d" % [r_tr, amt]
+					var r_tr := tr("Odun") if r_key == "wood" else (tr("Taş") if r_key == "stone" else tr("Demir"))
+					plbl.text = tr("worldmap.resource_amount") % [r_tr, amt]
 					plbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 					plbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 					plbl.add_theme_font_override("font", FontNunitoBold)
@@ -2827,7 +2827,7 @@ func _refresh_movement_detail_content() -> void:
 
 		if not has_items:
 			var empty_lbl := Label.new()
-			empty_lbl.text = "Birlik veya hammadde bilgisi yok."
+			empty_lbl.text = tr("worldmap.birlik_veya_hammadde_bilgisi_yok")
 			empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			empty_lbl.add_theme_font_override("font", FontNunitoBold)
 			empty_lbl.add_theme_font_size_override("font_size", 22)
@@ -2835,15 +2835,15 @@ func _refresh_movement_detail_content() -> void:
 
 	if not is_owned_detail:
 		_detail_btn_cancel.hide()
-		_detail_cancel_note.text = " Gelen saldırı veya sevkiyat yalnızca gönderen oyuncu tarafından hızlandırılabilir veya iptal edilebilir."
+		_detail_cancel_note.text = tr("worldmap.gelen_saldiri_veya_sevkiyat_yalnizca_gonderen_oyuncu_tar")
 		_detail_cancel_note.show()
 	elif is_returning:
 		_detail_btn_cancel.hide()
-		_detail_cancel_note.text = " Birlikler geri dönüş yolundadır, tekrar iptal edilemez."
+		_detail_cancel_note.text = tr("worldmap.birlikler_geri_donus_yolundadir_tekrar_iptal_edilemez")
 		_detail_cancel_note.show()
 	else:
 		_detail_btn_cancel.show()
-		_detail_cancel_note.text = " İptal edildiğinde birlikler bulundukları noktadan derhal üsse geri dönerler."
+		_detail_cancel_note.text = tr("worldmap.iptal_edildiginde_birlikler_bulunduklari_noktadan_derhal")
 		_detail_cancel_note.show()
 	_refresh_detail_speedup_button()
 
@@ -2881,7 +2881,7 @@ func _refresh_detail_speedup_button() -> void:
 	_detail_btn_speedup.show()
 	var sm := _get_store_manager()
 	var cnt := int(sm.call("get_category_scroll_total", "march")) if sm != null and sm.has_method("get_category_scroll_total") else 0
-	_detail_btn_speedup.text = "⚡ Hızlandır (%d)" % cnt if cnt > 0 else "🛒 Parşömen Al"
+	_detail_btn_speedup.text = tr("village.speedup_count") % cnt if cnt > 0 else tr("village.buy_scroll")
 	_ensure_map_speedup_styles()
 	var sb := _detail_speedup_have_sb if cnt > 0 else _detail_speedup_buy_sb
 	var sb_h := _detail_speedup_have_hover if cnt > 0 else _detail_speedup_buy_hover
@@ -2935,11 +2935,11 @@ func _update_movement_detail_timer() -> void:
 	var progress := clampf(float(now - depart_unix) / float(duration), 0.0, 1.0)
 
 	var is_returning := (str(m.get("state", "")) == "returning" or str(m.get("type", "")) == "return")
-	var target_label := "Üsse Varışa Kalan Süre:" if is_returning else "Hedefe Kalan Süre:"
+	var target_label := tr("Üsse Varışa Kalan Süre:") if is_returning else tr("Hedefe Kalan Süre:")
 	var time_str := _fmt_duration(rem_secs)
 
-	_detail_timer_lbl.text = "%s %s" % [target_label, time_str]
-	_detail_sub_timer_lbl.text = "İlerleme: %%%d | Kalan: %s" % [int(progress * 100.0), _fmt_duration(rem_secs)]
+	_detail_timer_lbl.text = tr("common.space_separated_pair") % [target_label, time_str]
+	_detail_sub_timer_lbl.text = tr("worldmap.progress_remaining") % [int(progress * 100.0), _fmt_duration(rem_secs)]
 	_refresh_detail_speedup_button()
 
 

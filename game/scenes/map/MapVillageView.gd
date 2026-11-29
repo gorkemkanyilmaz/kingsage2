@@ -313,10 +313,10 @@ func _build_ui() -> void:
 		_owner_label.text = "🤝 " + tag_prefix + owner_name
 		_owner_label.add_theme_color_override("font_color", Color(0.55, 0.85, 1.0))
 	elif is_bandit:
-		_owner_label.text = "🏴 Haydut Köyü • Sv.%d" % bandit_lvl
+		_owner_label.text = tr("🏴 Haydut Köyü • Sv.%d") % bandit_lvl
 		_owner_label.add_theme_color_override("font_color", Color(0.76, 0.78, 0.82))
 	elif is_abandoned:
-		_owner_label.text = "🏚️ Terk Edilmiş"
+		_owner_label.text = tr("🏚️ Terk Edilmiş")
 		_owner_label.add_theme_color_override("font_color", Color(0.84, 0.82, 0.78))
 	else:
 		_owner_label.text = "⚔️ " + owner_name

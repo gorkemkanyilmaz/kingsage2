@@ -109,23 +109,23 @@ static func create_alliance(
 	var clean_name := name.strip_edges()
 
 	if clean_tag.is_empty():
-		return {"ok": false, "message": "İttifak etiketi boş olamaz."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak etiketi boş olamaz.")}
 	if clean_tag.length() > MAX_TAG_LENGTH:
-		return {"ok": false, "message": "İttifak etiketi en fazla %d karakter olabilir." % MAX_TAG_LENGTH}
+		return {"ok": false, "message": TranslationServer.translate("İttifak etiketi en fazla %d karakter olabilir.") % MAX_TAG_LENGTH}
 	if clean_name.is_empty():
-		return {"ok": false, "message": "İttifak ismi boş olamaz."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak ismi boş olamaz.")}
 
 	if not get_player_alliance(state, creator_name).is_empty():
-		return {"ok": false, "message": "Zaten bir ittifakın üyesisiniz. Önce ayrılmalısınız."}
+		return {"ok": false, "message": TranslationServer.translate("Zaten bir ittifakın üyesisiniz. Önce ayrılmalısınız.")}
 
 	# Benzersizlik kontrolü
 	for a in state.get("alliances", []):
 		if typeof(a) != TYPE_DICTIONARY:
 			continue
 		if str((a as Dictionary).get("tag", "")).to_upper() == clean_tag:
-			return {"ok": false, "message": "Bu etiket (%s) zaten kullanımda." % clean_tag}
+			return {"ok": false, "message": TranslationServer.translate("Bu etiket (%s) zaten kullanımda.") % clean_tag}
 		if str((a as Dictionary).get("name", "")).to_lower() == clean_name.to_lower():
-			return {"ok": false, "message": "Bu ittifak ismi (%s) zaten kullanımda." % clean_name}
+			return {"ok": false, "message": TranslationServer.translate("Bu ittifak ismi (%s) zaten kullanımda.") % clean_name}
 
 	var now := int(Time.get_unix_time_from_system())
 	var new_id := _generate_id(state)
@@ -137,7 +137,7 @@ static func create_alliance(
 		"name": clean_name,
 		"tag": clean_tag,
 		"description": description.strip_edges(),
-		"internal_announcement": "İttifakımıza hoş geldiniz! Birlikte güçlüyüz.",
+		"internal_announcement": TranslationServer.translate("İttifakımıza hoş geldiniz! Birlikte güçlüyüz."),
 		"founder": creator_name,
 		"leader": creator_name,
 		"created_unix": now,
@@ -164,7 +164,7 @@ static func create_alliance(
 		"chat_messages": [
 			{
 				"sender": "Sistem",
-				"text": "[%s] %s ittifakı kuruldu!" % [clean_tag, clean_name],
+				"text": TranslationServer.translate("[%s] %s ittifakı kuruldu!") % [clean_tag, clean_name],
 				"timestamp_unix": now
 			}
 		],
@@ -194,11 +194,11 @@ static func send_chat_message(
 ) -> Dictionary:
 	var clean_text := text.strip_edges()
 	if clean_text.is_empty():
-		return {"ok": false, "message": "Mesaj boş olamaz."}
+		return {"ok": false, "message": TranslationServer.translate("Mesaj boş olamaz.")}
 
 	var alliance: Dictionary = _find_alliance_by_id(state, alliance_id)
 	if alliance.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 
 	# Gönderen üye mi?
 	var is_member := false
@@ -207,7 +207,7 @@ static func send_chat_message(
 			is_member = true
 			break
 	if not is_member:
-		return {"ok": false, "message": "Yalnızca ittifak üyeleri sohbete mesaj yazabilir."}
+		return {"ok": false, "message": TranslationServer.translate("Yalnızca ittifak üyeleri sohbete mesaj yazabilir.")}
 
 	if typeof(alliance.get("chat_messages")) != TYPE_ARRAY:
 		alliance["chat_messages"] = []
@@ -231,22 +231,22 @@ static func invite_player(
 ) -> Dictionary:
 	var clean_target := target_player_name.strip_edges()
 	if clean_target.is_empty():
-		return {"ok": false, "message": "Oyuncu adı boş olamaz."}
+		return {"ok": false, "message": TranslationServer.translate("Oyuncu adı boş olamaz.")}
 
 	var alliance: Dictionary = _find_alliance_by_id(state, alliance_id)
 	if alliance.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 
 	# Hedef zaten herhangi bir ittifakta mı?
 	if not get_player_alliance(state, clean_target).is_empty():
-		return {"ok": false, "message": "%s zaten bir ittifak üyesi." % clean_target}
+		return {"ok": false, "message": TranslationServer.translate("%s zaten bir ittifak üyesi.") % clean_target}
 
 	if typeof(alliance.get("invitations")) != TYPE_ARRAY:
 		alliance["invitations"] = []
 
 	for inv in (alliance["invitations"] as Array):
 		if typeof(inv) == TYPE_DICTIONARY and str((inv as Dictionary).get("player_name", "")) == clean_target:
-			return {"ok": false, "message": "%s için zaten bekleyen bir davet var." % clean_target}
+			return {"ok": false, "message": TranslationServer.translate("%s için zaten bekleyen bir davet var.") % clean_target}
 
 	var now := int(Time.get_unix_time_from_system())
 	(alliance["invitations"] as Array).append({
@@ -262,8 +262,8 @@ static func invite_player(
 		"id": now * 1000 + randi() % 1000,
 		"from": "%s ([%s])" % [inviter_name, alliance.get("tag", "")],
 		"to": clean_target,
-		"subject": " İttifak Daveti: [%s]" % str(alliance.get("tag", "")),
-		"body": "Sayın %s,\n\nSizi [%s] %s ittifakına katılmaya davet ediyoruz.\nİttifak sekmesinden daveti kabul edebilirsiniz." % [clean_target, alliance.get("tag", ""), alliance.get("name", "")],
+		"subject": TranslationServer.translate(" İttifak Daveti: [%s]") % str(alliance.get("tag", "")),
+		"body": TranslationServer.translate("Sayın %s,\n\nSizi [%s] %s ittifakına katılmaya davet ediyoruz.\nİttifak sekmesinden daveti kabul edebilirsiniz.") % [clean_target, alliance.get("tag", ""), alliance.get("name", "")],
 		"created_unix": now,
 		"read": false
 	})
@@ -275,10 +275,10 @@ static func invite_player(
 static func accept_invitation(state: Dictionary, player_name: String, alliance_id: int) -> Dictionary:
 	var alliance: Dictionary = _find_alliance_by_id(state, alliance_id)
 	if alliance.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 
 	if not get_player_alliance(state, player_name).is_empty():
-		return {"ok": false, "message": "Zaten bir ittifak üyesisiniz."}
+		return {"ok": false, "message": TranslationServer.translate("Zaten bir ittifak üyesisiniz.")}
 
 	var invs: Array = alliance.get("invitations", [])
 	var found_idx := -1
@@ -311,7 +311,7 @@ static func accept_invitation(state: Dictionary, player_name: String, alliance_i
 		alliance["chat_messages"] = []
 	(alliance["chat_messages"] as Array).append({
 		"sender": "Sistem",
-		"text": " %s ittifaka katıldı!" % player_name,
+		"text": TranslationServer.translate(" %s ittifaka katıldı!") % player_name,
 		"timestamp_unix": now
 	})
 
@@ -322,7 +322,7 @@ static func accept_invitation(state: Dictionary, player_name: String, alliance_i
 static func leave_alliance(state: Dictionary, player_name: String) -> Dictionary:
 	var alliance: Dictionary = get_player_alliance(state, player_name)
 	if alliance.is_empty():
-		return {"ok": false, "message": "Herhangi bir ittifak üyesi değilsiniz."}
+		return {"ok": false, "message": TranslationServer.translate("Herhangi bir ittifak üyesi değilsiniz.")}
 
 	var members: Array = alliance.get("members", [])
 	var m_idx := -1
@@ -335,7 +335,7 @@ static func leave_alliance(state: Dictionary, player_name: String) -> Dictionary
 			break
 
 	if m_idx < 0:
-		return {"ok": false, "message": "Üye kaydı bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("Üye kaydı bulunamadı.")}
 
 	members.remove_at(m_idx)
 
@@ -361,7 +361,7 @@ static func leave_alliance(state: Dictionary, player_name: String) -> Dictionary
 		alliance["chat_messages"] = []
 	(alliance["chat_messages"] as Array).append({
 		"sender": "Sistem",
-		"text": "🚪 %s ittifaktan ayrıldı." % player_name,
+		"text": TranslationServer.translate("🚪 %s ittifaktan ayrıldı.") % player_name,
 		"timestamp_unix": now
 	})
 
@@ -371,11 +371,11 @@ static func leave_alliance(state: Dictionary, player_name: String) -> Dictionary
 ## Üye atar (docs/12 §5).
 static func kick_member(state: Dictionary, kicker_name: String, target_member_name: String) -> Dictionary:
 	if kicker_name == target_member_name:
-		return {"ok": false, "message": "Kendinizi atamazsınız; ayrılma seçeneğini kullanın."}
+		return {"ok": false, "message": TranslationServer.translate("Kendinizi atamazsınız; ayrılma seçeneğini kullanın.")}
 
 	var alliance: Dictionary = get_player_alliance(state, kicker_name)
 	if alliance.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 
 	var is_leader := false
 	for m in alliance.get("members", []):
@@ -383,7 +383,7 @@ static func kick_member(state: Dictionary, kicker_name: String, target_member_na
 			is_leader = true
 			break
 	if not is_leader:
-		return {"ok": false, "message": "Yalnızca ittifak lideri üye atabilir."}
+		return {"ok": false, "message": TranslationServer.translate("Yalnızca ittifak lideri üye atabilir.")}
 
 	var members: Array = alliance.get("members", [])
 	var target_idx := -1
@@ -393,13 +393,13 @@ static func kick_member(state: Dictionary, kicker_name: String, target_member_na
 			break
 
 	if target_idx < 0:
-		return {"ok": false, "message": "Atılacak üye bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("Atılacak üye bulunamadı.")}
 
 	members.remove_at(target_idx)
 	var now := int(Time.get_unix_time_from_system())
 	(alliance["chat_messages"] as Array).append({
 		"sender": "Sistem",
-		"text": "⚠️ %s ittifaktan çıkarıldı." % target_member_name,
+		"text": TranslationServer.translate("⚠️ %s ittifaktan çıkarıldı.") % target_member_name,
 		"timestamp_unix": now
 	})
 	return {"ok": true}
@@ -409,9 +409,9 @@ static func kick_member(state: Dictionary, kicker_name: String, target_member_na
 static func update_announcement(state: Dictionary, alliance_id: int, editor_name: String, text: String) -> Dictionary:
 	var alliance: Dictionary = _find_alliance_by_id(state, alliance_id)
 	if alliance.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if not is_founder(alliance, editor_name):
-		return {"ok": false, "message": "Yalnızca ittifakı kuran lider iç duyuruyu güncelleyebilir."}
+		return {"ok": false, "message": TranslationServer.translate("Yalnızca ittifakı kuran lider iç duyuruyu güncelleyebilir.")}
 	alliance["internal_announcement"] = text.strip_edges()
 	alliance["announcement_updated_unix"] = int(Time.get_unix_time_from_system())
 	return {"ok": true}
@@ -502,11 +502,11 @@ static func send_ally_invite(state: Dictionary, from_alliance_id: int, actor_nam
 	var from_a := _find_alliance_by_id(state, from_alliance_id)
 	var target_a := _find_alliance_by_id(state, target_alliance_id)
 	if from_a.is_empty() or target_a.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if not is_founder(from_a, actor_name):
-		return {"ok": false, "message": "Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir."}
+		return {"ok": false, "message": TranslationServer.translate("Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir.")}
 	if from_alliance_id == target_alliance_id:
-		return {"ok": false, "message": "Kendi ittifakınıza davet gönderemezsiniz."}
+		return {"ok": false, "message": TranslationServer.translate("Kendi ittifakınıza davet gönderemezsiniz.")}
 
 	var f_diplo := _ensure_diplomacy(from_a)
 	var t_diplo := _ensure_diplomacy(target_a)
@@ -516,9 +516,9 @@ static func send_ally_invite(state: Dictionary, from_alliance_id: int, actor_nam
 	var target_name := str(target_a.get("name", ""))
 
 	if _has_tag(f_diplo["allies"] as Array, target_tag):
-		return {"ok": false, "message": "[%s] %s zaten müttefikiniz." % [target_tag, target_name]}
+		return {"ok": false, "message": TranslationServer.translate("[%s] %s zaten müttefikiniz.") % [target_tag, target_name]}
 	if _find_req_by_aid(f_diplo["ally_requests_out"] as Array, target_alliance_id, target_tag) >= 0:
-		return {"ok": false, "message": "[%s] %s ittifakına zaten bekleyen müttefiklik daveti gönderilmiş." % [target_tag, target_name]}
+		return {"ok": false, "message": TranslationServer.translate("[%s] %s ittifakına zaten bekleyen müttefiklik daveti gönderilmiş.") % [target_tag, target_name]}
 	if _find_req_by_aid(f_diplo["ally_requests_in"] as Array, target_alliance_id, target_tag) >= 0:
 		return respond_ally_invite(state, from_alliance_id, actor_name, target_alliance_id, true)
 
@@ -548,21 +548,21 @@ static func send_ally_invite(state: Dictionary, from_alliance_id: int, actor_nam
 			"id": now * 1000 + 21,
 			"from": "[%s] %s (%s)" % [from_tag, from_name, actor_name],
 			"to": t_leader,
-			"subject": "🤝 Müttefiklik Daveti: [%s] %s" % [from_tag, from_name],
-			"body": "Sayın %s,\n\n[%s] %s ittifakı sizinle müttefik olmak istiyor. İttifak > Diplomasi sekmesinden daveti kabul veya reddedebilirsiniz." % [t_leader, from_tag, from_name],
+			"subject": TranslationServer.translate("🤝 Müttefiklik Daveti: [%s] %s") % [from_tag, from_name],
+			"body": TranslationServer.translate("Sayın %s,\n\n[%s] %s ittifakı sizinle müttefik olmak istiyor. İttifak > Diplomasi sekmesinden daveti kabul veya reddedebilirsiniz.") % [t_leader, from_tag, from_name],
 			"created_unix": now,
 			"read": false,
 		})
 
-	return {"ok": true, "message": "[%s] %s ittifakına müttefiklik daveti gönderildi." % [target_tag, target_name]}
+	return {"ok": true, "message": TranslationServer.translate("[%s] %s ittifakına müttefiklik daveti gönderildi.") % [target_tag, target_name]}
 
 
 static func cancel_ally_invite(state: Dictionary, from_alliance_id: int, actor_name: String, target_alliance_id: int) -> Dictionary:
 	var from_a := _find_alliance_by_id(state, from_alliance_id)
 	if from_a.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if not is_founder(from_a, actor_name):
-		return {"ok": false, "message": "Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir."}
+		return {"ok": false, "message": TranslationServer.translate("Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir.")}
 	var target_a := _find_alliance_by_id(state, target_alliance_id)
 	var from_tag := str(from_a.get("tag", "")).strip_edges().to_upper()
 	var target_tag := str(target_a.get("tag", "")).strip_edges().to_upper() if not target_a.is_empty() else ""
@@ -580,9 +580,9 @@ static func cancel_ally_invite(state: Dictionary, from_alliance_id: int, actor_n
 static func respond_ally_invite(state: Dictionary, my_alliance_id: int, actor_name: String, from_alliance_id: int, accept: bool) -> Dictionary:
 	var my_a := _find_alliance_by_id(state, my_alliance_id)
 	if my_a.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if not is_founder(my_a, actor_name):
-		return {"ok": false, "message": "Müttefiklik davetlerini yalnızca ittifakı kuran lider yanıtlayabilir."}
+		return {"ok": false, "message": TranslationServer.translate("Müttefiklik davetlerini yalnızca ittifakı kuran lider yanıtlayabilir.")}
 	var from_a := _find_alliance_by_id(state, from_alliance_id)
 	var my_tag := str(my_a.get("tag", "")).strip_edges().to_upper()
 	var my_name := str(my_a.get("name", ""))
@@ -592,7 +592,7 @@ static func respond_ally_invite(state: Dictionary, my_alliance_id: int, actor_na
 	var my_diplo := _ensure_diplomacy(my_a)
 	var req_idx := _find_req_by_aid(my_diplo["ally_requests_in"] as Array, from_alliance_id, from_tag)
 	if req_idx < 0:
-		return {"ok": false, "message": "Bekleyen müttefiklik daveti bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("Bekleyen müttefiklik daveti bulunamadı.")}
 	if from_tag.is_empty():
 		var req_d: Dictionary = (my_diplo["ally_requests_in"] as Array)[req_idx]
 		from_tag = str(req_d.get("tag", "")).strip_edges().to_upper()
@@ -605,7 +605,7 @@ static func respond_ally_invite(state: Dictionary, my_alliance_id: int, actor_na
 	if accept:
 		_remove_tag(my_diplo["enemies"] as Array, from_tag)
 		_append_unique_tag(my_diplo["allies"] as Array, from_tag)
-		_push_sys_chat(my_a, "🤝 [%s] %s ittifakı ile müttefik olundu!" % [from_tag, from_name], now)
+		_push_sys_chat(my_a, TranslationServer.translate("🤝 [%s] %s ittifakı ile müttefik olundu!") % [from_tag, from_name], now)
 
 	my_a["diplomacy_updated_unix"] = now
 
@@ -616,36 +616,36 @@ static func respond_ally_invite(state: Dictionary, my_alliance_id: int, actor_na
 		if accept:
 			_remove_tag(f_diplo["enemies"] as Array, my_tag)
 			_append_unique_tag(f_diplo["allies"] as Array, my_tag)
-			_push_sys_chat(from_a, "🤝 [%s] %s müttefiklik davetinizi kabul etti!" % [my_tag, my_name], now)
+			_push_sys_chat(from_a, TranslationServer.translate("🤝 [%s] %s müttefiklik davetinizi kabul etti!") % [my_tag, my_name], now)
 		from_a["diplomacy_updated_unix"] = now
 
 	return {
 		"ok": true,
 		"accepted": accept,
-		"message": ("[%s] %s ile müttefiklik kuruldu!" if accept else "[%s] %s daveti reddedildi.") % [from_tag, from_name]
+		"message": (TranslationServer.translate("[%s] %s ile müttefiklik kuruldu!") if accept else TranslationServer.translate("[%s] %s daveti reddedildi.")) % [from_tag, from_name]
 	}
 
 
 static func remove_ally(state: Dictionary, my_alliance_id: int, actor_name: String, target_tag: String) -> Dictionary:
 	var my_a := _find_alliance_by_id(state, my_alliance_id)
 	if my_a.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if not is_founder(my_a, actor_name):
-		return {"ok": false, "message": "Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir."}
+		return {"ok": false, "message": TranslationServer.translate("Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir.")}
 	var clean_tag := target_tag.strip_edges().to_upper()
 	var my_tag := str(my_a.get("tag", "")).strip_edges().to_upper()
 	var my_diplo := _ensure_diplomacy(my_a)
 	_remove_tag(my_diplo["allies"] as Array, clean_tag)
 	var now := int(Time.get_unix_time_from_system())
 	my_a["diplomacy_updated_unix"] = now
-	_push_sys_chat(my_a, "💔 [%s] ile müttefiklik sonlandırıldı." % clean_tag, now)
+	_push_sys_chat(my_a, TranslationServer.translate("💔 [%s] ile müttefiklik sonlandırıldı.") % clean_tag, now)
 
 	var target_a := find_by_tag(state, clean_tag)
 	if not target_a.is_empty():
 		var t_diplo := _ensure_diplomacy(target_a)
 		_remove_tag(t_diplo["allies"] as Array, my_tag)
 		target_a["diplomacy_updated_unix"] = now
-		_push_sys_chat(target_a, "💔 [%s] %s müttefikliği sonlandırdı." % [my_tag, str(my_a.get("name", ""))], now)
+		_push_sys_chat(target_a, TranslationServer.translate("💔 [%s] %s müttefikliği sonlandırdı.") % [my_tag, str(my_a.get("name", ""))], now)
 	return {"ok": true}
 
 
@@ -653,11 +653,11 @@ static func declare_enemy(state: Dictionary, from_alliance_id: int, actor_name: 
 	var from_a := _find_alliance_by_id(state, from_alliance_id)
 	var target_a := _find_alliance_by_id(state, target_alliance_id)
 	if from_a.is_empty() or target_a.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if not is_founder(from_a, actor_name):
-		return {"ok": false, "message": "Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir."}
+		return {"ok": false, "message": TranslationServer.translate("Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir.")}
 	if from_alliance_id == target_alliance_id:
-		return {"ok": false, "message": "Kendi ittifakınızı düşman ilan edemezsiniz."}
+		return {"ok": false, "message": TranslationServer.translate("Kendi ittifakınızı düşman ilan edemezsiniz.")}
 
 	var from_tag := str(from_a.get("tag", "")).strip_edges().to_upper()
 	var from_name := str(from_a.get("name", ""))
@@ -671,7 +671,7 @@ static func declare_enemy(state: Dictionary, from_alliance_id: int, actor_name: 
 	_remove_req_by_aid(f_diplo["ally_requests_in"] as Array, target_alliance_id, target_tag)
 	_append_unique_tag(f_diplo["enemies"] as Array, target_tag)
 	from_a["diplomacy_updated_unix"] = now
-	_push_sys_chat(from_a, "⚔️ [%s] %s ittifakı düşman ilan edildi!" % [target_tag, target_name], now)
+	_push_sys_chat(from_a, TranslationServer.translate("⚔️ [%s] %s ittifakı düşman ilan edildi!") % [target_tag, target_name], now)
 
 	var t_diplo := _ensure_diplomacy(target_a)
 	_remove_tag(t_diplo["allies"] as Array, from_tag)
@@ -679,7 +679,7 @@ static func declare_enemy(state: Dictionary, from_alliance_id: int, actor_name: 
 	_remove_req_by_aid(t_diplo["ally_requests_out"] as Array, from_alliance_id, from_tag)
 	_append_unique_tag(t_diplo["enemies"] as Array, from_tag)
 	target_a["diplomacy_updated_unix"] = now
-	_push_sys_chat(target_a, "🚨 [%s] %s ittifakı sizi düşman ittifak ilan etti! Saldırılara karşı dikkatli olun." % [from_tag, from_name], now)
+	_push_sys_chat(target_a, TranslationServer.translate("🚨 [%s] %s ittifakı sizi düşman ittifak ilan etti! Saldırılara karşı dikkatli olun.") % [from_tag, from_name], now)
 
 	# Karşı ittifaktaki TÜM üyelere mesaj kutusu uyarısı gönder
 	if typeof(state.get("messages")) != TYPE_ARRAY:
@@ -696,28 +696,28 @@ static func declare_enemy(state: Dictionary, from_alliance_id: int, actor_name: 
 			"id": now * 1000 + 100 + idx,
 			"from": "[%s] %s (Diplomasi)" % [from_tag, from_name],
 			"to": m_name,
-			"subject": "⚔️ Düşman İlanı: [%s] %s" % [from_tag, from_name],
-			"body": "Dikkat Sayın %s,\n\n[%s] %s ittifakı ittifakınızı düşman ittifak ilan etti. Saldırılara karşı dikkatli olun ve köy savunmanızı güçlendirin!" % [m_name, from_tag, from_name],
+			"subject": TranslationServer.translate("⚔️ Düşman İlanı: [%s] %s") % [from_tag, from_name],
+			"body": TranslationServer.translate("Dikkat Sayın %s,\n\n[%s] %s ittifakı ittifakınızı düşman ittifak ilan etti. Saldırılara karşı dikkatli olun ve köy savunmanızı güçlendirin!") % [m_name, from_tag, from_name],
 			"created_unix": now,
 			"read": false,
 		})
 
-	return {"ok": true, "message": "[%s] %s düşman ilan edildi ve tüm üyelerine uyarı gönderildi." % [target_tag, target_name]}
+	return {"ok": true, "message": TranslationServer.translate("[%s] %s düşman ilan edildi ve tüm üyelerine uyarı gönderildi.") % [target_tag, target_name]}
 
 
 static func remove_enemy(state: Dictionary, my_alliance_id: int, actor_name: String, target_tag: String) -> Dictionary:
 	var my_a := _find_alliance_by_id(state, my_alliance_id)
 	if my_a.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if not is_founder(my_a, actor_name):
-		return {"ok": false, "message": "Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir."}
+		return {"ok": false, "message": TranslationServer.translate("Diplomasi yönetimini yalnızca ittifakı kuran lider yapabilir.")}
 	var clean_tag := target_tag.strip_edges().to_upper()
 	var my_tag := str(my_a.get("tag", "")).strip_edges().to_upper()
 	var my_diplo := _ensure_diplomacy(my_a)
 	_remove_tag(my_diplo["enemies"] as Array, clean_tag)
 	var now := int(Time.get_unix_time_from_system())
 	my_a["diplomacy_updated_unix"] = now
-	_push_sys_chat(my_a, "🏳️ [%s] ittifakı ile düşmanlık kaldırıldı." % clean_tag, now)
+	_push_sys_chat(my_a, TranslationServer.translate("🏳️ [%s] ittifakı ile düşmanlık kaldırıldı.") % clean_tag, now)
 
 	var target_a := find_by_tag(state, clean_tag)
 	if not target_a.is_empty():
@@ -737,13 +737,13 @@ static func set_diplomacy(
 ) -> Dictionary:
 	var alliance: Dictionary = _find_alliance_by_id(state, alliance_id)
 	if alliance.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if relation_type == "nap":
-		return {"ok": false, "message": "Saldırmazlık Paktı kaldırılmıştır."}
+		return {"ok": false, "message": TranslationServer.translate("Saldırmazlık Paktı kaldırılmıştır.")}
 
 	var clean_tag := target_tag.strip_edges().to_upper()
 	if clean_tag == str(alliance.get("tag", "")).to_upper():
-		return {"ok": false, "message": "Kendi ittifakınızla diplomasi yapamazsınız."}
+		return {"ok": false, "message": TranslationServer.translate("Kendi ittifakınızla diplomasi yapamazsınız.")}
 
 	var diplo := _ensure_diplomacy(alliance)
 	for list_key in ["allies", "enemies"]:
@@ -931,16 +931,16 @@ static func get_pending_join_request_count(state: Dictionary, player_name: Strin
 static func request_join_alliance(state: Dictionary, player_name: String, alliance_id: int) -> Dictionary:
 	var clean_p := player_name.strip_edges()
 	if clean_p.is_empty():
-		return {"ok": false, "message": "Oyuncu adı bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("Oyuncu adı bulunamadı.")}
 	if not get_player_alliance(state, clean_p).is_empty():
-		return {"ok": false, "message": "Zaten bir ittifak üyesisiniz."}
+		return {"ok": false, "message": TranslationServer.translate("Zaten bir ittifak üyesisiniz.")}
 	var alliance := _find_alliance_by_id(state, alliance_id)
 	if alliance.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if typeof(alliance.get("join_requests")) != TYPE_ARRAY:
 		alliance["join_requests"] = []
 	if has_pending_join_request(alliance, clean_p):
-		return {"ok": false, "message": "Bu ittifaka zaten bekleyen bir isteğiniz var."}
+		return {"ok": false, "message": TranslationServer.translate("Bu ittifaka zaten bekleyen bir isteğiniz var.")}
 
 	var now := int(Time.get_unix_time_from_system())
 	var jr_res := _ensure_jr_resolved(alliance)
@@ -967,25 +967,25 @@ static func request_join_alliance(state: Dictionary, player_name: String, allian
 			"applicant_points": pts,
 			"from": clean_p,
 			"to": leader_n,
-			"subject": "📩 Katılma İsteği: [%s] %s" % [str(alliance.get("tag", "")), clean_p],
-			"body": "Sayın %s,\n\n%s (%d Puan) [%s] %s ittifakınıza katılmak istiyor. İttifak > Davet & İstekler sekmesinden profilini inceleyip onaylayabilir veya reddedebilirsiniz." % [
+			"subject": TranslationServer.translate("📩 Katılma İsteği: [%s] %s") % [str(alliance.get("tag", "")), clean_p],
+			"body": TranslationServer.translate("Sayın %s,\n\n%s (%d Puan) [%s] %s ittifakınıza katılmak istiyor. İttifak > Davet & İstekler sekmesinden profilini inceleyip onaylayabilir veya reddedebilirsiniz.") % [
 				leader_n, clean_p, pts, str(alliance.get("tag", "")), str(alliance.get("name", ""))
 			],
 			"created_unix": now,
 			"read": false,
 		})
 
-	return {"ok": true, "message": "[%s] %s ittifakına katılma isteği gönderildi." % [str(alliance.get("tag", "")), str(alliance.get("name", ""))]}
+	return {"ok": true, "message": TranslationServer.translate("[%s] %s ittifakına katılma isteği gönderildi.") % [str(alliance.get("tag", "")), str(alliance.get("name", ""))]}
 
 
 static func cancel_join_request(state: Dictionary, player_name: String, alliance_id: int) -> Dictionary:
 	var alliance := _find_alliance_by_id(state, alliance_id)
 	if alliance.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	var target_l := player_name.strip_edges().to_lower()
 	var jrs = alliance.get("join_requests", [])
 	if typeof(jrs) != TYPE_ARRAY:
-		return {"ok": false, "message": "Bekleyen istek bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("Bekleyen istek bulunamadı.")}
 	var arr := jrs as Array
 	for i in range(arr.size() - 1, -1, -1):
 		if typeof(arr[i]) == TYPE_DICTIONARY and str((arr[i] as Dictionary).get("player_name", "")).strip_edges().to_lower() == target_l:
@@ -994,8 +994,8 @@ static func cancel_join_request(state: Dictionary, player_name: String, alliance
 			arr.remove_at(i)
 			_ensure_jr_resolved(alliance)[target_l] = now
 			alliance["join_requests_updated_unix"] = now
-			return {"ok": true, "message": "Katılma isteği iptal edildi."}
-	return {"ok": false, "message": "Bekleyen istek bulunamadı."}
+			return {"ok": true, "message": TranslationServer.translate("Katılma isteği iptal edildi.")}
+	return {"ok": false, "message": TranslationServer.translate("Bekleyen istek bulunamadı.")}
 
 
 static func respond_join_request(
@@ -1007,12 +1007,12 @@ static func respond_join_request(
 ) -> Dictionary:
 	var alliance := _find_alliance_by_id(state, alliance_id)
 	if alliance.is_empty():
-		return {"ok": false, "message": "İttifak bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("İttifak bulunamadı.")}
 	if not is_leader(alliance, leader_name):
-		return {"ok": false, "message": "Katılma isteklerini yalnızca ittifak lideri yanıtlayabilir."}
+		return {"ok": false, "message": TranslationServer.translate("Katılma isteklerini yalnızca ittifak lideri yanıtlayabilir.")}
 	var jrs = alliance.get("join_requests", [])
 	if typeof(jrs) != TYPE_ARRAY:
-		return {"ok": false, "message": "Bekleyen katılma isteği bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("Bekleyen katılma isteği bulunamadı.")}
 	var app_clean := applicant_name.strip_edges()
 	var app_l := app_clean.to_lower()
 	var arr := jrs as Array
@@ -1025,7 +1025,7 @@ static func respond_join_request(
 			app_clean = str(req_dict.get("player_name", app_clean))
 			break
 	if found_idx < 0:
-		return {"ok": false, "message": "Başvuru bulunamadı."}
+		return {"ok": false, "message": TranslationServer.translate("Başvuru bulunamadı.")}
 
 	var req_c_u := int(req_dict.get("created_unix", 0))
 	arr.remove_at(found_idx)
@@ -1074,17 +1074,17 @@ static func respond_join_request(
 			"id": now * 1000 + 39,
 			"from": "%s ([%s])" % [leader_name, str(alliance.get("tag", ""))],
 			"to": app_clean,
-			"subject": "❌ İttifak Başvurusu Reddedildi",
-			"body": "Sayın %s,\n\n[%s] %s ittifakına yaptığınız katılma isteği ittifak lideri tarafından reddedildi." % [
+			"subject": TranslationServer.translate("❌ İttifak Başvurusu Reddedildi"),
+			"body": TranslationServer.translate("Sayın %s,\n\n[%s] %s ittifakına yaptığınız katılma isteği ittifak lideri tarafından reddedildi.") % [
 				app_clean, str(alliance.get("tag", "")), str(alliance.get("name", ""))
 			],
 			"created_unix": now,
 			"read": false,
 		})
-		return {"ok": true, "accepted": false, "message": "%s başvurusu reddedildi." % app_clean}
+		return {"ok": true, "accepted": false, "message": TranslationServer.translate("%s başvurusu reddedildi.") % app_clean}
 
 	if not get_player_alliance(state, app_clean).is_empty():
-		return {"ok": false, "message": "%s zaten başka bir ittifaka katılmış." % app_clean}
+		return {"ok": false, "message": TranslationServer.translate("%s zaten başka bir ittifaka katılmış.") % app_clean}
 
 	_remove_player_join_requests_everywhere(state, app_clean)
 	var invs = alliance.get("invitations", [])
@@ -1104,5 +1104,5 @@ static func respond_join_request(
 		"joined_unix": now,
 		"rights": {"invitations": false, "diplomacy": false, "alliance_leader": false, "circular_mail": false}
 	})
-	_push_sys_chat(alliance, "🎉 %s katılma isteğiyle ittifaka katıldı!" % app_clean, now)
-	return {"ok": true, "accepted": true, "message": "%s ittifaka kabul edildi!" % app_clean}
+	_push_sys_chat(alliance, TranslationServer.translate("🎉 %s katılma isteğiyle ittifaka katıldı!") % app_clean, now)
+	return {"ok": true, "accepted": true, "message": TranslationServer.translate("%s ittifaka kabul edildi!") % app_clean}

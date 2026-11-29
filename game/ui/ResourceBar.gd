@@ -171,8 +171,8 @@ func _ensure_nodes() -> void:
 		btn_switch_village.custom_minimum_size = Vector2(0, 26)
 		btn_switch_village.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		btn_switch_village.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		btn_switch_village.tooltip_text = "Köyler Arası Geçiş Yap"
-		btn_switch_village.text = "⇄ Köyler"
+		btn_switch_village.tooltip_text = tr("resource_bar.switch_tooltip")
+		btn_switch_village.text = tr("resource_bar.switch_villages")
 		points_row.add_child(btn_switch_village)
 	if btn_diamonds == null:
 		btn_diamonds = find_child("BtnDiamonds", true, false) as Button
@@ -473,7 +473,7 @@ func _apply_responsive_layout() -> void:
 	if _market_title_lbl != null:
 		_market_title_lbl.add_theme_font_size_override("font_size", 24 if has_island else 26)
 	if _market_sub_lbl != null:
-		_market_sub_lbl.text = "Dükkan" if has_island else "Parşömen & Paket"
+		_market_sub_lbl.text = tr("resourcebar.dukkan") if has_island else tr("resourcebar.parsomen_paket")
 		_market_sub_lbl.add_theme_font_size_override("font_size", 15 if has_island else 17)
 	if village_name_label != null:
 		village_name_label.add_theme_font_override("font", FONT_BOLD)
@@ -596,7 +596,7 @@ func _ensure_right_wing_contents() -> void:
 
 		_diamonds_sub_lbl = Label.new()
 		_diamonds_sub_lbl.name = "DiamondsSubLabel"
-		_diamonds_sub_lbl.text = "ELMAS"
+		_diamonds_sub_lbl.text = tr("resourcebar.elmas")
 		_diamonds_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_diamonds_sub_lbl.add_theme_font_override("font", FONT_SEMIBOLD)
 		_diamonds_sub_lbl.add_theme_font_size_override("font_size", 15)
@@ -664,7 +664,7 @@ func _ensure_right_wing_contents() -> void:
 
 		_market_title_lbl = Label.new()
 		_market_title_lbl.name = "MarketTitleLabel"
-		_market_title_lbl.text = "PAZAR"
+		_market_title_lbl.text = tr("resourcebar.pazar")
 		_market_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_market_title_lbl.add_theme_font_override("font", FONT_BOLD)
 		_market_title_lbl.add_theme_font_size_override("font_size", 24)
@@ -675,7 +675,7 @@ func _ensure_right_wing_contents() -> void:
 
 		_market_sub_lbl = Label.new()
 		_market_sub_lbl.name = "MarketSubLabel"
-		_market_sub_lbl.text = "Parşömen & Paket"
+		_market_sub_lbl.text = tr("resourcebar.parsomen_paket")
 		_market_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_market_sub_lbl.add_theme_font_override("font", FONT_SEMIBOLD)
 		_market_sub_lbl.add_theme_font_size_override("font_size", 15)
@@ -897,7 +897,7 @@ func _ensure_resource_box_titles() -> void:
 		if t == null:
 			t = Label.new()
 			t.name = str(d[3])
-			t.text = str(d[4])
+			t.text = tr(str(d[4]))
 			t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			t.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			t.add_theme_font_override("font", FONT_BOLD)
@@ -938,23 +938,23 @@ func _tooltip_text_for(key: String) -> Dictionary:
 	match key:
 		"wood":
 			var hr := int(round(RulesEngine.production_per_hour("wood", int(b.get("wood", 0)))))
-			return {"title": "🪵 ODUN", "body": "Mevcut: %s / %s (Depo Sv.%d)\nÜretim: +%s /saat (Oduncu Kampı Sv.%d)\nKullanım: bina inşaatı ve Silahtar, Okçu, Baltacı eğitimi." % [_fmt_num(int(res.get("wood", 0))), _fmt_num(cap), st_lvl, _fmt_num(hr), int(b.get("wood", 0))]}
+			return {"title": tr("🪵 ODUN"), "body": tr("Mevcut: %s / %s (Depo Sv.%d)\nÜretim: +%s /saat (Oduncu Kampı Sv.%d)\nKullanım: bina inşaatı ve Silahtar, Okçu, Baltacı eğitimi.") % [_fmt_num(int(res.get("wood", 0))), _fmt_num(cap), st_lvl, _fmt_num(hr), int(b.get("wood", 0))]}
 		"stone":
 			var hr2 := int(round(RulesEngine.production_per_hour("stone", int(b.get("stone", 0)))))
-			return {"title": "🪨 TAŞ", "body": "Mevcut: %s / %s (Depo Sv.%d)\nÜretim: +%s /saat (Taş Ocağı Sv.%d)\nKullanım: Kale, Sur, Depo ve bina geliştirmeleri." % [_fmt_num(int(res.get("stone", 0))), _fmt_num(cap), st_lvl, _fmt_num(hr2), int(b.get("stone", 0))]}
+			return {"title": tr("🪨 TAŞ"), "body": tr("Mevcut: %s / %s (Depo Sv.%d)\nÜretim: +%s /saat (Taş Ocağı Sv.%d)\nKullanım: Kale, Sur, Depo ve bina geliştirmeleri.") % [_fmt_num(int(res.get("stone", 0))), _fmt_num(cap), st_lvl, _fmt_num(hr2), int(b.get("stone", 0))]}
 		"iron":
 			var hr3 := int(round(RulesEngine.production_per_hour("iron", int(b.get("iron", 0)))))
-			return {"title": "⛏️ DEMİR", "body": "Mevcut: %s / %s (Depo Sv.%d)\nÜretim: +%s /saat (Maden Ocağı Sv.%d)\nKullanım: zırhlı birlikler, Baltacı, Süvari ve silahlar." % [_fmt_num(int(res.get("iron", 0))), _fmt_num(cap), st_lvl, _fmt_num(hr3), int(b.get("iron", 0))]}
+			return {"title": tr("⛏️ DEMİR"), "body": tr("Mevcut: %s / %s (Depo Sv.%d)\nÜretim: +%s /saat (Maden Ocağı Sv.%d)\nKullanım: zırhlı birlikler, Baltacı, Süvari ve silahlar.") % [_fmt_num(int(res.get("iron", 0))), _fmt_num(cap), st_lvl, _fmt_num(hr3), int(b.get("iron", 0))]}
 		"storage":
 			var max_cur := maxi(int(res.get("wood", 0)), maxi(int(res.get("stone", 0)), int(res.get("iron", 0))))
 			var pct := int(round(clampf(float(max_cur) / float(cap), 0.0, 1.0) * 100.0))
-			return {"title": "🏛️ DEPO DURUMU", "body": "Depo Seviyesi: Sv.%d • Azami Kapasite: %s\nEn Dolu Kaynak: %s / %s (%%%d dolu)\nKapasiteyi artırmak için köyde Depo binasını yükseltin." % [st_lvl, _fmt_num(cap), _fmt_num(max_cur), _fmt_num(cap), pct]}
+			return {"title": tr("🏛️ DEPO DURUMU"), "body": tr("Depo Seviyesi: Sv.%d • Azami Kapasite: %s\nEn Dolu Kaynak: %s / %s (%%%d dolu)\nKapasiteyi artırmak için köyde Depo binasını yükseltin.") % [st_lvl, _fmt_num(cap), _fmt_num(max_cur), _fmt_num(cap), pct]}
 		"citizens":
 			var st_ctx_t: Dictionary = {"queues": gs.get("queues")} if gs != null and typeof(gs.get("queues")) == TYPE_ARRAY else {}
 			var pop: Dictionary = EconomyAPI.population_summary(v, st_ctx_t)
-			return {"title": "👥 NÜFUS (BOŞ İŞÇİ)", "body": "Boş: %d  •  Bina: %d  •  Ordu: %d  •  Eğitim: %d\nToplam kapasite: %d (Değirmen Sv.%d)\nYeni bina inşası ve asker eğitimi için boş vatandaş gerekir." % [int(pop.get("free", 0)), int(pop.get("buildings_used", pop.get("used", 0))), int(pop.get("army_used", 0)), int(pop.get("reserved", 0)), int(pop.get("max", 0)), int(b.get("farm", 0))]}
+			return {"title": tr("👥 NÜFUS (BOŞ İŞÇİ)"), "body": tr("Boş: %d  •  Bina: %d  •  Ordu: %d  •  Eğitim: %d\nToplam kapasite: %d (Değirmen Sv.%d)\nYeni bina inşası ve asker eğitimi için boş vatandaş gerekir.") % [int(pop.get("free", 0)), int(pop.get("buildings_used", pop.get("used", 0))), int(pop.get("army_used", 0)), int(pop.get("reserved", 0)), int(pop.get("max", 0)), int(b.get("farm", 0))]}
 		_:
-			return {"title": "👑 LORD PUANI", "body": "Köyünüzün toplam puanı (parantez içi tüm köylerinizin toplamı).\nPuan; bina seviyeleri arttıkça yükselir ve sıralamayı belirler."}
+			return {"title": tr("👑 LORD PUANI"), "body": tr("Köyünüzün toplam puanı (parantez içi tüm köylerinizin toplamı).\nPuan; bina seviyeleri arttıkça yükselir ve sıralamayı belirler.")}
 
 
 func _show_resource_tooltip(key: String, anchor: Control, auto_hide_sec: float = 4.5, from_tap: bool = true) -> void:
@@ -997,7 +997,7 @@ func _show_resource_tooltip(key: String, anchor: Control, auto_hide_sec: float =
 	vb.add_theme_constant_override("separation", 6)
 	panel.add_child(vb)
 	var t := Label.new()
-	t.text = str(info.get("title", ""))
+	t.text = tr(str(info.get("title", "")))
 	t.add_theme_font_override("font", FONT_BOLD)
 	t.add_theme_font_size_override("font_size", 24)
 	t.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48))
@@ -1011,7 +1011,7 @@ func _show_resource_tooltip(key: String, anchor: Control, auto_hide_sec: float =
 	body.add_theme_color_override("font_color", Color(0.94, 0.92, 0.86))
 	vb.add_child(body)
 	var more := Button.new()
-	more.text = "🏰 Köy Ekonomisi Özeti"
+	more.text = tr("resourcebar.economy_short")
 	more.custom_minimum_size = Vector2(0, 40)
 	_style_modal_btn(more, Color(0.20, 0.18, 0.28, 0.96), Color(0.78, 0.62, 0.30, 0.90))
 	more.pressed.connect(func():
@@ -1140,11 +1140,11 @@ func _update_market_button() -> void:
 	if btn_diamonds != null:
 		btn_diamonds.text = ""
 		btn_diamonds.icon = null
-		btn_diamonds.tooltip_text = "Elmas Bakiyeniz: %d\nElmas satın almak için dokunun." % diamonds
+		btn_diamonds.tooltip_text = tr("resourcebar.elmas_bakiyeniz_d_elmas_satin_almak_icin_dokunun") % diamonds
 	if btn_market != null:
 		btn_market.text = ""
 		btn_market.icon = null
-		btn_market.tooltip_text = "Kraliyet Pazarı: Hızlandırma parşömenleri ve kaynak paketleri\nElmas bakiyeniz: %d" % diamonds
+		btn_market.tooltip_text = tr("resourcebar.kraliyet_pazari_hizlandirma_parsomenleri_ve_kaynak_paket") % diamonds
 
 
 func _apply_gauge(bar: ProgressBar, amount: float, cap: int) -> void:
@@ -1181,8 +1181,8 @@ func refresh() -> void:
 		return
 
 	var player_dict: Dictionary = gs.get("player") if gs.get("player") is Dictionary else {}
-	var p_name := str(player_dict.get("name", "Lord"))
-	var v_name := str(v.get("name", "Köy"))
+	var p_name := str(player_dict.get("name", tr("Lord")))
+	var v_name := str(v.get("name", tr("Köy")))
 	var vx := int(v.get("x", 0))
 	var vy := int(v.get("y", 0))
 
@@ -1217,7 +1217,7 @@ func refresh() -> void:
 			btn_next.visible = multi
 		if btn_switch_village != null:
 			btn_switch_village.visible = multi
-			btn_switch_village.text = "⇄ Köy Değiştir" if island_w > 0.0 else ("⇄ Köyler Arası Geçiş (%d)" % villages_list.size())
+			btn_switch_village.text = tr("resourcebar.koy_degistir") if island_w > 0.0 else (tr("resourcebar.koyler_arasi_gecis_d") % villages_list.size())
 
 		if points_row != null:
 			points_row.add_theme_constant_override("separation", 4 if (has_island_now and multi) else 6)
@@ -1229,18 +1229,18 @@ func refresh() -> void:
 
 		if village_name_label != null:
 			if island_w > 0.0:
-				village_name_label.text = "%s (%d|%d)" % [v_name, vx, vy]
+				village_name_label.text = tr("resourcebar.village_name_coords") % [v_name, vx, vy]
 			else:
-				village_name_label.text = "%s | 🏰 %s (%d|%d)" % [p_name, v_name, vx, vy]
-			village_name_label.tooltip_text = "%s | 🏰 %s (%d|%d)\nKöyleri görmek ve seçmek için dokun" % [p_name, v_name, vx, vy]
+				village_name_label.text = tr("resourcebar.player_village_coords") % [p_name, v_name, vx, vy]
+			village_name_label.tooltip_text = tr("resourcebar.village_switch_tooltip") % [p_name, v_name, vx, vy]
 			_update_village_name_fit(island_w > 0.0)
 
 		if points_label != null:
 			points_label.add_theme_font_size_override("font_size", 16 if (has_island_now and multi) else (18 if has_island_now else 19))
 			if multi:
-				points_label.text = ("👑 %d(%d)" % [v_pts, total_pts]) if island_w > 0.0 else ("👑 %d P (%d)" % [v_pts, total_pts])
+				points_label.text = (tr("resourcebar.kingdom_points") % [v_pts, total_pts]) if island_w > 0.0 else (tr("resourcebar.points_progress") % [v_pts, total_pts])
 			else:
-				points_label.text = "👑 %d P" % v_pts
+				points_label.text = tr("resourcebar.points_short") % v_pts
 
 		_apply_responsive_layout()
 		if has_island_now and left_wing_wrap != null:
@@ -1276,7 +1276,7 @@ func refresh() -> void:
 	var free_pop := int(pop.get("free", 0))
 	var used_pop := int(pop.get("used", 0))
 	var max_pop := maxi(1, int(pop.get("max", 1)))
-	_set_label_if_changed(citizens_label, "citizens", "%d Boş" % free_pop)
+	_set_label_if_changed(citizens_label, "citizens", tr("%d Boş") % free_pop)
 	_apply_gauge(citizens_bar, float(used_pop), max_pop)
 
 	var rlm: Dictionary = EconomyAPI.realm_summary(v)
@@ -1393,7 +1393,7 @@ func _show_economy_modal() -> void:
 	var head := HBoxContainer.new()
 	vb.add_child(head)
 	var title := Label.new()
-	title.text = "🏰 Köy Ekonomisi & Depo Özeti"
+	title.text = tr("resourcebar.economy_title")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", FONT_BOLD)
 	title.add_theme_font_size_override("font_size", 30)
@@ -1408,8 +1408,8 @@ func _show_economy_modal() -> void:
 	head.add_child(close_x)
 
 	var sub := Label.new()
-	sub.text = "%s (%d|%d)   •   👑 %d Puan   •   🏛️ Depo Sv.%d (Kapasite: %d)" % [
-		str(v.get("name", "Köy")), int(v.get("x", 0)), int(v.get("y", 0)), int(v.get("points", 0)), wh_lvl, cap
+	sub.text = tr("resourcebar.economy_summary") % [
+		str(v.get("name", tr("Köy"))), int(v.get("x", 0)), int(v.get("y", 0)), int(v.get("points", 0)), wh_lvl, cap
 	]
 	sub.add_theme_font_override("font", FONT_SEMIBOLD)
 	sub.add_theme_font_size_override("font_size", 21)
@@ -1417,9 +1417,9 @@ func _show_economy_modal() -> void:
 	vb.add_child(sub)
 
 	var res_entries := [
-		{"icon": ICON_WOOD, "name": "Odun (Oduncu Sv.%d)" % int(b.get("wood", 0)), "cur": wood, "rate": wood_hr, "tint": Color(0.56, 0.86, 0.46)},
-		{"icon": ICON_STONE, "name": "Taş (Taş Ocağı Sv.%d)" % int(b.get("stone", 0)), "cur": stone, "rate": stone_hr, "tint": Color(0.78, 0.80, 0.84)},
-		{"icon": ICON_IRON, "name": "Demir (Demir Madeni Sv.%d)" % int(b.get("iron", 0)), "cur": iron, "rate": iron_hr, "tint": Color(0.62, 0.78, 0.96)},
+		{"icon": ICON_WOOD, "name": tr("Odun (Oduncu Sv.%d)") % int(b.get("wood", 0)), "cur": wood, "rate": wood_hr, "tint": Color(0.56, 0.86, 0.46)},
+		{"icon": ICON_STONE, "name": tr("Taş (Taş Ocağı Sv.%d)") % int(b.get("stone", 0)), "cur": stone, "rate": stone_hr, "tint": Color(0.78, 0.80, 0.84)},
+		{"icon": ICON_IRON, "name": tr("Demir (Demir Madeni Sv.%d)") % int(b.get("iron", 0)), "cur": iron, "rate": iron_hr, "tint": Color(0.62, 0.78, 0.96)},
 	]
 	for entry in res_entries:
 		var row_card := PanelContainer.new()
@@ -1455,7 +1455,7 @@ func _show_economy_modal() -> void:
 		info_vb.add_child(top_line)
 
 		var nm := Label.new()
-		nm.text = str(entry["name"])
+		nm.text = tr(str(entry["name"]))
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nm.add_theme_font_override("font", FONT_BOLD)
 		nm.add_theme_font_size_override("font_size", 22)
@@ -1463,7 +1463,7 @@ func _show_economy_modal() -> void:
 		top_line.add_child(nm)
 
 		var val_lbl := Label.new()
-		val_lbl.text = "%d / %d   (+%d/saat)" % [int(entry["cur"]), cap, int(entry["rate"])]
+		val_lbl.text = tr("resourcebar.stock_capacity_rate") % [int(entry["cur"]), cap, int(entry["rate"])]
 		val_lbl.add_theme_font_override("font", FONT_BOLD)
 		val_lbl.add_theme_font_size_override("font_size", 22)
 		val_lbl.add_theme_color_override("font_color", entry["tint"])
@@ -1496,7 +1496,7 @@ func _show_economy_modal() -> void:
 	stats_card.add_child(stats_vb)
 
 	var pop_lbl := Label.new()
-	pop_lbl.text = "👥 Vatandaş: %d Boş / %d Toplam (Bina:%d • Ordu:%d • Eğitim:%d)" % [
+	pop_lbl.text = tr("resourcebar.citizen_summary") % [
 		int(pop.get("free", 0)), int(pop.get("max", 0)), int(pop.get("buildings_used", pop.get("used", 0))), int(pop.get("army_used", 0)), int(pop.get("reserved", 0))
 	]
 	pop_lbl.add_theme_font_override("font", FONT_SEMIBOLD)
@@ -1505,7 +1505,7 @@ func _show_economy_modal() -> void:
 	stats_vb.add_child(pop_lbl)
 
 	var rlm_lbl := Label.new()
-	rlm_lbl.text = "✨ Güç Alanı: %d / %d  (+%d/saat)" % [
+	rlm_lbl.text = tr("resourcebar.realm_zone_summary") % [
 		int(rlm.get("value", 0)), int(rlm.get("cap", 0)), int(round(float(rlm.get("hourly_gain", 0))))
 	]
 	rlm_lbl.add_theme_font_override("font", FONT_SEMIBOLD)
@@ -1513,13 +1513,13 @@ func _show_economy_modal() -> void:
 	rlm_lbl.add_theme_color_override("font_color", Color(0.76, 0.88, 0.98))
 	stats_vb.add_child(rlm_lbl)
 
-	var prot_txt := "🛡️ Saldırı Koruması: "
+	var prot_txt := tr("🛡️ Saldırı Koruması: ")
 	if prot_rem > 0:
 		prot_txt += _fmt_duration(prot_rem)
 	else:
-		prot_txt += "Yok"
+		prot_txt += tr("Yok")
 	if conq_rem > 0:
-		prot_txt += "   •   🏰 Fetih Koruması: " + _fmt_duration(conq_rem)
+		prot_txt += tr("   •   🏰 Fetih Koruması: ") + _fmt_duration(conq_rem)
 	var prot_lbl := Label.new()
 	prot_lbl.text = prot_txt
 	prot_lbl.add_theme_font_override("font", FONT_SEMIBOLD)
@@ -1533,7 +1533,7 @@ func _show_economy_modal() -> void:
 	vb.add_child(btns)
 
 	var btn_rename := Button.new()
-	btn_rename.text = "✏️ Köy Adı Değiştir"
+	btn_rename.text = tr("resourcebar.koy_adi_degistir")
 	btn_rename.custom_minimum_size = Vector2(210, 48)
 	_style_modal_btn(btn_rename, Color(0.20, 0.18, 0.28, 0.96), Color(0.78, 0.62, 0.30, 0.90))
 	btn_rename.pressed.connect(func():
@@ -1543,7 +1543,7 @@ func _show_economy_modal() -> void:
 	btns.add_child(btn_rename)
 
 	var btn_open_mkt := Button.new()
-	btn_open_mkt.text = "🛒 Kraliyet Pazarı"
+	btn_open_mkt.text = tr("resourcebar.kraliyet_pazari")
 	btn_open_mkt.custom_minimum_size = Vector2(210, 48)
 	_style_modal_btn(btn_open_mkt, Color(0.14, 0.28, 0.50, 0.98), Color(0.94, 0.78, 0.36, 0.96))
 	btn_open_mkt.pressed.connect(func():
@@ -1553,7 +1553,7 @@ func _show_economy_modal() -> void:
 	btns.add_child(btn_open_mkt)
 
 	var btn_ok := Button.new()
-	btn_ok.text = "Kapat"
+	btn_ok.text = tr("common.close")
 	btn_ok.custom_minimum_size = Vector2(130, 48)
 	_style_modal_btn(btn_ok, Color(0.22, 0.19, 0.24, 0.95), Color(0.62, 0.56, 0.44, 0.85))
 	btn_ok.pressed.connect(func(): layer.queue_free())
@@ -1653,7 +1653,7 @@ func _show_village_switcher_modal() -> void:
 	var header := HBoxContainer.new()
 	vb.add_child(header)
 	var title := Label.new()
-	title.text = "🏰 Köylerim"
+	title.text = tr("resourcebar.koylerim")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", FONT_BOLD)
 	title.add_theme_font_size_override("font_size", 30)
@@ -1713,8 +1713,8 @@ func _show_village_switcher_modal() -> void:
 			hb.add_child(info_vb)
 
 			var nm := Label.new()
-			nm.text = "%s%s (%d|%d) • 👑 %d P" % [
-				"▶ " if is_cur else "🏰 ", str(v.get("name", "Köy")), int(v.get("x", 0)), int(v.get("y", 0)), int(v.get("points", 0))
+			nm.text = tr("resourcebar.s_s_d_d_d_p") % [
+				"▶ " if is_cur else "🏰 ", str(v.get("name", tr("Köy"))), int(v.get("x", 0)), int(v.get("y", 0)), int(v.get("points", 0))
 			]
 			nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			nm.add_theme_font_override("font", FONT_BOLD)
@@ -1726,7 +1726,7 @@ func _show_village_switcher_modal() -> void:
 			var st_ctx_s: Dictionary = {"queues": gs.get("queues")} if typeof(gs.get("queues")) == TYPE_ARRAY else {}
 			var v_pop: Dictionary = EconomyAPI.population_summary(v, st_ctx_s)
 			var sub := Label.new()
-			sub.text = "🪵 %d  🪨 %d  ⛏️ %d  👥 %d Boş" % [
+			sub.text = tr("resourcebar.village_economy_row") % [
 				int(v_res.get("wood", 0)), int(v_res.get("stone", 0)), int(v_res.get("iron", 0)), int(v_pop.get("free", 0))
 			]
 			sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1736,10 +1736,10 @@ func _show_village_switcher_modal() -> void:
 			info_vb.add_child(sub)
 
 			var ren_btn := Button.new()
-			ren_btn.text = "✏️ İsim"
+			ren_btn.text = tr("resourcebar.isim")
 			ren_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 			ren_btn.custom_minimum_size = Vector2(110, 44)
-			ren_btn.tooltip_text = "Köy adını değiştir"
+			ren_btn.tooltip_text = tr("resourcebar.koy_adini_degistir")
 			_style_modal_btn(ren_btn, Color(0.20, 0.18, 0.28, 0.96), Color(0.78, 0.62, 0.30, 0.90))
 			ren_btn.pressed.connect(func():
 				layer.queue_free()
@@ -1748,7 +1748,7 @@ func _show_village_switcher_modal() -> void:
 			hb.add_child(ren_btn)
 
 			var sel_btn := Button.new()
-			sel_btn.text = "Seçili" if is_cur else "Köye Geç"
+			sel_btn.text = tr("resourcebar.secili") if is_cur else tr("resourcebar.koye_gec")
 			sel_btn.disabled = is_cur
 			sel_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 			sel_btn.custom_minimum_size = Vector2(140, 44)
@@ -1771,7 +1771,7 @@ func _show_village_switcher_modal() -> void:
 			hb.add_child(sel_btn)
 
 	var close_btn := Button.new()
-	close_btn.text = "Kapat"
+	close_btn.text = tr("common.close")
 	close_btn.custom_minimum_size = Vector2(160, 46)
 	_style_modal_btn(close_btn, Color(0.22, 0.19, 0.24, 0.95), Color(0.62, 0.56, 0.44, 0.85))
 	close_btn.pressed.connect(func(): layer.queue_free())
@@ -1864,7 +1864,7 @@ func _show_rename_modal(target_vid: int = -1) -> void:
 	card.add_child(vb)
 
 	var title := Label.new()
-	title.text = "✏️ Köy Adını Değiştir"
+	title.text = tr("resourcebar.rename_village_title")
 	title.add_theme_font_override("font", FONT_BOLD)
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color(0.98, 0.85, 0.45))
@@ -1873,7 +1873,7 @@ func _show_rename_modal(target_vid: int = -1) -> void:
 	var line := LineEdit.new()
 	line.text = str(v.get("name", ""))
 	line.max_length = 24
-	line.placeholder_text = "Yeni köy adını girin..."
+	line.placeholder_text = tr("resourcebar.yeni_koy_adini_girin")
 	line.custom_minimum_size = Vector2(0, 58)
 	line.mouse_filter = Control.MOUSE_FILTER_STOP
 	line.add_theme_font_override("font", FONT_BOLD)
@@ -1896,7 +1896,7 @@ func _show_rename_modal(target_vid: int = -1) -> void:
 	vb.add_child(hb)
 
 	var cancel_btn := Button.new()
-	cancel_btn.text = "İptal"
+	cancel_btn.text = tr("common.cancel_plain")
 	cancel_btn.custom_minimum_size = Vector2(140, 52)
 	_style_modal_btn(cancel_btn, Color(0.22, 0.19, 0.24, 0.95), Color(0.62, 0.56, 0.44, 0.85))
 	cancel_btn.pressed.connect(func():
@@ -1908,7 +1908,7 @@ func _show_rename_modal(target_vid: int = -1) -> void:
 	hb.add_child(cancel_btn)
 
 	var save_btn := Button.new()
-	save_btn.text = "Kaydet"
+	save_btn.text = tr("resourcebar.kaydet")
 	save_btn.custom_minimum_size = Vector2(160, 52)
 	_style_modal_btn(save_btn, Color(0.18, 0.44, 0.24, 0.96), Color(0.45, 0.86, 0.52, 0.95))
 	var done_ref: Array = [false]

@@ -297,7 +297,7 @@ func _ensure_kb_preview_bar() -> void:
 
 	_kb_preview_done_btn = Button.new()
 	_kb_preview_done_btn.name = "BtnTrainKbDone"
-	_kb_preview_done_btn.text = "✓ Tamam"
+	_kb_preview_done_btn.text = tr("buildingpanel.tamam")
 	_kb_preview_done_btn.custom_minimum_size = Vector2(142, 54)
 	_kb_preview_done_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_kb_preview_done_btn.add_theme_font_override("font", FontNunitoBold)
@@ -395,9 +395,9 @@ func _update_kb_preview(override_txt: String = "__FROM_LINE__") -> void:
 	if cnt > 0:
 		var barracks_lvl := int(_village.get("buildings", {}).get("barracks", 1))
 		var tot_sec := int(ceil(RulesEngineScript.training_seconds(_focused_train_unit, cnt, barracks_lvl)))
-		_kb_preview_label.text = "%s %s — %s Adet\n⏱️ Süre: %s" % [u_icon, u_name, _format_number(cnt), _fmt_duration(tot_sec)]
+		_kb_preview_label.text = tr("buildingpanel.s_s_s_adet_sure_s") % [u_icon, u_name, _format_number(cnt), _fmt_duration(tot_sec)]
 	else:
-		_kb_preview_label.text = "%s %s — Miktar Yazın\nKlavyeden sayı girip ✓ Tamam'a basın" % [u_icon, u_name]
+		_kb_preview_label.text = tr("buildingpanel.s_s_miktar_yazin_klavyeden_sayi_girip_tamam_a_basin") % [u_icon, u_name]
 	_kb_preview_bar.show()
 
 
@@ -665,7 +665,7 @@ func _build_mill_population_table(cur_lvl: int, used_pop: int) -> void:
 
 	var h_row := HBoxContainer.new()
 	var col1_lbl := Label.new()
-	col1_lbl.text = "Değirmen"
+	col1_lbl.text = tr("buildingpanel.degirmen")
 	col1_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col1_lbl.add_theme_font_override("font", FontNunitoBold)
 	col1_lbl.add_theme_font_size_override("font_size", 28)
@@ -673,7 +673,7 @@ func _build_mill_population_table(cur_lvl: int, used_pop: int) -> void:
 	h_row.add_child(col1_lbl)
 
 	var col2_lbl := Label.new()
-	col2_lbl.text = "Nüfus (Kullanılan/Maks)"
+	col2_lbl.text = tr("buildingpanel.nufus_kullanilan_maks")
 	col2_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col2_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col2_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -682,7 +682,7 @@ func _build_mill_population_table(cur_lvl: int, used_pop: int) -> void:
 	h_row.add_child(col2_lbl)
 
 	var col3_lbl := Label.new()
-	col3_lbl.text = "boş"
+	col3_lbl.text = tr("buildingpanel.bos")
 	col3_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col3_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col3_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -696,7 +696,7 @@ func _build_mill_population_table(cur_lvl: int, used_pop: int) -> void:
 	# 2. Güncel Satırı
 	var active_lvl: int = maxi(1, cur_lvl)
 	var cur_cap: int = _mill_max_pop_for_level(active_lvl)
-	var current_panel := _make_mill_population_row("Güncel (Sv.%d)" % active_lvl, IconCitizens, used_pop, cur_cap, true)
+	var current_panel := _make_mill_population_row(tr("Güncel (Sv.%d)") % active_lvl, IconCitizens, used_pop, cur_cap, true)
 	current_panel.name = "MillCurrentRow"
 	_prod_vbox.add_child(current_panel)
 
@@ -707,7 +707,7 @@ func _build_mill_population_table(cur_lvl: int, used_pop: int) -> void:
 		if lvl > 50:
 			break
 		var cap := _mill_max_pop_for_level(lvl)
-		var lvl_panel := _make_mill_population_row("Seviye %d" % lvl, IconCitizens, used_pop, cap, false)
+		var lvl_panel := _make_mill_population_row(tr("Seviye %d") % lvl, IconCitizens, used_pop, cap, false)
 		lvl_panel.name = "MillNextRow_%d" % lvl
 		_prod_vbox.add_child(lvl_panel)
 
@@ -753,7 +753,7 @@ func _make_mill_population_row(label_text: String, icon_tex: Texture2D, used_pop
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		c2.add_child(tr)
 	var pop_lbl := Label.new()
-	pop_lbl.text = "%s / %s" % [_format_number(used_pop), _format_number(cap_pop)]
+	pop_lbl.text = tr("buildingpanel.population_usage") % [_format_number(used_pop), _format_number(cap_pop)]
 	pop_lbl.add_theme_font_override("font", FontNunitoBold)
 	pop_lbl.add_theme_font_size_override("font_size", 25)
 	pop_lbl.add_theme_color_override("font_color", Color(0.12, 0.08, 0.04))
@@ -765,7 +765,7 @@ func _make_mill_population_row(label_text: String, icon_tex: Texture2D, used_pop
 	c3.alignment = BoxContainer.ALIGNMENT_CENTER
 	var free_pop := maxi(0, cap_pop - used_pop)
 	var free_lbl := Label.new()
-	free_lbl.text = ("+%s" % _format_number(free_pop)) if free_pop > 0 else "0"
+	free_lbl.text = (tr("buildingpanel.positive_value") % _format_number(free_pop)) if free_pop > 0 else "0"
 	free_lbl.add_theme_font_override("font", FontNunitoBold)
 	free_lbl.add_theme_font_size_override("font_size", 25)
 	free_lbl.add_theme_color_override("font_color", Color(0.08, 0.40, 0.14) if free_pop > 0 else Color(0.60, 0.14, 0.12))
@@ -790,7 +790,7 @@ func _build_castle_speedup_table(cur_lvl: int) -> void:
 
 	var h_row := HBoxContainer.new()
 	var col1_lbl := Label.new()
-	col1_lbl.text = "İnşaat Hızı"
+	col1_lbl.text = tr("buildingpanel.insaat_hizi")
 	col1_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col1_lbl.add_theme_font_override("font", FontNunitoBold)
 	col1_lbl.add_theme_font_size_override("font_size", 28)
@@ -798,7 +798,7 @@ func _build_castle_speedup_table(cur_lvl: int) -> void:
 	h_row.add_child(col1_lbl)
 
 	var col2_lbl := Label.new()
-	col2_lbl.text = "hızlanma"
+	col2_lbl.text = tr("buildingpanel.hizlanma")
 	col2_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col2_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col2_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -807,7 +807,7 @@ func _build_castle_speedup_table(cur_lvl: int) -> void:
 	h_row.add_child(col2_lbl)
 
 	var col3_lbl := Label.new()
-	col3_lbl.text = "inşa süresi"
+	col3_lbl.text = tr("buildingpanel.insa_suresi")
 	col3_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col3_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col3_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -822,7 +822,7 @@ func _build_castle_speedup_table(cur_lvl: int) -> void:
 	var active_lvl: int = maxi(1, cur_lvl)
 	var cur_pct: int = RulesEngineScript.castle_speedup_percent(active_lvl)
 	var cur_tf: int = RulesEngineScript.castle_time_factor_percent(active_lvl)
-	var current_panel := _make_castle_speed_row("Güncel", IconCastleCrest, cur_pct, cur_tf, true)
+	var current_panel := _make_castle_speed_row(tr("Güncel"), IconCastleCrest, cur_pct, cur_tf, true)
 	_prod_vbox.add_child(current_panel)
 
 	# 3. Gelecek 4 Seviye
@@ -833,7 +833,7 @@ func _build_castle_speedup_table(cur_lvl: int) -> void:
 			break
 		var pct := RulesEngineScript.castle_speedup_percent(lvl)
 		var tf := RulesEngineScript.castle_time_factor_percent(lvl)
-		var lvl_panel := _make_castle_speed_row("Seviye %d" % lvl, IconCastleCrest, pct, tf, false)
+		var lvl_panel := _make_castle_speed_row(tr("Seviye %d") % lvl, IconCastleCrest, pct, tf, false)
 		_prod_vbox.add_child(lvl_panel)
 
 
@@ -880,7 +880,7 @@ func _make_castle_speed_row(label_text: String, icon_tex: Texture2D, speedup_pct
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		c2.add_child(tr)
 	var spd_lbl := Label.new()
-	spd_lbl.text = ("+%%%d" % speedup_pct) if speedup_pct > 0 else "%0"
+	spd_lbl.text = (tr("buildingpanel.percent_bonus") % speedup_pct) if speedup_pct > 0 else "%0"
 	spd_lbl.add_theme_font_override("font", FontNunitoBold)
 	spd_lbl.add_theme_font_size_override("font_size", 26)
 	spd_lbl.add_theme_color_override("font_color", Color(0.12, 0.08, 0.04))
@@ -892,7 +892,7 @@ func _make_castle_speed_row(label_text: String, icon_tex: Texture2D, speedup_pct
 	c3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	c3.alignment = BoxContainer.ALIGNMENT_CENTER
 	var tf_lbl := Label.new()
-	tf_lbl.text = "%%%d" % time_factor_pct
+	tf_lbl.text = tr("buildingpanel.percent_value") % time_factor_pct
 	tf_lbl.add_theme_font_override("font", FontNunitoBold)
 	tf_lbl.add_theme_font_size_override("font_size", 26)
 	tf_lbl.add_theme_color_override("font_color", Color(0.12, 0.08, 0.04))
@@ -917,7 +917,7 @@ func _build_storage_table(cur_lvl: int) -> void:
 
 	var h_row := HBoxContainer.new()
 	var col1_lbl := Label.new()
-	col1_lbl.text = "Deponun alabileceği\nhammadde ayrı ayrı"
+	col1_lbl.text = tr("buildingpanel.deponun_alabilecegi_hammadde_ayri_ayri")
 	col1_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col1_lbl.add_theme_font_override("font", FontNunitoBold)
 	col1_lbl.add_theme_font_size_override("font_size", 26)
@@ -934,7 +934,7 @@ func _build_storage_table(cur_lvl: int) -> void:
 	# 2. Güncel Satırı (Canlı turuncu-altın şerit)
 	var active_lvl: int = maxi(1, cur_lvl)
 	var cur_cap: int = RulesEngineScript.storage_capacity(active_lvl)
-	var current_panel := _make_storage_row("Güncel", IconStorage, cur_cap, true)
+	var current_panel := _make_storage_row(tr("Güncel"), IconStorage, cur_cap, true)
 	_prod_vbox.add_child(current_panel)
 
 	# 3. Sonraki 4 Seviye
@@ -944,7 +944,7 @@ func _build_storage_table(cur_lvl: int) -> void:
 		if lvl > 50:
 			break
 		var cap := RulesEngineScript.storage_capacity(lvl)
-		var lvl_panel := _make_storage_row("Seviye %d" % lvl, IconStorage, cap, false)
+		var lvl_panel := _make_storage_row(tr("Seviye %d") % lvl, IconStorage, cap, false)
 		_prod_vbox.add_child(lvl_panel)
 
 
@@ -962,7 +962,7 @@ func _build_hide_table(cur_lvl: int) -> void:
 
 	var h_row := HBoxContainer.new()
 	var col1_lbl := Label.new()
-	col1_lbl.text = "Gizli Depo Seviyesi"
+	col1_lbl.text = tr("buildingpanel.gizli_depo_seviyesi")
 	col1_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col1_lbl.add_theme_font_override("font", FontNunitoBold)
 	col1_lbl.add_theme_font_size_override("font_size", 24)
@@ -970,7 +970,7 @@ func _build_hide_table(cur_lvl: int) -> void:
 	h_row.add_child(col1_lbl)
 
 	var col2_lbl := Label.new()
-	col2_lbl.text = "Her Hammaddeden Gizler"
+	col2_lbl.text = tr("buildingpanel.her_hammaddeden_gizler")
 	col2_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col2_lbl.add_theme_font_override("font", FontNunitoBold)
 	col2_lbl.add_theme_font_size_override("font_size", 24)
@@ -984,7 +984,7 @@ func _build_hide_table(cur_lvl: int) -> void:
 	var max_hide_lvl: int = maxi(10, RulesEngineScript._max_level("hide"))
 	var active_lvl: int = clampi(cur_lvl, 0, max_hide_lvl)
 	var cur_cap: int = RulesEngineScript.hideout_capacity(active_lvl) if active_lvl > 0 else 0
-	var cur_panel := _make_storage_row("Güncel (Sv. %d)" % active_lvl, IconStorage, cur_cap, true)
+	var cur_panel := _make_storage_row(tr("Güncel (Sv. %d)") % active_lvl, IconStorage, cur_cap, true)
 	cur_panel.name = "HideCurrentRow"
 	_prod_vbox.add_child(cur_panel)
 
@@ -994,12 +994,12 @@ func _build_hide_table(cur_lvl: int) -> void:
 		if lvl > max_hide_lvl:
 			break
 		var cap := RulesEngineScript.hideout_capacity(lvl)
-		var lvl_panel := _make_storage_row("Seviye %d" % lvl, IconStorage, cap, false)
+		var lvl_panel := _make_storage_row(tr("Seviye %d") % lvl, IconStorage, cap, false)
 		lvl_panel.name = "HideNextRow_%d" % lvl
 		_prod_vbox.add_child(lvl_panel)
 
 	var info_lbl := Label.new()
-	info_lbl.text = "Bu miktar Odun, Taş ve Demir için ayrı ayrı korunur; yağmalanamaz ve casuslarca görülemez."
+	info_lbl.text = tr("buildingpanel.bu_miktar_odun_tas_ve_demir_icin_ayri_ayri_korunur_yagma")
 	info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_lbl.add_theme_font_override("font", FontNunitoSemiBold)
 	info_lbl.add_theme_font_size_override("font_size", 20)
@@ -1082,7 +1082,7 @@ func _build_mine_production_table(cur_lvl: int) -> void:
 
 	var h_row := HBoxContainer.new()
 	var col1_lbl := Label.new()
-	col1_lbl.text = "Üretim"
+	col1_lbl.text = tr("buildingpanel.uretim")
 	col1_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col1_lbl.add_theme_font_override("font", FontNunitoBold)
 	col1_lbl.add_theme_font_size_override("font_size", 28)
@@ -1091,7 +1091,7 @@ func _build_mine_production_table(cur_lvl: int) -> void:
 
 	var col2_lbl := Label.new()
 	var cur_speed_mult: float = _get_speed_mult()
-	col2_lbl.text = "saatlik (%dx Bonus)" % int(round(cur_speed_mult)) if cur_speed_mult > 1.01 else "saatlik"
+	col2_lbl.text = tr("buildingpanel.saatlik_dx_bonus") % int(round(cur_speed_mult)) if cur_speed_mult > 1.01 else tr("buildingpanel.saatlik")
 	col2_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col2_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col2_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -1100,7 +1100,7 @@ func _build_mine_production_table(cur_lvl: int) -> void:
 	h_row.add_child(col2_lbl)
 
 	var col3_lbl := Label.new()
-	col3_lbl.text = "günlük"
+	col3_lbl.text = tr("buildingpanel.gunluk")
 	col3_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col3_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col3_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -1119,7 +1119,7 @@ func _build_mine_production_table(cur_lvl: int) -> void:
 		cur_hourly = int(round(RulesEngineScript.production_per_hour(_current_key, cur_lvl)))
 	var cur_daily: int = cur_hourly * 24
 
-	var current_panel := _make_prod_row("Güncel", res_icon, cur_hourly, cur_daily, true)
+	var current_panel := _make_prod_row(tr("Güncel"), res_icon, cur_hourly, cur_daily, true)
 	_prod_vbox.add_child(current_panel)
 
 	# 3. Gelecek 4 Seviye
@@ -1130,7 +1130,7 @@ func _build_mine_production_table(cur_lvl: int) -> void:
 			break
 		var hr := int(round(RulesEngineScript.production_per_hour(_current_key, lvl)))
 		var dl := hr * 24
-		var lvl_panel := _make_prod_row("Seviye %d" % lvl, res_icon, hr, dl, false)
+		var lvl_panel := _make_prod_row(tr("Seviye %d") % lvl, res_icon, hr, dl, false)
 		_prod_vbox.add_child(lvl_panel)
 
 
@@ -1348,7 +1348,7 @@ func _apply_speedup_btn_style(btn: Button, category: String) -> void:
 	if str(_last_speedup_sig_by_btn.get(bid, "")) == sig:
 		return
 	_last_speedup_sig_by_btn[bid] = sig
-	btn.text = "⚡ Hızlandır (%d)" % count if count > 0 else "🛒 Parşömen Al"
+	btn.text = tr("village.speedup_count") % count if count > 0 else tr("village.buy_scroll")
 	var sb_n := _cached_speedup_have_sb if count > 0 else _cached_speedup_buy_sb
 	var sb_h := _cached_speedup_have_hover if count > 0 else _cached_speedup_buy_hover
 	btn.add_theme_stylebox_override("normal", sb_n)
@@ -1642,11 +1642,11 @@ func _update_tab_buttons_styling(barracks_level: int) -> void:
 			btn.add_theme_constant_override("shadow_offset_y", 2)
 
 	if barracks_level < 1:
-		tab_research_btn.text = "🔒 Birim Araştır"
-		tab_train_btn.text = "🔒 Birim Eğit"
+		tab_research_btn.text = tr("buildingpanel.birim_arastir")
+		tab_train_btn.text = tr("buildingpanel.birim_egit")
 	else:
-		tab_research_btn.text = "📜 Birim Araştır"
-		tab_train_btn.text = "⚔️ Birim Eğit"
+		tab_research_btn.text = tr("building_panel.tab_research")
+		tab_train_btn.text = tr("building_panel.tab_train")
 
 
 func refresh() -> void:
@@ -1675,7 +1675,7 @@ func refresh() -> void:
 		if desc.is_empty():
 			_desc_box.hide()
 		else:
-			_desc_label.text = desc
+			_desc_label.text = tr(desc)
 			_desc_box.show()
 
 	# Taş Ocağı, Oduncu Kampı, Maden Ocağı, Depo, Gizli Depo, Kale ve Değirmen için tablo
@@ -1701,7 +1701,7 @@ func refresh() -> void:
 			research_section.hide()
 			train_section.hide()
 			offset_top = -680.0
-			level_label.text = "Henüz İnşa Edilmedi (Seviye 0)"
+			level_label.text = tr("buildingpanel.henuz_insa_edilmedi_seviye_0")
 			return
 		else:
 			locked_banner.hide()
@@ -1726,7 +1726,7 @@ func refresh() -> void:
 			_prod_box.hide()
 		if _desc_box != null:
 			_desc_box.hide()
-		level_label.text = "Kışla Seviyesi: %d / %d" % [cur_lvl, max_lvl]
+		level_label.text = tr("buildingpanel.kisla_seviyesi_d_d") % [cur_lvl, max_lvl]
 		offset_top = -1100.0
 		_populate_research_list()
 		_update_active_research_info()
@@ -1740,7 +1740,7 @@ func refresh() -> void:
 			_prod_box.hide()
 		if _desc_box != null:
 			_desc_box.hide()
-		level_label.text = "Kışla Seviyesi: %d / %d" % [cur_lvl, max_lvl]
+		level_label.text = tr("buildingpanel.kisla_seviyesi_d_d") % [cur_lvl, max_lvl]
 		if _focused_train_line == null or not is_instance_valid(_focused_train_line) or not _focused_train_line.has_focus():
 			_restore_keyboard_lift()
 			offset_top = -1150.0
@@ -1805,11 +1805,11 @@ func _refresh_upgrade_view(state: Dictionary, cur_lvl: int, max_lvl: int) -> voi
 				break
 
 	if cur_lvl >= max_lvl and max_lvl > 0:
-		level_label.text = "Seviye: %d / %d (Maksimum)" % [cur_lvl, max_lvl]
+		level_label.text = tr("buildingpanel.seviye_d_d_maksimum") % [cur_lvl, max_lvl]
 	elif active_in_queue:
-		level_label.text = "Sv.%d  •  İnşaat: Sv.%d ➔ Sıra: Sv.%d" % [cur_lvl, active_tgt, tgt_lvl]
+		level_label.text = tr("buildingpanel.sv_d_insaat_sv_d_sira_sv_d") % [cur_lvl, active_tgt, tgt_lvl]
 	else:
-		level_label.text = "Seviye: %d  (Hedef: %d / %d)" % [cur_lvl, tgt_lvl, max_lvl]
+		level_label.text = tr("buildingpanel.seviye_d_hedef_d_d") % [cur_lvl, tgt_lvl, max_lvl]
 	level_label.clip_text = true
 
 	_update_active_build_info()
@@ -1839,12 +1839,12 @@ func _refresh_upgrade_view(state: Dictionary, cur_lvl: int, max_lvl: int) -> voi
 	if gs != null and gc != null and gc.has_method("is_starter_boost_active") and bool(gc.call("is_starter_boost_active", gs.world)):
 		boost_note = " (2× Başlangıç Hızı)"
 	if active_in_queue:
-		time_label.text = "Sıradaki İnşa Süresi: %s%s" % [dur_str, boost_note]
+		time_label.text = tr("buildingpanel.siradaki_insa_suresi_s_s") % [dur_str, boost_note]
 	else:
-		time_label.text = "İnşa Süresi: %s%s" % [dur_str, boost_note]
+		time_label.text = tr("buildingpanel.insa_suresi_s_s") % [dur_str, boost_note]
 
 	if extra_pct > 0:
-		extra_cost_label.text = "⚠️ Kuyruk Ek Maliyeti: +%%%d" % extra_pct
+		extra_cost_label.text = tr("buildingpanel.kuyruk_ek_maliyeti_d") % extra_pct
 		extra_cost_label.show()
 	else:
 		extra_cost_label.hide()
@@ -1858,7 +1858,7 @@ func _refresh_upgrade_view(state: Dictionary, cur_lvl: int, max_lvl: int) -> voi
 		req_section.hide()
 		offset_top = -980.0 if has_tall_box else -680.0
 		upgrade_btn.disabled = false
-		upgrade_btn.text = ("Sıraya Ekle (Seviye %d)" if active_in_queue else "Yükselt (Seviye %d)") % tgt_lvl
+		upgrade_btn.text = (tr("buildingpanel.siraya_ekle_seviye_d") if active_in_queue else tr("buildingpanel.yukselt_seviye_d")) % tgt_lvl
 
 		if _cached_upg_norm_sb == null:
 			_cached_upg_norm_sb = StyleBoxFlat.new()
@@ -1936,12 +1936,12 @@ func _refresh_upgrade_view(state: Dictionary, cur_lvl: int, max_lvl: int) -> voi
 
 		var reason: String = str(details.get("reason", ""))
 		if reason == "max_level":
-			upgrade_btn.text = "Maksimum Seviyeye Ulaşıldı"
+			upgrade_btn.text = tr("buildingpanel.maksimum_seviyeye_ulasildi")
 			_clear_req_container()
 			req_section.hide()
 			offset_top = -980.0 if has_tall_box else -680.0
 		elif reason == "requirements" or reason == "locked":
-			upgrade_btn.text = "Önkoşullar Karşılanmadı"
+			upgrade_btn.text = tr("buildingpanel.onkosullar_karsilanmadi")
 			req_section.show()
 			offset_top = -1280.0 if has_tall_box else -1020.0
 			_populate_chain_list(chain)
@@ -1954,12 +1954,12 @@ func _refresh_upgrade_view(state: Dictionary, cur_lvl: int, max_lvl: int) -> voi
 				var req_sto_lvl: int = sto_lvl + 1
 				while req_sto_lvl < max_sto and RulesEngineScript.storage_capacity(req_sto_lvl) < max_req_res:
 					req_sto_lvl += 1
-				upgrade_btn.text = "Depo Kapasitesi Yetersiz (Depo Sv.%d Gerek)" % req_sto_lvl
+				upgrade_btn.text = tr("buildingpanel.depo_kapasitesi_yetersiz_depo_sv_d_gerek") % req_sto_lvl
 				req_section.show()
 				offset_top = -1280.0 if has_tall_box else -1020.0
 				_populate_chain_list([{"key": "storage", "level": req_sto_lvl, "current": sto_lvl}])
 			else:
-				upgrade_btn.text = "Yetersiz Hammadde"
+				upgrade_btn.text = tr("buildingpanel.yetersiz_hammadde")
 				if details.get("missing", []).size() > 0:
 					req_section.show()
 					offset_top = -1280.0 if has_tall_box else -1020.0
@@ -1978,12 +1978,12 @@ func _refresh_upgrade_view(state: Dictionary, cur_lvl: int, max_lvl: int) -> voi
 			var req_frm_lvl: int = frm_lvl + 1
 			while req_frm_lvl < max_frm and _mill_max_pop_for_level(req_frm_lvl) < need_total_pop:
 				req_frm_lvl += 1
-			upgrade_btn.text = "Yetersiz Vatandaş (Değirmen Sv.%d Gerek)" % req_frm_lvl
+			upgrade_btn.text = tr("buildingpanel.yetersiz_vatandas_degirmen_sv_d_gerek") % req_frm_lvl
 			req_section.show()
 			offset_top = -1280.0 if has_tall_box else -1020.0
 			_populate_chain_list([{"key": "farm", "level": req_frm_lvl, "current": frm_lvl}])
 		else:
-			upgrade_btn.text = "Yükseltilemez"
+			upgrade_btn.text = tr("buildingpanel.yukseltilemez")
 			_clear_req_container()
 			req_section.hide()
 			offset_top = -980.0 if has_tall_box else -680.0
@@ -2071,7 +2071,7 @@ func _populate_chain_list(chain: Array) -> void:
 			var row_node := existing_children[idx] as HBoxContainer
 			if row_node != null and row_node.get_child_count() > 0 and row_node.get_child(0) is Label:
 				var lbl_existing := row_node.get_child(0) as Label
-				lbl_existing.text = "• %s (Gereken: %d, Şu an: %d)" % [req_name, req_tgt, req_cur]
+				lbl_existing.text = tr("buildingpanel.s_gereken_d_su_an_d") % [req_name, req_tgt, req_cur]
 				lbl_existing.add_theme_color_override("font_color", Color(0.50, 0.92, 0.55, 1) if req_cur >= req_tgt else Color(0.98, 0.72, 0.56, 1))
 		return
 
@@ -2092,7 +2092,7 @@ func _populate_chain_list(chain: Array) -> void:
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.text = "• %s (Gereken: %d, Şu an: %d)" % [req_name, req_tgt, req_cur]
+		lbl.text = tr("buildingpanel.s_gereken_d_su_an_d") % [req_name, req_tgt, req_cur]
 		lbl.add_theme_font_override("font", FontNunitoSemiBold)
 		lbl.add_theme_font_size_override("font_size", 25)
 		lbl.add_theme_constant_override("outline_size", 0)
@@ -2102,7 +2102,7 @@ func _populate_chain_list(chain: Array) -> void:
 
 		var goto_btn := Button.new()
 		goto_btn.name = "GotoBtn_" + req_key
-		goto_btn.text = "Binaya Git ➔"
+		goto_btn.text = tr("buildingpanel.binaya_git")
 		goto_btn.custom_minimum_size = Vector2(175, 52)
 		goto_btn.add_theme_font_override("font", FontNunitoBold)
 		goto_btn.add_theme_font_size_override("font_size", 24)
@@ -2189,12 +2189,12 @@ func _update_active_build_info() -> void:
 	var pct := clampf(float(total_dur - rem) / float(total_dur) * 100.0, 0.0, 100.0) if is_active else 0.0
 
 	if is_active:
-		active_build_icon_lbl.text = "🔨 İnşaat Sürüyor: Seviye %d" % tgt
-		active_build_time_lbl.text = "Kalan: %s" % _fmt_duration(rem)
+		active_build_icon_lbl.text = tr("buildingpanel.insaat_suruyor_seviye_d") % tgt
+		active_build_time_lbl.text = tr("buildingpanel.kalan_s") % _fmt_duration(rem)
 		active_build_time_lbl.add_theme_color_override("font_color", Color(0.42, 0.90, 1.0))
 	else:
-		active_build_icon_lbl.text = "⏳ Sırada Bekliyor: Seviye %d" % tgt
-		active_build_time_lbl.text = "Süre: %s (Sırada)" % _fmt_duration(rem)
+		active_build_icon_lbl.text = tr("buildingpanel.sirada_bekliyor_seviye_d") % tgt
+		active_build_time_lbl.text = tr("buildingpanel.sure_s_sirada") % _fmt_duration(rem)
 		active_build_time_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.40))
 
 	active_build_progress.value = pct
@@ -2378,7 +2378,7 @@ func _populate_research_list() -> void:
 		for u_key in BARRACKS_UNITS:
 			var u_name: String = GameDataScript.get_singleton().get_unit_name(u_key)
 			var u_icon: String = UNIT_ICONS.get(u_key, "⚔️")
-			var u_class: String = UNIT_CLASS_NAMES.get(u_key, "Piyade")
+			var u_class: String = tr(str(UNIT_CLASS_NAMES.get(u_key, "Piyade")))
 			var req_barracks := RulesEngineScript.research_requirement(u_key)
 			var r_cost := RulesEngineScript.research_cost(u_key)
 
@@ -2400,7 +2400,7 @@ func _populate_research_list() -> void:
 			top_row.add_theme_constant_override("separation", 10)
 
 			var name_lbl := Label.new()
-			name_lbl.text = "%s %s" % [u_icon, u_name]
+			name_lbl.text = tr("common.space_separated_pair") % [u_icon, u_name]
 			name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			name_lbl.add_theme_font_override("font", FontNunitoBold)
 			name_lbl.add_theme_font_size_override("font_size", 28)
@@ -2410,7 +2410,7 @@ func _populate_research_list() -> void:
 			top_row.add_child(name_lbl)
 
 			var class_badge := Label.new()
-			class_badge.text = "[%s]" % u_class
+			class_badge.text = tr("buildingpanel.bracket_value") % u_class
 			class_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			class_badge.add_theme_font_override("font", FontNunitoSemiBold)
 			class_badge.add_theme_font_size_override("font_size", 22)
@@ -2439,7 +2439,7 @@ func _populate_research_list() -> void:
 			var settlers := RulesEngineScript.unit_settlers(u_key)
 
 			var stats_lbl := Label.new()
-			stats_lbl.text = "⚔️ Saldırı: %d  |  🛡️ Sav: %d (Süv:%d / Okç:%d)  |  ⏱️ Hız: %.1f dk/alan  |  🎒 Taşıma: %d  |  👥 Nüfus: %d" % [
+			stats_lbl.text = tr("buildingpanel.unit_stats_compact") % [
 				combat.attack, combat.def_inf, combat.def_cav, combat.def_arch, spd, carry, settlers
 			]
 			stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2520,10 +2520,10 @@ func _populate_research_list() -> void:
 				var cur_i: int = int(res_dict.get("iron", 0))
 
 				if b_lvl >= req_barracks:
-					req_lbl.text = "✓ Kışla Sv. %d" % req_barracks
+					req_lbl.text = tr("buildingpanel.kisla_sv_d") % req_barracks
 					req_lbl.add_theme_color_override("font_color", Color(0.45, 0.95, 0.56))
 				else:
-					req_lbl.text = "✗ Kışla Sv. %d Gerekli" % req_barracks
+					req_lbl.text = tr("buildingpanel.kisla_sv_d_gerekli") % req_barracks
 					req_lbl.add_theme_color_override("font_color", Color(1.0, 0.55, 0.48))
 
 				w_lbl.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38) if cur_w < w_req else Color(1.0, 1.0, 1.0))
@@ -2531,18 +2531,18 @@ func _populate_research_list() -> void:
 				i_lbl.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38) if cur_i < i_req else Color(1.0, 1.0, 1.0))
 
 				var r_secs := int(ceil(RulesEngineScript.research_seconds(u_key, b_lvl)))
-				time_info.text = "⏱️ %s" % _format_time_str(r_secs)
+				time_info.text = tr("buildingpanel.duration") % _format_time_str(r_secs)
 
 				var is_res := RulesEngineScript.is_researched(_village, u_key)
 				if is_res:
 					status_badge.show()
-					status_badge.text = "✓ Araştırıldı"
+					status_badge.text = tr("buildingpanel.arastirildi")
 					status_badge.add_theme_color_override("font_color", Color(0.40, 0.95, 0.55))
 					status_badge.add_theme_stylebox_override("normal", b_sb_done)
 					res_btn.hide()
 				elif act_unit == u_key:
 					status_badge.show()
-					status_badge.text = "⏳ Araştırılıyor..."
+					status_badge.text = tr("buildingpanel.arastiriliyor")
 					status_badge.add_theme_color_override("font_color", Color(0.50, 0.90, 1.0))
 					status_badge.add_theme_stylebox_override("normal", b_sb_prog)
 					res_btn.hide()
@@ -2553,7 +2553,7 @@ func _populate_research_list() -> void:
 					var reason := ArmyAPI.research_block_reason(_village, u_key, cur_state)
 					if can_res:
 						res_btn.disabled = false
-						res_btn.text = "🔬 Araştır"
+						res_btn.text = tr("buildingpanel.arastir")
 						res_btn.add_theme_stylebox_override("normal", r_sb)
 						res_btn.add_theme_stylebox_override("hover", r_sb)
 						res_btn.add_theme_stylebox_override("pressed", r_pressed)
@@ -2567,13 +2567,13 @@ func _populate_research_list() -> void:
 						res_btn.add_theme_stylebox_override("disabled", d_sb)
 						res_btn.add_theme_color_override("font_color", Color(0.70, 0.68, 0.65))
 						if reason == "barracks_too_low":
-							res_btn.text = "Kışla Sv. %d Gerekli" % req_barracks
+							res_btn.text = tr("buildingpanel.kisla_sv_d_gerekli_2") % req_barracks
 						elif reason == "research_in_progress":
-							res_btn.text = "Sırada İş Var"
+							res_btn.text = tr("buildingpanel.sirada_is_var")
 						elif reason == "not_enough_resources":
-							res_btn.text = "Yetersiz Kaynak"
+							res_btn.text = tr("buildingpanel.yetersiz_kaynak")
 						else:
-							res_btn.text = "Araştırılamaz"
+							res_btn.text = tr("buildingpanel.arastirilamaz")
 
 			card.set_meta("update_research_card", update_fn)
 
@@ -2662,8 +2662,8 @@ func _update_active_research_info() -> void:
 	var total_dur := maxi(1, finish - start)
 	var rem := maxi(0, finish - now)
 
-	active_research_icon_lbl.text = "🔬 Araştırma Sürüyor: %s" % u_name
-	active_research_time_lbl.text = "Kalan: %s" % _fmt_duration(rem)
+	active_research_icon_lbl.text = tr("buildingpanel.arastirma_suruyor_s") % u_name
+	active_research_time_lbl.text = tr("buildingpanel.kalan_s") % _fmt_duration(rem)
 
 	var pct := float(total_dur - rem) / float(total_dur) * 100.0
 	active_research_progress.value = clampf(pct, 0.0, 100.0)
@@ -2834,7 +2834,7 @@ func _populate_train_list() -> void:
 	var resv_pop := int(_village.get("settlers_reserved", 0))
 
 	if citizen_label != null:
-		citizen_label.text = "👥 Müsait Vatandaş: %d  |  Bina: %d • Ordu: %d • Eğitim: %d  (Kapasite: %d)" % [
+		citizen_label.text = tr("buildingpanel.musait_vatandas_d_bina_d_ordu_d_egitim_d_kapasite_d") % [
 			free_cit, bld_pop, army_pop, resv_pop, max_pop
 		]
 
@@ -2862,7 +2862,7 @@ func _populate_train_list() -> void:
 	for u_key in BARRACKS_UNITS:
 		var u_name: String = GameDataScript.get_singleton().get_unit_name(u_key)
 		var u_icon: String = UNIT_ICONS.get(u_key, "⚔️")
-		var u_class: String = UNIT_CLASS_NAMES.get(u_key, "Piyade")
+		var u_class: String = tr(str(UNIT_CLASS_NAMES.get(u_key, "Piyade")))
 		var is_researched := RulesEngineScript.is_researched(_village, u_key)
 		var req_barracks := RulesEngineScript.research_requirement(u_key)
 
@@ -2894,7 +2894,7 @@ func _populate_train_list() -> void:
 		top_row.add_theme_constant_override("separation", 10)
 
 		var name_lbl := Label.new()
-		name_lbl.text = "%s %s" % [u_icon, u_name]
+		name_lbl.text = tr("common.space_separated_pair") % [u_icon, u_name]
 		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_lbl.add_theme_font_override("font", FontNunitoBold)
 		name_lbl.add_theme_font_size_override("font_size", 30)
@@ -2904,7 +2904,7 @@ func _populate_train_list() -> void:
 		top_row.add_child(name_lbl)
 
 		var class_badge := Label.new()
-		class_badge.text = "[%s]" % u_class
+		class_badge.text = tr("buildingpanel.bracket_value") % u_class
 		class_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		class_badge.add_theme_font_override("font", FontNunitoSemiBold)
 		class_badge.add_theme_font_size_override("font_size", 24)
@@ -2920,7 +2920,7 @@ func _populate_train_list() -> void:
 
 		var have_units := int(_village.get("units", {}).get(u_key, 0))
 		var have_lbl := Label.new()
-		have_lbl.text = "Mevcut: %d Adet" % have_units
+		have_lbl.text = tr("buildingpanel.mevcut_d_adet") % have_units
 		have_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		have_lbl.add_theme_font_override("font", FontNunitoBold)
 		have_lbl.add_theme_font_size_override("font_size", 27)
@@ -2942,7 +2942,7 @@ func _populate_train_list() -> void:
 			lock_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			lock_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			lock_lbl.text = "🔒 Bu birim henüz araştırılmadı. (Gereken: Kışla Seviye %d)" % req_barracks
+			lock_lbl.text = tr("buildingpanel.bu_birim_henuz_arastirilmadi_gereken_kisla_seviye_d") % req_barracks
 			lock_lbl.add_theme_font_override("font", FontNunitoSemiBold)
 			lock_lbl.add_theme_font_size_override("font_size", 25)
 			lock_lbl.add_theme_constant_override("outline_size", 0)
@@ -2952,7 +2952,7 @@ func _populate_train_list() -> void:
 
 			var goto_res_btn := Button.new()
 			goto_res_btn.name = "GotoResearchBtn_" + u_key
-			goto_res_btn.text = "Birim Araştır ➔"
+			goto_res_btn.text = tr("buildingpanel.birim_arastir_2")
 			goto_res_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 			goto_res_btn.custom_minimum_size = Vector2(185, 52)
 			goto_res_btn.add_theme_font_override("font", FontNunitoBold)
@@ -2984,7 +2984,7 @@ func _populate_train_list() -> void:
 
 			vbox.add_child(lock_row)
 			var locked_update := func():
-				have_lbl.text = "Mevcut: %d Adet" % int(_village.get("units", {}).get(u_key, 0))
+				have_lbl.text = tr("buildingpanel.mevcut_d_adet") % int(_village.get("units", {}).get(u_key, 0))
 			card.set_meta("update_calc", locked_update)
 		else:
 			# Combat stats line
@@ -2993,7 +2993,7 @@ func _populate_train_list() -> void:
 			var carry := RulesEngineScript.unit_carry(u_key)
 
 			var stats_lbl := Label.new()
-			stats_lbl.text = "Saldırı: %d | Savunma (Piy:%d / Süv:%d / Okç:%d) | Hız: %.1f dk | Taşıma: %d" % [
+			stats_lbl.text = tr("buildingpanel.unit_stats_training") % [
 				combat.attack, combat.def_inf, combat.def_cav, combat.def_arch, spd, carry
 			]
 			stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3017,7 +3017,7 @@ func _populate_train_list() -> void:
 			cost_row.add_theme_constant_override("separation", 12)
 
 			var cost_title := Label.new()
-			cost_title.text = "Birim Başı:"
+			cost_title.text = tr("buildingpanel.birim_basi")
 			cost_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cost_title.add_theme_font_override("font", FontNunitoBold)
 			cost_title.add_theme_font_size_override("font_size", 24)
@@ -3036,7 +3036,7 @@ func _populate_train_list() -> void:
 			cost_row.add_child(c_pill)
 
 			var time_info := Label.new()
-			time_info.text = "⏱️ %s" % _format_time_str(single_sec)
+			time_info.text = tr("buildingpanel.duration") % _format_time_str(single_sec)
 			time_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			time_info.add_theme_font_override("font", FontNunitoBold)
 			time_info.add_theme_font_size_override("font_size", 24)
@@ -3124,7 +3124,7 @@ func _populate_train_list() -> void:
 
 			var train_btn := Button.new()
 			train_btn.name = "TrainBtn_" + u_key
-			train_btn.text = "⚔️ Eğit"
+			train_btn.text = tr("buildingpanel.egit")
 			train_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			train_btn.custom_minimum_size = Vector2(150, 54)
 			train_btn.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -3178,7 +3178,7 @@ func _populate_train_list() -> void:
 
 			# Dynamic update closure (in-place updates, zero card rebuilds)
 			var update_calc = func():
-				have_lbl.text = "Mevcut: %d Adet" % int(_village.get("units", {}).get(u_key, 0))
+				have_lbl.text = tr("buildingpanel.mevcut_d_adet") % int(_village.get("units", {}).get(u_key, 0))
 				var c := int(spin.value)
 				if s_line != null and is_instance_valid(s_line) and s_line.has_focus():
 					var fdigits := _extract_train_digits(s_line.text.strip_edges())
@@ -3190,28 +3190,28 @@ func _populate_train_list() -> void:
 				var tot_cit := c * single_settler
 
 				if c == 0:
-					calc_summary.text = "Eğitilecek miktarı seçin. (Maksimum üretilebilir: %d Adet)" % max_train
+					calc_summary.text = tr("buildingpanel.egitilecek_miktari_secin_maksimum_uretilebilir_d_adet") % max_train
 					calc_summary.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
 					train_btn.disabled = true
-					train_btn.text = "⚔️ Eğit"
+					train_btn.text = tr("buildingpanel.egit")
 				else:
 					var can_t := (c <= max_train and c > 0)
-					calc_summary.text = "Toplam (%d Adet): %d Odun, %d Taş, %d Demir | %d Nüfus | ⏱️ %s" % [
+					calc_summary.text = tr("buildingpanel.toplam_d_adet_d_odun_d_tas_d_demir_d_nufus_s") % [
 						c, int(tot_cost.get("wood", 0)), int(tot_cost.get("stone", 0)), int(tot_cost.get("iron", 0)),
 						tot_cit, _format_time_str(tot_sec)
 					]
 					if can_t:
 						calc_summary.add_theme_color_override("font_color", Color(0.45, 0.98, 0.58))
 						train_btn.disabled = false
-						train_btn.text = "⚔️ Eğit (%d Adet)" % c
+						train_btn.text = tr("buildingpanel.egit_d_adet") % c
 					else:
 						calc_summary.add_theme_color_override("font_color", Color(1.0, 0.45, 0.42))
 						train_btn.disabled = true
 						var avail_cit := ArmyAPI.army_capacity(_village, _train_state_ctx())
 						if tot_cit > avail_cit:
-							train_btn.text = "Yetersiz Nüfus (%d/%d)" % [avail_cit, tot_cit]
+							train_btn.text = tr("buildingpanel.yetersiz_nufus_d_d") % [avail_cit, tot_cit]
 						else:
-							train_btn.text = "Yetersiz Hammadde"
+							train_btn.text = tr("buildingpanel.yetersiz_hammadde")
 
 			update_calc.call()
 			card.set_meta("update_calc", update_calc)
@@ -3428,7 +3428,7 @@ func _update_active_train_info() -> void:
 
 		var s_btn := Button.new()
 		s_btn.name = "TrainSpeedupButton"
-		s_btn.text = "⚡ Hızlandır"
+		s_btn.text = tr("common.speed_up")
 		s_btn.custom_minimum_size = Vector2(165, 48)
 		s_btn.add_theme_font_override("font", FontNunitoBold)
 		s_btn.add_theme_font_size_override("font_size", 21)
@@ -3438,7 +3438,7 @@ func _update_active_train_info() -> void:
 
 		var c_btn := Button.new()
 		c_btn.name = "CancelButton"
-		c_btn.text = "✕ İptal"
+		c_btn.text = tr("common.cancel_action")
 		c_btn.custom_minimum_size = Vector2(96, 48)
 		c_btn.add_theme_font_override("font", FontNunitoBold)
 		c_btn.add_theme_font_size_override("font_size", 22)
@@ -3666,14 +3666,14 @@ func _update_special_building_actions(_cur_lvl: int) -> void:
 		var req_i := int(g_cost.get("iron", 8000))
 
 		var hdr := Label.new()
-		hdr.text = "🛡️ Altın Zırh Darphanesi   •   Mevcut Stok: %d Set" % avail_armour
+		hdr.text = tr("buildingpanel.altin_zirh_darphanesi_mevcut_stok_d_set") % avail_armour
 		hdr.add_theme_font_override("font", FontNunitoBold)
 		hdr.add_theme_font_size_override("font_size", 28)
 		hdr.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 		_special_vbox.add_child(hdr)
 
 		var cost_lbl := Label.new()
-		cost_lbl.text = "1 Set Maliyeti: %s Odun  •  %s Taş  •  %s Demir" % [
+		cost_lbl.text = tr("buildingpanel.1_set_maliyeti_s_odun_s_tas_s_demir") % [
 			_format_number(req_w), _format_number(req_s), _format_number(req_i)
 		]
 		cost_lbl.add_theme_font_override("font", FontNunitoSemiBold)
@@ -3688,7 +3688,7 @@ func _update_special_building_actions(_cur_lvl: int) -> void:
 		mint_btn.add_theme_font_size_override("font_size", 28)
 		var can_mint := (cur_w >= req_w and cur_s >= req_s and cur_i >= req_i)
 		mint_btn.disabled = not can_mint
-		mint_btn.text = "🛡️ Altın Zırh Üret (+1 Set)" if can_mint else "Yetersiz Hammadde (Altın Zırh)"
+		mint_btn.text = tr("buildingpanel.altin_zirh_uret_1_set") if can_mint else tr("buildingpanel.yetersiz_hammadde_altin_zirh")
 		var msb := StyleBoxFlat.new()
 		msb.bg_color = Color(0.65, 0.48, 0.14, 1.0) if can_mint else Color(0.22, 0.20, 0.24, 0.9)
 		msb.border_color = Color(1.0, 0.88, 0.42, 1.0) if can_mint else Color(0.45, 0.42, 0.48, 0.7)
@@ -3714,7 +3714,7 @@ func _update_special_building_actions(_cur_lvl: int) -> void:
 		var is_training_snob := not snob_q.is_empty()
 
 		var hdr := Label.new()
-		hdr.text = "👑 Köşk — Kont Eğitimi   •   Mevcut Kont: %d  |  Altın Zırh: %d" % [snob_count, avail_armour]
+		hdr.text = tr("buildingpanel.kosk_kont_egitimi_mevcut_kont_d_altin_zirh_d") % [snob_count, avail_armour]
 		hdr.add_theme_font_override("font", FontNunitoBold)
 		hdr.add_theme_font_size_override("font_size", 26)
 		hdr.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
@@ -3739,7 +3739,7 @@ func _update_special_building_actions(_cur_lvl: int) -> void:
 		cost_lbl.add_theme_font_override("bold_font", FontNunitoBold)
 		cost_lbl.add_theme_font_size_override("normal_font_size", 23)
 		cost_lbl.add_theme_font_size_override("bold_font_size", 23)
-		cost_lbl.text = "Maliyet: [color=%s][b]%s Odun[/b][/color], [color=%s][b]%s Taş[/b][/color], [color=%s][b]%s Demir[/b][/color]  •  [color=%s][b]100 Vatandaş[/b][/color]  •  [color=%s][b]%s[/b][/color]" % [
+		cost_lbl.text = tr("buildingpanel.maliyet_color_s_b_s_odun_b_color_color_s_b_s_tas_b_color") % [
 			w_col, _format_number(req_w),
 			s_col, _format_number(req_s),
 			i_col, _format_number(req_i),
@@ -3761,20 +3761,20 @@ func _update_special_building_actions(_cur_lvl: int) -> void:
 		ssb.set_corner_radius_all(12)
 		if is_training_snob:
 			var rem_s := _snob_training_remaining_secs(snob_q)
-			snob_btn.text = "👑 Kont Eğitiliyor (%s)" % _fmt_duration(rem_s)
+			snob_btn.text = tr("buildingpanel.kont_egitiliyor_s") % _fmt_duration(rem_s)
 			ssb.bg_color = Color(0.14, 0.24, 0.38, 0.96)
 			ssb.border_color = Color(0.95, 0.80, 0.36, 0.95)
 		elif can_snob:
-			snob_btn.text = "👑 Kont Eğit (1 Adet)"
+			snob_btn.text = tr("buildingpanel.kont_egit_1_adet")
 			ssb.bg_color = Color(0.20, 0.54, 0.30, 1.0)
 			ssb.border_color = Color(0.65, 0.95, 0.72, 1.0)
 		else:
 			if reason == "no_gold_armour":
-				snob_btn.text = "🛡️ Altın Zırh Gerekli (Kuyumcu'dan Üret)"
+				snob_btn.text = tr("buildingpanel.altin_zirh_gerekli_kuyumcu_dan_uret")
 			elif reason == "not_enough_citizens":
-				snob_btn.text = "👥 100 Boş Vatandaş Gerekli"
+				snob_btn.text = tr("buildingpanel.100_bos_vatandas_gerekli")
 			else:
-				snob_btn.text = "Yetersiz Hammadde / Önkoşul"
+				snob_btn.text = tr("buildingpanel.yetersiz_hammadde_onkosul")
 			ssb.bg_color = Color(0.22, 0.20, 0.24, 0.9)
 			ssb.border_color = Color(0.45, 0.42, 0.48, 0.7)
 
@@ -3844,14 +3844,14 @@ func _add_categorized_unit_cards(parent: VBoxContainer, u_dict: Dictionary, empt
 
 		var cat_lbl := Label.new()
 		cat_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cat_lbl.text = str(cat["title"])
+		cat_lbl.text = tr(str(cat["title"]))
 		cat_lbl.add_theme_font_override("font", FontNunitoBold)
 		cat_lbl.add_theme_font_size_override("font_size", 20)
 		cat_lbl.add_theme_color_override("font_color", cat["color"])
 		ch_row.add_child(cat_lbl)
 
 		var sum_lbl := Label.new()
-		sum_lbl.text = "Toplam: %s" % _format_number(cat_sum)
+		sum_lbl.text = tr("buildingpanel.toplam_s") % _format_number(cat_sum)
 		sum_lbl.add_theme_font_override("font", FontNunitoBold)
 		sum_lbl.add_theme_font_size_override("font_size", 19)
 		sum_lbl.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
@@ -3968,7 +3968,7 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 						})
 
 	var hdr := Label.new()
-	hdr.text = "🏰 KÖY GARNİZONU VE DESTEK BİRLİKLERİ"
+	hdr.text = tr("buildingpanel.koy_garnizonu_ve_destek_birlikleri")
 	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hdr.add_theme_font_override("font", FontNunitoBold)
@@ -3997,7 +3997,7 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 	own_hdr.name = "OwnGarrisonUnitsLabel"
 	own_hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	own_hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	own_hdr.text = "🏠 Köyün Kendi Birlikleri (%s Asker)" % _format_number(_sum_units_map(own_units))
+	own_hdr.text = tr("buildingpanel.koyun_kendi_birlikleri_s_asker") % _format_number(_sum_units_map(own_units))
 	own_hdr.add_theme_font_override("font", FontNunitoBold)
 	own_hdr.add_theme_font_size_override("font_size", 22)
 	own_hdr.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86))
@@ -4045,12 +4045,12 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 		s_lbl.add_theme_font_override("font", FontNunitoBold)
 		s_lbl.add_theme_font_size_override("font_size", 21)
 		s_lbl.add_theme_color_override("font_color", Color(0.58, 0.90, 1.0))
-		s_lbl.text = "🛡️ Destek — %s (%s)" % [sup_owner, sup_vname]
+		s_lbl.text = tr("buildingpanel.destek_s_s") % [sup_owner, sup_vname]
 		row.add_child(s_lbl)
 
 		var btn_back := Button.new()
 		btn_back.name = "SendBackSupportBtn_%d" % s_idx
-		btn_back.text = "↩ Geri Gönder"
+		btn_back.text = tr("buildingpanel.geri_gonder")
 		btn_back.custom_minimum_size = Vector2(168, 42)
 		btn_back.add_theme_font_override("font", FontNunitoBold)
 		btn_back.add_theme_font_size_override("font_size", 19)
@@ -4104,12 +4104,12 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 		o_lbl.add_theme_font_override("font", FontNunitoBold)
 		o_lbl.add_theme_font_size_override("font_size", 21)
 		o_lbl.add_theme_color_override("font_color", Color(0.98, 0.84, 0.52))
-		o_lbl.text = "🚩 Dışarıdaki Desteğimiz → %s (%s)" % [t_owner, t_vname]
+		o_lbl.text = tr("buildingpanel.disaridaki_destegimiz_s_s") % [t_owner, t_vname]
 		row_out.add_child(o_lbl)
 
 		var btn_recall := Button.new()
 		btn_recall.name = "RecallSupportBtn_%d" % t_vid
-		btn_recall.text = "↩ Geri Çek"
+		btn_recall.text = tr("buildingpanel.geri_cek")
 		btn_recall.custom_minimum_size = Vector2(154, 42)
 		btn_recall.add_theme_font_override("font", FontNunitoBold)
 		btn_recall.add_theme_font_size_override("font_size", 19)
@@ -4158,7 +4158,7 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 	tot_lbl.add_theme_font_override("font", FontNunitoBold)
 	tot_lbl.add_theme_font_size_override("font_size", 21)
 	tot_lbl.add_theme_color_override("font_color", Color(0.65, 1.0, 0.72))
-	tot_lbl.text = "⚔️ Toplam Garnizon: %s Asker" % _format_number(grand_total) + (("  (%s)" % "  |  ".join(cat_summary_parts)) if not cat_summary_parts.is_empty() else "")
+	tot_lbl.text = tr("buildingpanel.toplam_garnizon_s_asker") % _format_number(grand_total) + ((tr("buildingpanel.parenthesized_suffix") % "  |  ".join(cat_summary_parts)) if not cat_summary_parts.is_empty() else "")
 	tot_panel.add_child(tot_lbl)
 	_special_vbox.add_child(tot_panel)
 

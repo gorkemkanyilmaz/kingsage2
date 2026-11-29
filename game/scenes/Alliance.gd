@@ -177,10 +177,10 @@ func refresh_view() -> void:
 	_is_member_view_rendered = not alliance.is_empty()
 
 	if alliance.is_empty():
-		header_title.text = " İTTİFAK MERKEZİ"
+		header_title.text = tr("alliance.merkez")
 		_build_non_member_view(gs, p_name)
 	else:
-		header_title.text = " [%s] %s" % [str(alliance.get("tag", "")), str(alliance.get("name", ""))]
+		header_title.text = tr("alliance.header_tag_name") % [str(alliance.get("tag", "")), str(alliance.get("name", ""))]
 		_build_member_view(gs, alliance, p_name)
 
 
@@ -200,14 +200,14 @@ func _build_non_member_view(gs: Node, player_name: String) -> void:
 	tab_bar.add_theme_constant_override("separation", 12)
 	vbox.add_child(tab_bar)
 
-	var btn_tab_create := _make_tab_button(" İttifak Kur", _non_member_tab == "create")
+	var btn_tab_create := _make_tab_button(tr(" İttifak Kur"), _non_member_tab == "create")
 	btn_tab_create.pressed.connect(func():
 		_non_member_tab = "create"
 		refresh_view()
 	)
 	tab_bar.add_child(btn_tab_create)
 
-	var btn_tab_browse := _make_tab_button(" İttifak Bul & Davetler", _non_member_tab == "browse")
+	var btn_tab_browse := _make_tab_button(tr(" İttifak Bul & Davetler"), _non_member_tab == "browse")
 	btn_tab_browse.pressed.connect(func():
 		_non_member_tab = "browse"
 		refresh_view()
@@ -239,14 +239,14 @@ func _build_create_alliance_form(parent: Control, gs: Node, player_name: String)
 	card.add_child(card_vbox)
 
 	var title := Label.new()
-	title.text = "Yeni Bir İttifak Kur"
+	title.text = tr("alliance.yeni_bir_ittifak_kur")
 	title.add_theme_font_override("font", FontNunitoBold)
 	title.add_theme_font_size_override("font_size", 28)
 	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
 	card_vbox.add_child(title)
 
 	var desc_label := Label.new()
-	desc_label.text = "Kendi sancağınızı dikin! İttifak kurarak diğer lordları bir araya getirin, ortak sohbet kanalında strateji belirleyin."
+	desc_label.text = tr("alliance.kendi_sancaginizi_dikin_ittifak_kurarak_diger_lordlari_b")
 	desc_label.add_theme_font_override("font", FontNunitoBold)
 	desc_label.add_theme_font_size_override("font_size", 22)
 	desc_label.add_theme_color_override("font_color", Color(0.85, 0.82, 0.75))
@@ -255,14 +255,14 @@ func _build_create_alliance_form(parent: Control, gs: Node, player_name: String)
 
 	# İsim
 	var name_lbl := Label.new()
-	name_lbl.text = "İttifak İsmi:"
+	name_lbl.text = tr("alliance.ittifak_ismi")
 	name_lbl.add_theme_font_size_override("font_size", 24)
 	name_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
 	card_vbox.add_child(name_lbl)
 
 	var name_input := LineEdit.new()
 	name_input.name = "AllianceNameInput"
-	name_input.placeholder_text = "Örn: Aslanlar Birliği"
+	name_input.placeholder_text = tr("alliance.orn_aslanlar_birligi")
 	name_input.text = _draft_create_name
 	name_input.custom_minimum_size = Vector2(0, 52)
 	name_input.add_theme_font_size_override("font_size", 24)
@@ -275,14 +275,14 @@ func _build_create_alliance_form(parent: Control, gs: Node, player_name: String)
 
 	# Etiket (Tag - max 6 char)
 	var tag_lbl := Label.new()
-	tag_lbl.text = "İttifak Etiketi (En fazla 6 karakter, örn: ASLAN):"
+	tag_lbl.text = tr("alliance.ittifak_etiketi_en_fazla_6_karakter_orn_aslan")
 	tag_lbl.add_theme_font_size_override("font_size", 24)
 	tag_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
 	card_vbox.add_child(tag_lbl)
 
 	var tag_input := LineEdit.new()
 	tag_input.name = "AllianceTagInput"
-	tag_input.placeholder_text = "ASLAN"
+	tag_input.placeholder_text = tr("alliance.aslan")
 	tag_input.text = _draft_create_tag
 	tag_input.max_length = 6
 	tag_input.custom_minimum_size = Vector2(0, 52)
@@ -295,7 +295,7 @@ func _build_create_alliance_form(parent: Control, gs: Node, player_name: String)
 
 	# Açıklama
 	var desc_field_lbl := Label.new()
-	desc_field_lbl.text = "İttifak Tanımı / Slogan:"
+	desc_field_lbl.text = tr("alliance.ittifak_tanimi_slogan")
 	desc_field_lbl.add_theme_font_size_override("font_size", 24)
 	desc_field_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.85))
 	card_vbox.add_child(desc_field_lbl)
@@ -303,7 +303,7 @@ func _build_create_alliance_form(parent: Control, gs: Node, player_name: String)
 	var desc_input := TextEdit.new()
 	desc_input.name = "AllianceDescInput"
 	desc_input.custom_minimum_size = Vector2(0, 100)
-	desc_input.placeholder_text = "Krallığımızın onurlu kılıçları..."
+	desc_input.placeholder_text = tr("alliance.kralligimizin_onurlu_kiliclari")
 	desc_input.text = _draft_create_desc
 	desc_input.add_theme_font_size_override("font_size", 22)
 	_style_input(desc_input)
@@ -318,7 +318,7 @@ func _build_create_alliance_form(parent: Control, gs: Node, player_name: String)
 	card_vbox.add_child(err_label)
 
 	var create_btn := Button.new()
-	create_btn.text = " İttifakı Kur"
+	create_btn.text = tr("alliance.ittifaki_kur")
 	create_btn.custom_minimum_size = Vector2(0, 60)
 	create_btn.add_theme_font_override("font", FontNunitoBold)
 	create_btn.add_theme_font_size_override("font_size", 26)
@@ -351,7 +351,7 @@ func _build_create_alliance_form(parent: Control, gs: Node, player_name: String)
 			_active_tab = "chat"
 			refresh_view()
 		else:
-			err_label.text = " " + str(res.get("message", "Hata oluştu."))
+			err_label.text = " " + str(res.get("message", tr("alliance.hata_olustu")))
 	)
 	card_vbox.add_child(create_btn)
 
@@ -385,7 +385,7 @@ func _build_browse_alliances_view(parent: Control, gs: Node, player_name: String
 		inv_card.add_child(ic_vbox)
 
 		var inv_title := Label.new()
-		inv_title.text = " Size Gelen İttifak Davetleri (%d)" % pending_allies.size()
+		inv_title.text = tr("alliance.pending_invites") % pending_allies.size()
 		inv_title.add_theme_font_override("font", FontNunitoBold)
 		inv_title.add_theme_font_size_override("font_size", 26)
 		inv_title.add_theme_color_override("font_color", Color(0.45, 0.90, 1.0))
@@ -399,11 +399,11 @@ func _build_browse_alliances_view(parent: Control, gs: Node, player_name: String
 			var info_lbl := Label.new()
 			info_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 			info_lbl.add_theme_font_size_override("font_size", 24)
-			info_lbl.text = " [%s] %s (Lider: %s)" % [str(ally.get("tag", "")), str(ally.get("name", "")), str(ally.get("leader", ""))]
+			info_lbl.text = tr("alliance.tag_name_leader") % [str(ally.get("tag", "")), str(ally.get("name", "")), str(ally.get("leader", ""))]
 			row.add_child(info_lbl)
 
 			var accept_btn := Button.new()
-			accept_btn.text = " Kabul Et"
+			accept_btn.text = tr("alliance.kabul_et")
 			accept_btn.custom_minimum_size = Vector2(130, 48)
 			_style_gold_btn(accept_btn)
 			var a_id = int(ally.get("id", -1))
@@ -425,7 +425,7 @@ func _build_browse_alliances_view(parent: Control, gs: Node, player_name: String
 
 	# Mevcut İttifaklar Listesi
 	var list_title := Label.new()
-	list_title.text = "Mevcut Dünya İttifakları"
+	list_title.text = tr("alliance.mevcut_dunya_ittifaklari")
 	list_title.add_theme_font_override("font", FontNunitoBold)
 	list_title.add_theme_font_size_override("font_size", 26)
 	list_title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
@@ -434,7 +434,7 @@ func _build_browse_alliances_view(parent: Control, gs: Node, player_name: String
 	var allies: Array = state.get("alliances", [])
 	if allies.is_empty():
 		var empty_lbl := Label.new()
-		empty_lbl.text = "Dünyada henüz kurulmuş bir ittifak bulunmuyor. İlk ittifakı siz kurun!"
+		empty_lbl.text = tr("alliance.dunyada_henuz_kurulmus_bir_ittifak_bulunmuyor_ilk_ittifa")
 		empty_lbl.add_theme_font_size_override("font_size", 22)
 		empty_lbl.add_theme_color_override("font_color", Color(0.65, 0.60, 0.55))
 		vbox.add_child(empty_lbl)
@@ -456,7 +456,7 @@ func _build_browse_alliances_view(parent: Control, gs: Node, player_name: String
 		r_hbox.add_child(info_box)
 
 		var tag_name_lbl := Label.new()
-		tag_name_lbl.text = "[%s] %s" % [str(a_dict.get("tag", "")), str(a_dict.get("name", ""))]
+		tag_name_lbl.text = tr("common.bracketed_tag_name") % [str(a_dict.get("tag", "")), str(a_dict.get("name", ""))]
 		tag_name_lbl.add_theme_font_override("font", FontNunitoBold)
 		tag_name_lbl.add_theme_font_size_override("font_size", 24)
 		tag_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.60))
@@ -466,7 +466,7 @@ func _build_browse_alliances_view(parent: Control, gs: Node, player_name: String
 		var leader_name: String = str(a_dict.get("leader", ""))
 		var desc: String = str(a_dict.get("description", ""))
 		var sub_lbl := Label.new()
-		sub_lbl.text = " Lider: %s |  %d Üye | %s" % [leader_name, members_count, desc]
+		sub_lbl.text = tr("alliance.leader_members_description") % [leader_name, members_count, desc]
 		sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		sub_lbl.add_theme_font_size_override("font_size", 20)
 		sub_lbl.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
@@ -476,7 +476,7 @@ func _build_browse_alliances_view(parent: Control, gs: Node, player_name: String
 		var already_req := AllianceModelScript.has_pending_join_request(a_dict, player_name)
 		var req_btn := Button.new()
 		req_btn.name = ("BtnCancelJoinReq_%d" if already_req else "BtnJoinReq_%d") % a_id_b
-		req_btn.text = "⏳ İsteği İptal Et" if already_req else "📩 Katılma İsteği"
+		req_btn.text = tr("alliance.istegi_iptal_et") if already_req else tr("alliance.katilma_istegi")
 		req_btn.custom_minimum_size = Vector2(200, 48)
 		req_btn.size_flags_vertical = SIZE_SHRINK_CENTER
 		req_btn.add_theme_font_override("font", FontNunitoBold)
@@ -529,7 +529,7 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 
 	var stat_lbl := Label.new()
 	stat_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
-	stat_lbl.text = " Lider: %s   |    Üye: %d   |    Toplam Puan: %d" % [
+	stat_lbl.text = tr("alliance.stats_header") % [
 		str(alliance.get("leader", "")),
 		members.size(),
 		total_pts
@@ -540,7 +540,7 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 	ib_hbox.add_child(stat_lbl)
 
 	var leave_btn := Button.new()
-	leave_btn.text = " Ayrıl"
+	leave_btn.text = tr("alliance.ayril")
 	leave_btn.custom_minimum_size = Vector2(100, 42)
 	_style_danger_btn(leave_btn)
 	leave_btn.pressed.connect(func():
@@ -589,7 +589,7 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 
 		var ann_lbl := Label.new()
 		ann_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
-		ann_lbl.text = "📢 İç Duyuru: " + (ann_text if not ann_text.is_empty() else "Henüz bir iç duyuru eklenmedi.")
+		ann_lbl.text = tr("alliance.ic_duyuru") + (ann_text if not ann_text.is_empty() else tr("alliance.henuz_bir_ic_duyuru_eklenmedi"))
 		ann_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ann_lbl.add_theme_font_override("font", FontNunitoBold)
 		ann_lbl.add_theme_font_size_override("font_size", 22)
@@ -599,7 +599,7 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 		if is_founder_user and not _editing_announcement:
 			var edit_ann_btn := Button.new()
 			edit_ann_btn.name = "EditAnnouncementBtn"
-			edit_ann_btn.text = "✏️ Düzenle"
+			edit_ann_btn.text = tr("alliance.duzenle")
 			edit_ann_btn.custom_minimum_size = Vector2(132, 40)
 			edit_ann_btn.add_theme_font_override("font", FontNunitoBold)
 			edit_ann_btn.add_theme_font_size_override("font_size", 20)
@@ -617,7 +617,7 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 			ann_edit.name = "AnnouncementEditInput"
 			ann_edit.custom_minimum_size = Vector2(0, 96)
 			ann_edit.text = _draft_ann_text if not _draft_ann_text.is_empty() else ann_text
-			ann_edit.placeholder_text = "Tüm ittifak üyelerinin göreceği iç duyuruyu yazın..."
+			ann_edit.placeholder_text = tr("alliance.tum_ittifak_uyelerinin_gorecegi_ic_duyuruyu_yazin")
 			ann_edit.add_theme_font_override("font", FontNunitoRegular)
 			ann_edit.add_theme_font_size_override("font_size", 21)
 			_style_input(ann_edit)
@@ -632,7 +632,7 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 
 			var save_ann_btn := Button.new()
 			save_ann_btn.name = "SaveAnnouncementBtn"
-			save_ann_btn.text = "💾 Kaydet"
+			save_ann_btn.text = tr("alliance.kaydet")
 			save_ann_btn.custom_minimum_size = Vector2(140, 44)
 			save_ann_btn.add_theme_font_override("font", FontNunitoBold)
 			save_ann_btn.add_theme_font_size_override("font_size", 20)
@@ -655,7 +655,7 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 			ann_btns.add_child(save_ann_btn)
 
 			var cancel_ann_btn := Button.new()
-			cancel_ann_btn.text = "İptal"
+			cancel_ann_btn.text = tr("common.cancel_plain")
 			cancel_ann_btn.custom_minimum_size = Vector2(110, 44)
 			cancel_ann_btn.add_theme_font_override("font", FontNunitoBold)
 			cancel_ann_btn.add_theme_font_size_override("font_size", 20)
@@ -674,7 +674,7 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 	if pending_req_cnt > 0 and _active_tab != "invite":
 		var req_alert := Button.new()
 		req_alert.name = "JoinRequestsAlertBanner"
-		req_alert.text = "🔔 %d yeni ittifaka katılma isteği var! İncelemek ve onaylamak için dokunun." % pending_req_cnt
+		req_alert.text = tr("alliance.new_join_request_alert") % pending_req_cnt
 		req_alert.custom_minimum_size = Vector2(0, 48)
 		req_alert.add_theme_font_override("font", FontNunitoBold)
 		req_alert.add_theme_font_size_override("font_size", 20)
@@ -695,15 +695,15 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 	tab_bar.add_theme_constant_override("separation", 10)
 	vbox.add_child(tab_bar)
 
-	var t_chat := _make_tab_button(" İttifak Sohbeti", _active_tab == "chat")
+	var t_chat := _make_tab_button(tr(" İttifak Sohbeti"), _active_tab == "chat")
 	t_chat.pressed.connect(func(): _active_tab = "chat"; refresh_view())
 	tab_bar.add_child(t_chat)
 
-	var t_members := _make_tab_button(" Üyeler (%d)" % members.size(), _active_tab == "members")
+	var t_members := _make_tab_button(tr(" Üyeler (%d)") % members.size(), _active_tab == "members")
 	t_members.pressed.connect(func(): _active_tab = "members"; refresh_view())
 	tab_bar.add_child(t_members)
 
-	var invite_lbl := (" Davet (%d)" % pending_req_cnt) if pending_req_cnt > 0 else " Davet Gönder"
+	var invite_lbl := (tr(" Davet (%d)") % pending_req_cnt) if pending_req_cnt > 0 else tr(" Davet Gönder")
 	var t_invite := _make_tab_button(invite_lbl, _active_tab == "invite")
 	t_invite.name = "TabInviteBtn"
 	if pending_req_cnt > 0 and _active_tab != "invite":
@@ -711,7 +711,7 @@ func _build_member_view(gs: Node, alliance: Dictionary, player_name: String) -> 
 	t_invite.pressed.connect(func(): _active_tab = "invite"; refresh_view())
 	tab_bar.add_child(t_invite)
 
-	var t_diplomacy := _make_tab_button(" Diplomasi", _active_tab == "diplomacy")
+	var t_diplomacy := _make_tab_button(tr(" Diplomasi"), _active_tab == "diplomacy")
 	t_diplomacy.pressed.connect(func(): _active_tab = "diplomacy"; refresh_view())
 	tab_bar.add_child(t_diplomacy)
 
@@ -807,7 +807,7 @@ func _build_chat_tab(parent: Control, gs: Node, alliance: Dictionary, player_nam
 		hdr_row.add_theme_constant_override("separation", 6)
 		var s_lbl := Label.new()
 		var disp_sender := ("👑 " + sender) if is_sender_leader else sender
-		s_lbl.text = "%s  —  %s" % [disp_sender, time_str]
+		s_lbl.text = tr("alliance.message_sender_time") % [disp_sender, time_str]
 		s_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 		s_lbl.add_theme_font_override("font", FontNunitoBold)
 		s_lbl.add_theme_font_size_override("font_size", 20)
@@ -819,7 +819,7 @@ func _build_chat_tab(parent: Control, gs: Node, alliance: Dictionary, player_nam
 			var captured_text := text
 			var rep_btn := Button.new()
 			rep_btn.text = "⚠️"
-			rep_btn.tooltip_text = "Şikayet Et"
+			rep_btn.tooltip_text = tr("alliance.sikayet_et")
 			rep_btn.custom_minimum_size = Vector2(36, 30)
 			rep_btn.add_theme_font_size_override("font_size", 16)
 			rep_btn.pressed.connect(func(): _report_ugc_user(captured_sender, captured_text))
@@ -827,7 +827,7 @@ func _build_chat_tab(parent: Control, gs: Node, alliance: Dictionary, player_nam
 
 			var blk_btn := Button.new()
 			blk_btn.text = "🚫"
-			blk_btn.tooltip_text = "Oyuncuyu Engelle"
+			blk_btn.tooltip_text = tr("alliance.oyuncuyu_engelle")
 			blk_btn.custom_minimum_size = Vector2(36, 30)
 			blk_btn.add_theme_font_size_override("font_size", 16)
 			blk_btn.pressed.connect(func(): _block_ugc_user(captured_sender))
@@ -858,7 +858,7 @@ func _build_chat_tab(parent: Control, gs: Node, alliance: Dictionary, player_nam
 	var chat_input := LineEdit.new()
 	chat_input.name = "AllianceChatInput"
 	chat_input.size_flags_horizontal = SIZE_EXPAND_FILL
-	chat_input.placeholder_text = "İttifak arkadaşlarına mesaj yaz..."
+	chat_input.placeholder_text = tr("alliance.ittifak_arkadaslarina_mesaj_yaz")
 	chat_input.text = _draft_chat_text
 	chat_input.add_theme_font_size_override("font_size", 24)
 	_style_input(chat_input)
@@ -869,7 +869,7 @@ func _build_chat_tab(parent: Control, gs: Node, alliance: Dictionary, player_nam
 	send_box.add_child(chat_input)
 
 	var send_btn := Button.new()
-	send_btn.text = "Gönder "
+	send_btn.text = tr("alliance.gonder")
 	send_btn.custom_minimum_size = Vector2(130, 56)
 	send_btn.add_theme_font_override("font", FontNunitoBold)
 	send_btn.add_theme_font_size_override("font_size", 24)
@@ -920,7 +920,7 @@ func _block_ugc_user(sender_name: String) -> void:
 		blocked.append(sender_name)
 	p["blocked_players"] = blocked
 	_save_game(false)
-	_show_ugc_feedback("🚫 %s engellendi. Sohbet ve mektupları artık gizlenecek. (Ayarlar'dan kaldırabilirsiniz)" % sender_name)
+	_show_ugc_feedback(tr("🚫 %s engellendi. Sohbet ve mektupları artık gizlenecek. (Ayarlar'dan kaldırabilirsiniz)") % sender_name)
 	refresh_view()
 
 
@@ -928,7 +928,7 @@ func _report_ugc_user(sender_name: String, sample_text: String) -> void:
 	var net: Node = Engine.get_main_loop().root.get_node_or_null("NetworkManager") if Engine.get_main_loop() is SceneTree else null
 	if net != null and net.has_method("enqueue_action"):
 		net.call("enqueue_action", {"type": "ugc_report", "target": sender_name, "context": "alliance_chat", "excerpt": sample_text.left(120)})
-	_show_ugc_feedback("⚠️ '%s' oyuncusunun mesajı moderasyon ekibine bildirildi. İstiyorsanız 🚫 ile engelleyebilirsiniz." % sender_name)
+	_show_ugc_feedback(tr("⚠️ '%s' oyuncusunun mesajı moderasyon ekibine bildirildi. İstiyorsanız 🚫 ile engelleyebilirsiniz.") % sender_name)
 
 
 func _show_ugc_feedback(msg_text: String) -> void:
@@ -957,7 +957,7 @@ func _show_ugc_feedback(msg_text: String) -> void:
 	lbl.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
 	vb.add_child(lbl)
 	var ok_btn := Button.new()
-	ok_btn.text = "Tamam"
+	ok_btn.text = tr("common.ok")
 	ok_btn.custom_minimum_size = Vector2(0, 52)
 	ok_btn.add_theme_font_override("font", FontNunitoBold)
 	ok_btn.add_theme_font_size_override("font_size", 22)
@@ -986,7 +986,7 @@ func _build_members_tab(parent: Control, gs: Node, alliance: Dictionary, player_
 			continue
 		var m_dict := m as Dictionary
 		var m_name := str(m_dict.get("name", ""))
-		var m_rank := str(m_dict.get("rank_title", "Üye"))
+		var m_rank := tr(str(m_dict.get("rank_title", "Üye")))
 		var m_pts := int(m_dict.get("points", 0))
 		var m_is_lead := bool(m_dict.get("is_leader", false))
 
@@ -1007,7 +1007,7 @@ func _build_members_tab(parent: Control, gs: Node, alliance: Dictionary, player_
 		hbox.add_child(info_vbox)
 
 		var name_btn := Button.new()
-		name_btn.text = "👤 %s (%s)" % [m_name, m_rank]
+		name_btn.text = tr("alliance.member_name_rank") % [m_name, m_rank]
 		name_btn.flat = true
 		name_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		name_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -1019,7 +1019,7 @@ func _build_members_tab(parent: Control, gs: Node, alliance: Dictionary, player_
 		info_vbox.add_child(name_btn)
 
 		var pts_lbl := Label.new()
-		pts_lbl.text = " Puan: %d" % m_pts
+		pts_lbl.text = tr("common.points") % m_pts
 		pts_lbl.add_theme_font_size_override("font_size", 20)
 		pts_lbl.add_theme_color_override("font_color", Color(0.75, 0.72, 0.65))
 		info_vbox.add_child(pts_lbl)
@@ -1027,7 +1027,7 @@ func _build_members_tab(parent: Control, gs: Node, alliance: Dictionary, player_
 		# Lider diğer üyeleri atabilir
 		if is_leader and m_name != player_name:
 			var kick_btn := Button.new()
-			kick_btn.text = " At"
+			kick_btn.text = tr("alliance.kick")
 			kick_btn.custom_minimum_size = Vector2(80, 42)
 			_style_danger_btn(kick_btn)
 			kick_btn.pressed.connect(func():
@@ -1068,7 +1068,7 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 		req_card.add_child(r_vb)
 
 		var r_title := Label.new()
-		r_title.text = "📥 Gelen Katılma İstekleri (%d)" % join_reqs.size()
+		r_title.text = tr("alliance.join_requests") % join_reqs.size()
 		r_title.add_theme_font_override("font", FontNunitoBold)
 		r_title.add_theme_font_size_override("font_size", 24)
 		r_title.add_theme_color_override("font_color", Color(1.0, 0.58, 0.52) if not join_reqs.is_empty() else Color(0.85, 0.82, 0.72))
@@ -1076,7 +1076,7 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 
 		if join_reqs.is_empty():
 			var no_req := Label.new()
-			no_req.text = "Şu anda bekleyen katılma isteği yok."
+			no_req.text = tr("alliance.su_anda_bekleyen_katilma_istegi_yok")
 			no_req.add_theme_font_size_override("font_size", 20)
 			no_req.add_theme_color_override("font_color", Color(0.70, 0.68, 0.62))
 			r_vb.add_child(no_req)
@@ -1098,7 +1098,7 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 
 				var prof_btn := Button.new()
 				prof_btn.name = "BtnApplicantProfile_" + app_name
-				prof_btn.text = "👤 %s  (%d Puan)" % [app_name, app_pts]
+				prof_btn.text = tr("alliance.applicant_name_points") % [app_name, app_pts]
 				prof_btn.size_flags_horizontal = SIZE_EXPAND_FILL
 				prof_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 				prof_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -1123,7 +1123,7 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 
 				var ok_btn := Button.new()
 				ok_btn.name = "BtnApproveJoin_" + app_name
-				ok_btn.text = "✅ Onayla"
+				ok_btn.text = tr("alliance.onayla")
 				ok_btn.custom_minimum_size = Vector2(126, 46)
 				ok_btn.add_theme_font_override("font", FontNunitoBold)
 				ok_btn.add_theme_font_size_override("font_size", 19)
@@ -1142,7 +1142,7 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 
 				var rej_btn := Button.new()
 				rej_btn.name = "BtnRejectJoin_" + app_name
-				rej_btn.text = "❌ Reddet"
+				rej_btn.text = tr("alliance.reddet")
 				rej_btn.custom_minimum_size = Vector2(118, 46)
 				rej_btn.add_theme_font_override("font", FontNunitoBold)
 				rej_btn.add_theme_font_size_override("font_size", 19)
@@ -1167,7 +1167,7 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 	card.add_child(c_vbox)
 
 	var title := Label.new()
-	title.text = "Yeni Oyuncu Davet Et"
+	title.text = tr("alliance.yeni_oyuncu_davet_et")
 	title.add_theme_font_override("font", FontNunitoBold)
 	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
@@ -1175,7 +1175,7 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 
 	var input := LineEdit.new()
 	input.name = "AllianceInviteInput"
-	input.placeholder_text = "Davet edilecek lordun adı (örn: Lord Edward)..."
+	input.placeholder_text = tr("alliance.davet_edilecek_lordun_adi_orn_lord_edward")
 	input.text = _draft_invite_text
 	input.custom_minimum_size = Vector2(0, 52)
 	input.add_theme_font_size_override("font_size", 24)
@@ -1191,7 +1191,7 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 	c_vbox.add_child(msg_lbl)
 
 	var send_inv_btn := Button.new()
-	send_inv_btn.text = " Davet Gönder"
+	send_inv_btn.text = tr("alliance.davet_gonder")
 	send_inv_btn.custom_minimum_size = Vector2(0, 52)
 	_style_gold_btn(send_inv_btn)
 	send_inv_btn.pressed.connect(func():
@@ -1206,10 +1206,10 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 			gs.from_dict(st)
 			_save_game(true)
 			_suppress_state_refresh = false
-			msg_lbl.text = " %s başarıyla davet edildi!" % target
+			msg_lbl.text = tr("alliance.invite_success") % target
 			msg_lbl.add_theme_color_override("font_color", Color(0.40, 0.90, 0.50))
 		else:
-			msg_lbl.text = " " + str(res.get("message", "Hata"))
+			msg_lbl.text = " " + str(res.get("message", tr("alliance.hata")))
 			msg_lbl.add_theme_color_override("font_color", Color(1.0, 0.40, 0.40))
 	)
 	c_vbox.add_child(send_inv_btn)
@@ -1219,7 +1219,7 @@ func _build_invite_tab(parent: Control, gs: Node, alliance: Dictionary, player_n
 
 func _apply_diplo_action(gs: Node, res: Dictionary) -> void:
 	_diplo_status_ok = bool(res.get("ok", false))
-	_diplo_status_msg = str(res.get("message", "İşlem tamamlandı." if _diplo_status_ok else "İşlem başarısız."))
+	_diplo_status_msg = str(res.get("message", tr("İşlem tamamlandı.") if _diplo_status_ok else tr("İşlem başarısız.")))
 	if _diplo_status_ok:
 		var st: Dictionary = gs.to_dict()
 		_suppress_state_refresh = true
@@ -1268,14 +1268,14 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 	card.add_child(c_vbox)
 
 	var t1 := Label.new()
-	t1.text = "⚖️ Diplomasi İlişkileri"
+	t1.text = tr("alliance.diplomasi_iliskileri")
 	t1.add_theme_font_override("font", FontNunitoBold)
 	t1.add_theme_font_size_override("font_size", 24)
 	t1.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
 	c_vbox.add_child(t1)
 
 	var ally_hdr := Label.new()
-	ally_hdr.text = "🤝 Müttefikler (%d):" % allies.size()
+	ally_hdr.text = tr("alliance.allies") % allies.size()
 	ally_hdr.add_theme_font_override("font", FontNunitoBold)
 	ally_hdr.add_theme_font_size_override("font_size", 21)
 	ally_hdr.add_theme_color_override("font_color", Color(0.45, 0.92, 0.55))
@@ -1283,7 +1283,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 
 	if allies.is_empty():
 		var no_ally := Label.new()
-		no_ally.text = "  • Henüz müttefik ittifak yok."
+		no_ally.text = tr("alliance.henuz_muttefik_ittifak_yok")
 		no_ally.add_theme_font_override("font", FontNunitoRegular)
 		no_ally.add_theme_font_size_override("font_size", 20)
 		no_ally.add_theme_color_override("font_color", Color(0.72, 0.70, 0.65))
@@ -1305,7 +1305,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 			r_hb.add_child(rl)
 			if is_founder_user:
 				var rem_btn := Button.new()
-				rem_btn.text = "💔 Sonlandır"
+				rem_btn.text = tr("alliance.sonlandir")
 				rem_btn.custom_minimum_size = Vector2(138, 40)
 				rem_btn.add_theme_font_override("font", FontNunitoBold)
 				rem_btn.add_theme_font_size_override("font_size", 18)
@@ -1319,13 +1319,13 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 						_save_game(true)
 						_suppress_state_refresh = false
 					_diplo_status_ok = bool(r2.get("ok", false))
-					_diplo_status_msg = "Müttefiklik sonlandırıldı: [%s]" % a_tag
+					_diplo_status_msg = tr("Müttefiklik sonlandırıldı: [%s]") % a_tag
 					refresh_view()
 				)
 				r_hb.add_child(rem_btn)
 
 	var enemy_hdr := Label.new()
-	enemy_hdr.text = "⚔️ Düşman İttifaklar (%d):" % enemies.size()
+	enemy_hdr.text = tr("alliance.enemies") % enemies.size()
 	enemy_hdr.add_theme_font_override("font", FontNunitoBold)
 	enemy_hdr.add_theme_font_size_override("font_size", 21)
 	enemy_hdr.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45))
@@ -1333,7 +1333,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 
 	if enemies.is_empty():
 		var no_en := Label.new()
-		no_en.text = "  • Henüz düşman ilan edilmiş ittifak yok."
+		no_en.text = tr("alliance.henuz_dusman_ilan_edilmis_ittifak_yok")
 		no_en.add_theme_font_override("font", FontNunitoRegular)
 		no_en.add_theme_font_size_override("font_size", 20)
 		no_en.add_theme_color_override("font_color", Color(0.72, 0.70, 0.65))
@@ -1355,7 +1355,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 			e_hb.add_child(el)
 			if is_founder_user:
 				var clr_btn := Button.new()
-				clr_btn.text = "🏳️ Kaldır"
+				clr_btn.text = tr("alliance.kaldir")
 				clr_btn.custom_minimum_size = Vector2(120, 40)
 				clr_btn.add_theme_font_override("font", FontNunitoBold)
 				clr_btn.add_theme_font_size_override("font_size", 18)
@@ -1369,7 +1369,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 						_save_game(true)
 						_suppress_state_refresh = false
 					_diplo_status_ok = bool(r2.get("ok", false))
-					_diplo_status_msg = "Düşmanlık kaldırıldı: [%s]" % e_tag
+					_diplo_status_msg = tr("Düşmanlık kaldırıldı: [%s]") % e_tag
 					refresh_view()
 				)
 				e_hb.add_child(clr_btn)
@@ -1377,7 +1377,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 	if not is_founder_user:
 		var lock_lbl := Label.new()
 		lock_lbl.name = "DiplomacyFounderOnlyNotice"
-		lock_lbl.text = "ℹ️ Diplomasi yönetimini yalnızca İttifak Kurucu Lideri yapabilir."
+		lock_lbl.text = tr("alliance.diplomasi_yonetimini_yalnizca_ittifak_kurucu_lideri_yapa")
 		lock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		lock_lbl.add_theme_font_override("font", FontNunitoRegular)
 		lock_lbl.add_theme_font_size_override("font_size", 20)
@@ -1394,7 +1394,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 		in_vb.add_theme_constant_override("separation", 10)
 		in_card.add_child(in_vb)
 		var in_t := Label.new()
-		in_t.text = "📨 Gelen Müttefiklik Davetleri (%d)" % req_in.size()
+		in_t.text = tr("alliance.incoming_pacts") % req_in.size()
 		in_t.add_theme_font_override("font", FontNunitoBold)
 		in_t.add_theme_font_size_override("font_size", 22)
 		in_t.add_theme_color_override("font_color", Color(0.52, 0.92, 1.0))
@@ -1412,7 +1412,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 			in_vb.add_child(rhb)
 			var rlbl := Label.new()
 			rlbl.size_flags_horizontal = SIZE_EXPAND_FILL
-			rlbl.text = "[%s] %s" % [ftag, fname]
+			rlbl.text = tr("common.bracketed_tag_name") % [ftag, fname]
 			rlbl.add_theme_font_override("font", FontNunitoBold)
 			rlbl.add_theme_font_size_override("font_size", 21)
 			rlbl.add_theme_color_override("font_color", Color(0.95, 0.95, 0.90))
@@ -1420,7 +1420,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 
 			var acc_btn := Button.new()
 			acc_btn.name = "AcceptAllyInviteBtn_%d" % fid
-			acc_btn.text = "✅ Kabul Et"
+			acc_btn.text = tr("alliance.kabul_et_2")
 			acc_btn.custom_minimum_size = Vector2(126, 42)
 			acc_btn.add_theme_font_override("font", FontNunitoBold)
 			acc_btn.add_theme_font_size_override("font_size", 18)
@@ -1440,7 +1440,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 			rhb.add_child(acc_btn)
 
 			var rej_btn := Button.new()
-			rej_btn.text = "❌ Reddet"
+			rej_btn.text = tr("alliance.reddet")
 			rej_btn.custom_minimum_size = Vector2(110, 42)
 			rej_btn.add_theme_font_override("font", FontNunitoBold)
 			rej_btn.add_theme_font_size_override("font_size", 18)
@@ -1467,7 +1467,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 		out_vb.add_theme_constant_override("separation", 8)
 		out_card.add_child(out_vb)
 		var out_t := Label.new()
-		out_t.text = "⏳ Bekleyen Müttefiklik Davetleriniz (%d)" % req_out.size()
+		out_t.text = tr("alliance.outgoing_pacts") % req_out.size()
 		out_t.add_theme_font_override("font", FontNunitoBold)
 		out_t.add_theme_font_size_override("font_size", 21)
 		out_t.add_theme_color_override("font_color", Color(0.98, 0.85, 0.45))
@@ -1482,13 +1482,13 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 			out_vb.add_child(ohb)
 			var olbl := Label.new()
 			olbl.size_flags_horizontal = SIZE_EXPAND_FILL
-			olbl.text = "[%s] %s (Yanıt bekleniyor)" % [str(oq.get("tag", "")), str(oq.get("name", ""))]
+			olbl.text = tr("alliance.pact_pending") % [str(oq.get("tag", "")), str(oq.get("name", ""))]
 			olbl.add_theme_font_override("font", FontNunitoRegular)
 			olbl.add_theme_font_size_override("font_size", 20)
 			olbl.add_theme_color_override("font_color", Color(0.88, 0.86, 0.78))
 			ohb.add_child(olbl)
 			var can_btn := Button.new()
-			can_btn.text = "İptal"
+			can_btn.text = tr("common.cancel_plain")
 			can_btn.custom_minimum_size = Vector2(96, 38)
 			_style_danger_btn(can_btn)
 			can_btn.pressed.connect(func():
@@ -1500,7 +1500,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 					_save_game(true)
 					_suppress_state_refresh = false
 				_diplo_status_ok = true
-				_diplo_status_msg = "Müttefiklik daveti iptal edildi."
+				_diplo_status_msg = tr("Müttefiklik daveti iptal edildi.")
 				refresh_view()
 			)
 			ohb.add_child(can_btn)
@@ -1514,7 +1514,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 	search_card.add_child(sc_vb)
 
 	var sc_title := Label.new()
-	sc_title.text = "🔍 İttifak Ara & Diplomasi Başlat"
+	sc_title.text = tr("alliance.ittifak_ara_diplomasi_baslat")
 	sc_title.add_theme_font_override("font", FontNunitoBold)
 	sc_title.add_theme_font_size_override("font_size", 23)
 	sc_title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
@@ -1523,7 +1523,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 	var gc_d: Node = Engine.get_main_loop().root.get_node_or_null("GameConfig") if Engine.get_main_loop() is SceneTree else null
 	var search_in := LineEdit.new()
 	search_in.name = "DiplomacySearchInput"
-	search_in.placeholder_text = "İttifak adı veya etiketi ara..."
+	search_in.placeholder_text = tr("alliance.ittifak_adi_veya_etiketi_ara")
 	search_in.text = _draft_diplo_search
 	search_in.custom_minimum_size = Vector2(0, 50)
 	search_in.add_theme_font_override("font", FontNunitoRegular)
@@ -1547,7 +1547,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 		var matches := AllianceModelScript.search_alliances(cur_st, a_id, q_txt)
 		if matches.is_empty():
 			var empty_r := Label.new()
-			empty_r.text = "Eşleşen başka ittifak bulunamadı."
+			empty_r.text = tr("alliance.eslesen_baska_ittifak_bulunamadi")
 			empty_r.add_theme_font_override("font", FontNunitoRegular)
 			empty_r.add_theme_font_size_override("font_size", 20)
 			empty_r.add_theme_color_override("font_color", Color(0.68, 0.65, 0.60))
@@ -1566,7 +1566,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 
 			var o_lbl := Label.new()
 			o_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
-			o_lbl.text = "[%s] %s (%d üye)" % [o_tag, o_name, o_mems]
+			o_lbl.text = tr("alliance.tag_name_members") % [o_tag, o_name, o_mems]
 			o_lbl.add_theme_font_override("font", FontNunitoBold)
 			o_lbl.add_theme_font_size_override("font_size", 21)
 			o_lbl.add_theme_color_override("font_color", Color(0.95, 0.93, 0.86))
@@ -1579,7 +1579,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 			if not already_ally:
 				var inv_btn := Button.new()
 				inv_btn.name = "SendAllyInviteBtn_%d" % o_id
-				inv_btn.text = "⏳ Bekliyor" if pending_out else "🤝 Müttefik Daveti"
+				inv_btn.text = tr("alliance.bekliyor") if pending_out else tr("alliance.muttefik_daveti")
 				inv_btn.disabled = pending_out
 				inv_btn.custom_minimum_size = Vector2(180, 44)
 				inv_btn.add_theme_font_override("font", FontNunitoBold)
@@ -1604,7 +1604,7 @@ func _build_diplomacy_tab(parent: Control, gs: Node, alliance: Dictionary, playe
 			if not already_enemy:
 				var en_btn := Button.new()
 				en_btn.name = "DeclareEnemyBtn_%d" % o_id
-				en_btn.text = "⚔️ Düşman İlan Et"
+				en_btn.text = tr("alliance.dusman_ilan_et")
 				en_btn.custom_minimum_size = Vector2(170, 44)
 				en_btn.add_theme_font_override("font", FontNunitoBold)
 				en_btn.add_theme_font_size_override("font_size", 18)
@@ -1739,7 +1739,7 @@ func _open_player_profile_modal(gs: Node, target_name: String, pending_alliance_
 		total_pts = AllianceModelScript._calculate_player_points(state, target_name)
 
 	var player_ally := AllianceModelScript.get_player_alliance(state, target_name)
-	var ally_label := ("[%s] %s" % [str(player_ally.get("tag", "")), str(player_ally.get("name", ""))]) if not player_ally.is_empty() else "İttifaksız"
+	var ally_label := ("[%s] %s" % [str(player_ally.get("tag", "")), str(player_ally.get("name", ""))]) if not player_ally.is_empty() else tr("İttifaksız")
 
 	var existing := get_node_or_null("AlliancePlayerProfileModal")
 	if existing != null:
@@ -1786,7 +1786,7 @@ func _open_player_profile_modal(gs: Node, target_name: String, pending_alliance_
 	var hdr := HBoxContainer.new()
 	vb.add_child(hdr)
 	var title := Label.new()
-	title.text = "👤 OYUNCU PROFİLİ: %s" % target_name
+	title.text = tr("alliance.player_profile") % target_name
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
 	title.add_theme_font_override("font", FontNunitoBold)
 	title.add_theme_font_size_override("font_size", 26)
@@ -1804,7 +1804,7 @@ func _open_player_profile_modal(gs: Node, target_name: String, pending_alliance_
 	hdr.add_child(cls)
 
 	var summary := Label.new()
-	summary.text = "🛡️ İttifak: %s   |   🏆 Toplam Puan: %d   |   🏰 Köy Sayısı: %d" % [ally_label, total_pts, target_villages.size()]
+	summary.text = tr("alliance.player_profile_summary") % [ally_label, total_pts, target_villages.size()]
 	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summary.add_theme_font_override("font", FontNunitoBold)
 	summary.add_theme_font_size_override("font_size", 22)
@@ -1823,7 +1823,7 @@ func _open_player_profile_modal(gs: Node, target_name: String, pending_alliance_
 
 	if target_villages.is_empty():
 		var none_lbl := Label.new()
-		none_lbl.text = "Bu oyuncuya ait aktif köy bilgisi bulunamadı."
+		none_lbl.text = tr("alliance.bu_oyuncuya_ait_aktif_koy_bilgisi_bulunamadi")
 		none_lbl.add_theme_font_size_override("font_size", 20)
 		none_lbl.add_theme_color_override("font_color", Color(0.72, 0.70, 0.64))
 		v_list.add_child(none_lbl)
@@ -1832,8 +1832,8 @@ func _open_player_profile_modal(gs: Node, target_name: String, pending_alliance_
 			var row_c := _make_card()
 			v_list.add_child(row_c)
 			var rl := Label.new()
-			rl.text = "🏰 %s   (%d|%d)   •   %d Puan" % [
-				str(tv.get("name", "Köy")),
+			rl.text = tr("alliance.village_coords_points") % [
+				str(tv.get("name", tr("Köy"))),
 				int(tv.get("x", 0)),
 				int(tv.get("y", 0)),
 				int(tv.get("points", 0))
@@ -1851,7 +1851,7 @@ func _open_player_profile_modal(gs: Node, target_name: String, pending_alliance_
 
 		var acc_p := Button.new()
 		acc_p.name = "BtnProfileApproveJoin"
-		acc_p.text = "✅ İttifaka Onayla"
+		acc_p.text = tr("alliance.ittifaka_onayla")
 		acc_p.size_flags_horizontal = SIZE_EXPAND_FILL
 		acc_p.custom_minimum_size = Vector2(0, 50)
 		acc_p.add_theme_font_override("font", FontNunitoBold)
@@ -1872,7 +1872,7 @@ func _open_player_profile_modal(gs: Node, target_name: String, pending_alliance_
 
 		var rej_p := Button.new()
 		rej_p.name = "BtnProfileRejectJoin"
-		rej_p.text = "❌ Reddet"
+		rej_p.text = tr("alliance.reddet")
 		rej_p.size_flags_horizontal = SIZE_EXPAND_FILL
 		rej_p.custom_minimum_size = Vector2(0, 50)
 		rej_p.add_theme_font_override("font", FontNunitoBold)
