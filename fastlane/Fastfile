@@ -18,12 +18,16 @@ platform :ios do
 
     ["AppleWWDRCAG3.cer", "AppleWWDRCAG6.cer"].each do |cert_name|
       local = "/tmp/#{cert_name}"
-      sh("curl -fsSL 'https://www.apple.com/certificateauthority/#{cert_name}' -o '#{local}'")
-      import_certificate(
-        certificate_path: local,
-        keychain_path: kc_path,
-        keychain_password: kc_password
-      )
+      begin
+        sh("curl -fsSL --connect-timeout 20 --retry 6 --retry-delay 5 --retry-all-errors 'https://www.apple.com/certificateauthority/#{cert_name}' -o '#{local}'")
+        import_certificate(
+          certificate_path: local,
+          keychain_path: kc_path,
+          keychain_password: kc_password
+        )
+      rescue => e
+        UI.important("WWDR cert download/import note (#{cert_name}): #{e.message}")
+      end
     end
 
     [kc_name, kc_password, kc_path]
