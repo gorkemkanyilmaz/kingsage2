@@ -2157,10 +2157,10 @@ func _merge_alliance_join_requests(target_a: Dictionary, other_a: Dictionary) ->
 	var merged_res: Dictionary = {}
 	if typeof(t_res_raw) == TYPE_DICTIONARY:
 		for rk in (t_res_raw as Dictionary).keys():
-			merged_res[str(rk).strip().to_lower()] = int((t_res_raw as Dictionary)[rk])
+			merged_res[str(rk).strip_edges().to_lower()] = int((t_res_raw as Dictionary)[rk])
 	if typeof(o_res_raw) == TYPE_DICTIONARY:
 		for rk in (o_res_raw as Dictionary).keys():
-			var k_l := str(rk).strip().to_lower()
+			var k_l := str(rk).strip_edges().to_lower()
 			merged_res[k_l] = maxi(int(merged_res.get(k_l, 0)), int((o_res_raw as Dictionary)[rk]))
 
 	var mem_keys: Dictionary = {}
@@ -2168,7 +2168,7 @@ func _merge_alliance_join_requests(target_a: Dictionary, other_a: Dictionary) ->
 	if typeof(mems_arr) == TYPE_ARRAY:
 		for m in (mems_arr as Array):
 			if typeof(m) == TYPE_DICTIONARY:
-				var mn := str((m as Dictionary).get("name", "")).strip().to_lower()
+				var mn := str((m as Dictionary).get("name", "")).strip_edges().to_lower()
 				if not mn.is_empty():
 					mem_keys[mn] = true
 
@@ -2181,7 +2181,7 @@ func _merge_alliance_join_requests(target_a: Dictionary, other_a: Dictionary) ->
 			if typeof(jr_raw) != TYPE_DICTIONARY:
 				continue
 			var jr := (jr_raw as Dictionary).duplicate(true)
-			var jk := str(jr.get("player_name", "")).strip().to_lower()
+			var jk := str(jr.get("player_name", "")).strip_edges().to_lower()
 			if jk.is_empty() or mem_keys.has(jk):
 				continue
 			var c_ts := int(jr.get("created_unix", 0))
