@@ -579,10 +579,10 @@ static func bandit_template(level: int) -> Dictionary:
 
 static func army_bonus_label(ab_type: String) -> String:
 	match ab_type:
-		"infantry_atk_pct": return "Piyade Saldırısı"
-		"archer_atk_pct": return "Okçu Saldırısı"
-		"cavalry_def_pct": return "Süvari Savunması"
-		"army_hp_pct": return "Ordu HP"
+		"infantry_atk_pct": return TranslationServer.translate("Piyade Saldırısı")
+		"archer_atk_pct": return TranslationServer.translate("Okçu Saldırısı")
+		"cavalry_def_pct": return TranslationServer.translate("Süvari Savunması")
+		"army_hp_pct": return TranslationServer.translate("Ordu HP")
 	return ab_type
 
 
@@ -592,14 +592,14 @@ static func format_item_short_bonus(item: Dictionary, plus_override: int = -1) -
 	var ap := float(st.get("attack_pct", 0.0))
 	var dp := float(st.get("defense_pct", 0.0))
 	if ap > 0.0:
-		parts.append("Saldırı +%%%.1f" % ap)
+		parts.append(TranslationServer.translate("Saldırı +%%%.1f") % ap)
 	if dp > 0.0:
-		parts.append("Savunma +%%%.1f" % dp)
+		parts.append(TranslationServer.translate("Savunma +%%%.1f") % dp)
 	var hp := int(st.get("hp", 0))
 	if hp > 0:
-		parts.append("HP +%d" % hp)
+		parts.append(TranslationServer.translate("HP +%d") % hp)
 	var ab_t := str(st.get("army_bonus_type", ""))
 	var ab_p := float(st.get("army_bonus_pct", 0.0))
 	if not ab_t.is_empty() and ab_p > 0.0:
-		parts.append("%s +%%%.1f" % [army_bonus_label(ab_t), ab_p])
+		parts.append(TranslationServer.translate("%s +%%%.1f") % [army_bonus_label(ab_t), ab_p])
 	return " · ".join(parts)

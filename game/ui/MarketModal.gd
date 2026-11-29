@@ -640,18 +640,18 @@ func _refresh_list() -> void:
 
 
 func _populate_scrolls_tab(cat: String) -> void:
-	var cat_desc := "Seçili kategorideki aktif veya sıradaki işlemleri hızlandırın. Artan süre sıradaki işe aktarılır."
+	var cat_desc := tr("Seçili kategorideki aktif veya sıradaki işlemleri hızlandırın. Artan süre sıradaki işe aktarılır.")
 	match cat:
 		"build":
-			cat_desc = "🔨 Bina inşaat sürelerini kısaltır. Artan süre inşaat kuyruğundaki sonraki binaya devreder."
+			cat_desc = tr("🔨 Bina inşaat sürelerini kısaltır. Artan süre inşaat kuyruğundaki sonraki binaya devreder.")
 		"train":
-			cat_desc = "⚔️ Kışla ve Köşk asker eğitim sürelerini hızlandırır."
+			cat_desc = tr("⚔️ Kışla ve Köşk asker eğitim sürelerini hızlandırır.")
 		"research":
-			cat_desc = "🔬 Kışla birim araştırma sürelerini kısaltır."
+			cat_desc = tr("🔬 Kışla birim araştırma sürelerini kısaltır.")
 		"march":
-			cat_desc = "🐴 Gidiş veya dönüşteki ordu ve ticaret seferlerinin varış süresini kısaltır."
+			cat_desc = tr("🐴 Gidiş veya dönüşteki ordu ve ticaret seferlerinin varış süresini kısaltır.")
 		"lord":
-			cat_desc = "👑 Lord ekipmanlarını +0'dan +8'e yükseltmek için Kraliyet Örsünde kullanılan Geliştirme Parşömenleri."
+			cat_desc = tr("👑 Lord ekipmanlarını +0'dan +8'e yükseltmek için Kraliyet Örsünde kullanılan Geliştirme Parşömenleri.")
 
 	var intro := PanelContainer.new()
 	intro.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1008,11 +1008,11 @@ func _on_buy_resource_pack_pressed(pack_id: String, pack_name: String, cost: int
 		var added: Dictionary = (res as Dictionary).get("added_resources", {}) if typeof((res as Dictionary).get("added_resources")) == TYPE_DICTIONARY else {}
 		var parts: Array[String] = []
 		if int(added.get("wood", 0)) > 0:
-			parts.append("+%d Odun" % int(added["wood"]))
+			parts.append(tr("+%d Odun") % int(added["wood"]))
 		if int(added.get("stone", 0)) > 0:
-			parts.append("+%d Taş" % int(added["stone"]))
+			parts.append(tr("+%d Taş") % int(added["stone"]))
 		if int(added.get("iron", 0)) > 0:
-			parts.append("+%d Demir" % int(added["iron"]))
+			parts.append(tr("+%d Demir") % int(added["iron"]))
 		var summary := ", ".join(parts) if not parts.is_empty() else pack_name
 		_show_status(tr("📦 %s köy ambarınıza eklendi!") % summary, true)
 		_schedule_refresh()
@@ -1192,7 +1192,7 @@ func _populate_diamonds_tab() -> void:
 		["📜 Kullanım Koşulları (EULA)", "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"],
 	]:
 		var lb := Button.new()
-		lb.text = str(pair[0])
+		lb.text = tr(str(pair[0]))
 		lb.custom_minimum_size = Vector2(210, 42)
 		lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lb.mouse_filter = Control.MOUSE_FILTER_PASS

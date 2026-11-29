@@ -1837,3 +1837,41 @@ auto.worldmanager.lordum_s_ordusu_koyunuze_yola_ckt_d_dk_h,"Lordum, %s ordusu k�
 auto.worldmanager.bas_vezir_yeni_bir_mektubunuz_var,✉️ Baş Vezir: Yeni Bir Mektubunuz Var!,,,
 auto.worldmanager.lordum_s_size_s_konulu_mektup_gonderdi_o,"Lordum, %s size '%s' konulu mektup gönderdi. Okumak için hemen dönün!",,,
 auto.worldmanager.terk_edilmis_koy,Terk Edilmiş Köy,,,
+auto.village.alarm_d_dusman_saldrs_aktiviteler_d, ALARM: %d Düşman Saldırısı! | Aktiviteler (%d),,,
+auto.village.aktiviteler_ve_askeri_durum_d, Aktiviteler ve Askeri Durum (%d),,,
+auto.village.s_sv_d,%s (Sv. %d),,,
+auto.village.sra_s,Sıra (%s),,,
+auto.village.saldiri_alarmi_1_dk_ds_vezir_detay,🚨 SALDIRI ALARMI! < 1 dk (%ds) — Vezir Detayı,,,
+auto.village.saldiri_alarmi_d_dk_kald_s_vezir,🚨 SALDIRI ALARMI! %d dk kaldı (%s) — Vezir,,,
+auto.mapvillageview.terk_edilmis,Terk Edilmiş,,,
+auto.boot.dunya_profili,Dünya profili: ,,,
+auto.savemanager.kayt_dosyas_yazlamad,Kayıt dosyası yazılamadı.,,,
+auto.savemanager.kayt_dosyas_okunamad,Kayıt dosyası okunamadı.,,,
+auto.marketmodal.d_odun,+%d Odun,,,
+auto.marketmodal.d_demir,+%d Demir,,,
+auto.lordmodel.ordu_hp,Ordu HP,,,
+auto.lordmodel.savunma_1f,Savunma +%%%.1f,,,
+auto.lordmodel.hp_d,HP +%d,,,
+auto.lordmodel.s_1f,%s +%%%.1f,,,
+auto.lordmanager.mini_oyun_odulu,Mini Oyun Ödülü,,,
+auto.lordmanager.acemi_lord_klc,Acemi Lord Kılıcı,,,
+auto.lordmanager.acemi_lord_cizmesi,Acemi Lord Çizmesi,,,
+auto.lordmanager.acemi_lord_kupesi,Acemi Lord Küpesi,,,
+auto.worldmanager.selamlar_sayn_s_dunya_d_topraklarna_hos_,"Selamlar Sayın %s,
+
+Dünya %d topraklarına hoş geldiniz! 15 günlük fetih korumanız aktif durumdadır. Bu süre zarfında köylerinizi geliştirebilir ve ordunuzu kurabilirsiniz.
+
+Kılıcınız keskin, krallığınız daim olsun.
+
+Saygılarımızla,
+Taht ve Kılıç Konseyi",,,
+auto.incomingattackalert.color_ff9999_toplam_d_dusman_ordusu_koyl,"
+[color=#FF9999]⚠️ Toplam %d düşman ordusu köylerinize ilerliyor![/color]",,,
+auto.incomingattackalert.b_color_ff5555_lordum_size_yaklasan_bir__2,"[b][color=#FF5555]Lordum, size yaklaşan bir saldırı var![/color][/b]
+
+",,,
+auto.incomingattackalert.color_efe6d5_b_saldran_b_s_s_s,"[color=#EFE6D5]• [b]Saldıran:[/b] %s (%s %s)
+",,,
+auto.incomingattackalert.color_d8ccb8_i_derhal_sur_ve_ksla_savunm,"
+
+[color=#D8CCB8][i]Derhal Sur ve Kışla savunmanızı güçlendirin, gerekirse ittifaktan destek isteyin![/i][/color]",,,

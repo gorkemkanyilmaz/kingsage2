@@ -840,7 +840,7 @@ func join_world(world_id: int, player_name: String, target_x: int = 100, target_
 			max_vid = vid
 	var player_vid: int = max_vid + 1
 	var now := int(Time.get_unix_time_from_system())
-	var player_v: Dictionary = VillageModelScript.create(player_vid, TranslationServer.translate("Başkent"), free_spot.x, free_spot.y, player_name, false)
+	var player_v: Dictionary = VillageModelScript.create(player_vid, "Başkent", free_spot.x, free_spot.y, player_name, false)
 	player_v["is_bot"] = false
 	player_v["is_barbarian"] = false
 	player_v["is_abandoned"] = false
@@ -943,6 +943,7 @@ func join_world(world_id: int, player_name: String, target_x: int = 100, target_
 			"id": now * 1000 + 1,
 			"from": TranslationServer.translate("Taht ve Kılıç Konseyi"),
 			"to": player_name,
+			"msg_type": "world_welcome",
 			"subject": TranslationServer.translate("👑 Dünya %d'ye Hoş Geldiniz, Sayın Lord") % world_id,
 			"body": TranslationServer.translate("Selamlar Sayın %s,\n\nDünya %d topraklarına hoş geldiniz! 15 günlük fetih korumanız aktif durumdadır. Bu süre zarfında köylerinizi geliştirebilir ve ordunuzu kurabilirsiniz.\n\nKılıcınız keskin, krallığınız daim olsun.\n\nSaygılarımızla,\nTaht ve Kılıç Konseyi") % [player_name, world_id],
 			"created_unix": now,
@@ -1280,6 +1281,8 @@ static func _norm_static_name(raw_name: String) -> String:
 
 
 static func _is_welcome_message_dict(m: Dictionary) -> bool:
+	if str(m.get("msg_type", "")) == "world_welcome":
+		return true
 	var subj := str(m.get("subject", "")).strip_edges().to_lower()
 	var frm := str(m.get("from", m.get("from_name", ""))).strip_edges().to_lower()
 	return (subj.contains("hoş geldiniz") or subj.contains("hos geldiniz")) and (frm.contains("konsey") or frm.contains("taht ve kılıç") or frm.contains("taht ve kilic"))
@@ -3183,7 +3186,7 @@ static func convert_village_to_abandoned(v: Dictionary, now_unix: int) -> void:
 	v["is_bot"] = false
 	v["is_bandit"] = false
 	v["owner"] = ""
-	v["name"] = TranslationServer.translate("Terk Edilmiş Köy")
+	v["name"] = "Terk Edilmiş Köy"
 	v["alliance"] = ""
 	v["protection_until"] = 0
 	v["protection_until_unix"] = 0
@@ -3430,7 +3433,7 @@ static func _apply_bandit_level_to_dict(vd: Dictionary, lvl: int) -> void:
 	vd["bandit_level"] = lvl
 	vd["bandit_initialized"] = true
 	vd["owner"] = str(tmpl.get("owner", "Haydutlar"))
-	vd["name"] = str(tmpl.get("name", TranslationServer.translate("Haydut Köyü Sv.%d") % lvl))
+	vd["name"] = str(tmpl.get("name", "Haydut Köyü Sv.%d" % lvl))
 	vd["buildings"] = (tmpl.get("buildings", {}) as Dictionary).duplicate(true)
 	vd["units"] = (tmpl.get("units", {}) as Dictionary).duplicate(true)
 	vd["resources"] = (tmpl.get("resources", {"wood": 1000, "stone": 1000, "iron": 1000}) as Dictionary).duplicate(true)

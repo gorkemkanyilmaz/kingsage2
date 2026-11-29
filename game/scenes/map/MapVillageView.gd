@@ -300,7 +300,7 @@ func _build_ui() -> void:
 	# Satır 1: Kullanıcı / Sahip İsmi
 	var owner_name: String = str(village_data.get("owner", ""))
 	if owner_name.is_empty():
-		owner_name = "Lord Gorkem" if is_player else ("Terk Edilmiş" if is_abandoned else "Düşman")
+		owner_name = "Lord Gorkem" if is_player else (tr("Terk Edilmiş") if is_abandoned else tr("Düşman"))
 
 	var bandit_lvl := LordModelScript.bandit_level_for_village(village_data) if is_bandit else 0
 
@@ -331,7 +331,7 @@ func _build_ui() -> void:
 	vbox.add_child(_owner_label)
 
 	# Satır 2: Köy İsmi ve Koordinat
-	var v_name: String = "Terk Edilmiş Köy" if is_abandoned else str(village_data.get("name", "Köy"))
+	var v_name: String = tr("Terk Edilmiş Köy") if is_abandoned else str(village_data.get("name", tr("Köy")))
 	var vx: int = int(village_data.get("x", 0))
 	var vy: int = int(village_data.get("y", 0))
 

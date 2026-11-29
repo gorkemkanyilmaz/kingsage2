@@ -40,10 +40,10 @@ func _load_and_report() -> void:
 		_status_label.modulate = COLOR_ERROR
 
 	_detail_label.text = GameData.summary()
-	_detail_label.text += "\nDünya profili: " + GameConfig.describe_profile()
+	_detail_label.text += "\n" + tr("Dünya profili: ") + GameConfig.describe_profile()
 
 	if not GameData.load_errors.is_empty():
-		_detail_label.text += "\nUyarı: " + _join_errors(GameData.load_errors)
+		_detail_label.text += "\n" + tr("Uyarı: ") + _join_errors(GameData.load_errors)
 		_detail_label.modulate = COLOR_ERROR
 
 	# Açılış logu (veri katmanı kanıtı).

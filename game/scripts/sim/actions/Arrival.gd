@@ -613,7 +613,7 @@ static func _attacker_payload(state: Dictionary, origin: Dictionary, units: Dict
 		elif _is_state_player_village(state, origin):
 			atk_lord = _player_lord_combat_payload(state, now_unix)
 	return {
-		"name": owner if not owner.is_empty() else "Saldıran",
+		"name": owner if not owner.is_empty() else TranslationServer.translate("Saldıran"),
 		"village_name": str(origin.get("name", "")),
 		"units": units.duplicate(true),
 		"buildings": (origin.get("buildings", {}) as Dictionary).duplicate(true) if typeof(origin.get("buildings")) == TYPE_DICTIONARY else {},
@@ -700,7 +700,7 @@ static func _battle_report_data(
 	data["from_village_id"] = int(movement.get("from_village_id", 0))
 	data["target_name"] = str(defender.get("village_name", ""))
 	data["from_name"] = str(attacker.get("village_name", ""))
-	data["attacker_name"] = str(attacker.get("name", "Saldıran"))
+	data["attacker_name"] = str(attacker.get("name", TranslationServer.translate("Saldıran")))
 	data["defender_name"] = str(defender.get("name", "Savunan"))
 	data["attacker_village_name"] = str(attacker.get("village_name", ""))
 	data["defender_village_name"] = str(defender.get("village_name", ""))

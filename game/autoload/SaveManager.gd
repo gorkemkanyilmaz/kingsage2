@@ -213,7 +213,7 @@ func save_game(skip_world_save: bool = false, allow_cloud: bool = true) -> bool:
 		_saving_now = false
 		push_error("SaveManager: kayıt dosyası açılamadı -> " + SAVE_PATH)
 		if bus != null and bus.has_signal("error_occurred"):
-			bus.error_occurred.emit("save_failed", "Kayıt dosyası yazılamadı.")
+			bus.error_occurred.emit("save_failed", TranslationServer.translate("Kayıt dosyası yazılamadı."))
 		return false
 	var compact_json := JSON.stringify(payload)
 	file.store_string(compact_json)
@@ -249,7 +249,7 @@ func load_game() -> bool:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("SaveManager: kayıt dosyası bozuk -> " + SAVE_PATH)
 		if bus != null and bus.has_signal("error_occurred"):
-			bus.error_occurred.emit("load_failed", "Kayıt dosyası okunamadı.")
+			bus.error_occurred.emit("load_failed", TranslationServer.translate("Kayıt dosyası okunamadı."))
 		return false
 
 	var version := int(parsed.get("saveVersion", 0))

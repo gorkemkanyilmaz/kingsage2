@@ -828,9 +828,9 @@ func _update_queue_ui() -> void:
 		queue_hud.show()
 	var is_inc := incoming_count > 0
 	var next_q_title := (
-		" ALARM: %d Düşman Saldırısı! | Aktiviteler (%d)" % [incoming_count, activities.size()]
+		tr(" ALARM: %d Düşman Saldırısı! | Aktiviteler (%d)") % [incoming_count, activities.size()]
 		if is_inc
-		else " Aktiviteler ve Askeri Durum (%d)" % activities.size()
+		else tr(" Aktiviteler ve Askeri Durum (%d)") % activities.size()
 	)
 	if next_q_title != _last_queue_title_text or is_inc != _last_queue_title_incoming:
 		_last_queue_title_text = next_q_title
@@ -1162,11 +1162,11 @@ func _bind_queue_row(row: HBoxContainer, activity: Dictionary, now: int) -> void
 			var rem := maxi(0, finish - now) if is_active else total_dur
 			var pct := clampf(float(total_dur - rem) / float(total_dur) * 100.0, 0.0, 100.0) if is_active else 0.0
 
-			var next_txt := "%s (Sv. %d)" % [b_name, tgt]
+			var next_txt := tr("%s (Sv. %d)") % [b_name, tgt]
 			if icon_name_lbl.text != next_txt:
 				icon_name_lbl.text = next_txt
 				icon_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.88))
-			var t_str := _fmt_duration(rem) if is_active else ("Sıra (%s)" % _fmt_duration(rem))
+			var t_str := _fmt_duration(rem) if is_active else (tr("Sıra (%s)") % _fmt_duration(rem))
 			if time_lbl.text != t_str:
 				time_lbl.text = t_str
 				time_lbl.add_theme_color_override("font_color", Color(0.42, 0.90, 1.0) if is_active else Color(1.0, 0.85, 0.40))
@@ -1634,9 +1634,9 @@ func _update_incoming_attack_alarm(delta: float, force_scan: bool = false) -> vo
 	if _attack_alarm_banner != null:
 		_attack_alarm_banner.visible = true
 		var next_banner_txt := (
-			"🚨 SALDIRI ALARMI! < 1 dk (%ds) — Vezir Detayı" % rem_sec
+			tr("🚨 SALDIRI ALARMI! < 1 dk (%ds) — Vezir Detayı") % rem_sec
 			if rem_sec < 60
-			else "🚨 SALDIRI ALARMI! %d dk kaldı (%s) — Vezir" % [rem_min, IncomingAttackAlert.fmt_countdown(rem_sec)]
+			else tr("🚨 SALDIRI ALARMI! %d dk kaldı (%s) — Vezir") % [rem_min, IncomingAttackAlert.fmt_countdown(rem_sec)]
 		)
 		if next_banner_txt != _last_alarm_banner_text:
 			_last_alarm_banner_text = next_banner_txt
@@ -2013,9 +2013,9 @@ func _on_lord_speech_queued(_entry: Dictionary) -> void:
 func _refresh_lord_hud() -> void:
 	var gs := _resolve_game_state()
 	if _lord_name_lbl != null and gs != null and typeof(gs.player) == TYPE_DICTIONARY:
-		var pn := str(gs.player.get("name", "Hükümdar")).strip_edges()
+		var pn := str(gs.player.get("name", tr("Hükümdar"))).strip_edges()
 		if pn.is_empty():
-			pn = "Hükümdar"
+			pn = tr("Hükümdar")
 		_lord_name_lbl.text = pn
 
 	var lm: Node = Engine.get_main_loop().root.get_node_or_null("LordManager") if Engine.get_main_loop() is SceneTree else null

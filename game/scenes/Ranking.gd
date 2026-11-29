@@ -253,7 +253,7 @@ static func compute_alliance_rankings(state: Dictionary) -> Array[Dictionary]:
 			total_villages += int(player_villages_map.get(m_name, 0))
 		rows.append({
 			"id": int(a.get("id", 0)),
-			"name": str(a.get("name", "İttifak")),
+			"name": str(a.get("name", TranslationServer.translate("İttifak"))),
 			"tag": str(a.get("tag", "")),
 			"leader": str(a.get("leader", "")),
 			"member_count": members.size(),
@@ -439,7 +439,7 @@ func _make_player_row(rank: int, entry: Dictionary, is_player: bool) -> PanelCon
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_theme_constant_override("separation", 2)
 
-	var owner := str(entry.get("owner", "Hükümdar"))
+	var owner := str(entry.get("owner", tr("Hükümdar")))
 	var tag := str(entry.get("alliance_tag", ""))
 	var v_top: Dictionary = entry.get("top_village", {})
 	var v_count := int(entry.get("village_count", 1))
@@ -458,7 +458,7 @@ func _make_player_row(rank: int, entry: Dictionary, is_player: bool) -> PanelCon
 	var sub_lbl := Label.new()
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_lbl.text = tr("ranking.village_summary") % [
-		str(v_top.get("name", "Köy")),
+		str(v_top.get("name", tr("Köy"))),
 		int(v_top.get("x", 0)),
 		int(v_top.get("y", 0)),
 		v_count
