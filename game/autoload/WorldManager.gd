@@ -1647,6 +1647,26 @@ func _restore_player_profile_from_world(state_dict: Dictionary, player_name: Str
 	_apply_report_sigs_to_state(state_dict, norm_p)
 
 
+## Kuyruktaki yinelenen veya geçersiz (`<= 0`) `id` değerlerini benzersiz olacak şekilde onarır.
+func _deduplicate_queue_ids(q_arr: Array) -> void:
+	var max_id := 0
+	for item in q_arr:
+		if typeof(item) == TYPE_DICTIONARY:
+			max_id = maxi(max_id, int((item as Dictionary).get("id", 0)))
+	var seen_ids: Dictionary = {}
+	for item in q_arr:
+		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		var qd := item as Dictionary
+		var qid := int(qd.get("id", 0))
+		if qid <= 0 or seen_ids.has(qid):
+			max_id += 1
+			qd["id"] = max_id
+			seen_ids[max_id] = true
+		else:
+			seen_ids[qid] = true
+
+
 ## Aktif dünya durumunu GameState'e aktarır.
 func _apply_to_game_state(w_data: Dictionary, player_name: String, active_vid: int) -> void:
 	var gs = _find_game_state()
@@ -1657,6 +1677,8 @@ func _apply_to_game_state(w_data: Dictionary, player_name: String, active_vid: i
 	var now := int(Time.get_unix_time_from_system())
 	_restore_player_profile_from_world(state, player_name)
 	_ensure_starter_boost(state, int(w_data.get("created_unix", now)), now, player_name)
+	if typeof(state.get("queues")) == TYPE_ARRAY:
+		_deduplicate_queue_ids(state["queues"] as Array)
 	TrainingScript.reconcile_state_settlers_reserved(state)
 	state["active_village_id"] = active_vid
 	gs.from_dict(state)
@@ -2111,6 +2133,8 @@ func _preserve_own_village_progress_from_local(target_w: Dictionary, local_w: Di
 					seen_tq[l_sig] = true
 					t_q_arr.append(lqd.duplicate(true))
 			t_state["queues"] = t_q_arr
+	if typeof(t_state.get("queues")) == TYPE_ARRAY:
+		_deduplicate_queue_ids(t_state["queues"] as Array)
 
 
 func _alliance_key(a: Dictionary) -> String:
@@ -2399,6 +2423,7 @@ func _merge_shared_world_data(local_w: Dictionary, cloud_w: Dictionary, p_name: 
 	for q in l_queues:
 		if typeof(q) == TYPE_DICTIONARY and local_vids.has(int((q as Dictionary).get("village_id", 0))):
 			combined_queues.append((q as Dictionary).duplicate(true))
+	_deduplicate_queue_ids(combined_queues)
 	m_state["queues"] = combined_queues
 
 	# Yerel seferleri (movements) koru, diğer oyuncuların sunucudaki seferlerini tut
@@ -2693,13 +2718,24 @@ func _live_sync_game_state_from_world(merged_w: Dictionary, p_name: String) -> v
 			else:
 				gs.movements = remote_movs
 	if typeof(st.get("queues")) == TYPE_ARRAY:
+		var bot_vids_sync: Dictionary = {}
+		for bv in gs.villages:
+			if typeof(bv) == TYPE_DICTIONARY and bool((bv as Dictionary).get("is_bot", false)):
+				bot_vids_sync[int((bv as Dictionary).get("id", 0))] = true
 		var merged_queues: Array = []
 		for lq in gs.queues:
 			if typeof(lq) == TYPE_DICTIONARY and owned_vids.has(int((lq as Dictionary).get("village_id", 0))):
 				merged_queues.append((lq as Dictionary).duplicate(true))
 		for rq in (st["queues"] as Array):
-			if typeof(rq) == TYPE_DICTIONARY and not owned_vids.has(int((rq as Dictionary).get("village_id", 0))):
-				merged_queues.append((rq as Dictionary).duplicate(true))
+			if typeof(rq) == TYPE_DICTIONARY:
+				var rqd := rq as Dictionary
+				var rq_vid := int(rqd.get("village_id", 0))
+				if not owned_vids.has(rq_vid):
+					var rq_fin := int(rqd.get("finish_unix", 0))
+					if bot_vids_sync.has(rq_vid) and rq_fin > 0 and rq_fin <= now_sync - 60:
+						continue
+					merged_queues.append(rqd.duplicate(true))
+		_deduplicate_queue_ids(merged_queues)
 		gs.queues = merged_queues
 	TrainingScript.reconcile_state_settlers_reserved({"villages": gs.villages, "queues": gs.queues})
 	if typeof(st.get("messages")) == TYPE_ARRAY:

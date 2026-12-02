@@ -34,7 +34,7 @@ jobs:
       GODOT_VERSION: "4.7.2-stable"
       APP_BUNDLE_ID: "com.tahtkilic.kingsage2"
       APPLE_TEAM_ID: "H2TTF8894Z"
-      DEFAULT_BUILD_NUMBER: "53"
+      DEFAULT_BUILD_NUMBER: "54"
 
     steps:
       - name: Checkout repository
@@ -348,10 +348,10 @@ jobs:
               with open(plist_path, "rb") as f:
                   pl = plistlib.load(f)
               if isinstance(pl, dict):
-                  pl.setdefault("NSFaceIDUsageDescription", "Taht ve Kılıç hesabınıza güvenli giriş için Face ID kullanılır.")
+                  pl.setdefault("NSFaceIDUsageDescription", "Face ID is used for secure sign-in to your Throne and Sword account.")
                   pl.setdefault("ITSAppUsesNonExemptEncryption", False)
                   locs = list(pl.get("CFBundleLocalizations") or [])
-                  for lc in ("tr", "en"):
+                  for lc in ("tr", "en", "de", "fr"):
                       if lc not in locs:
                           locs.append(lc)
                   pl["CFBundleLocalizations"] = locs

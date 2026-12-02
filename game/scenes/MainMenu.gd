@@ -5,10 +5,14 @@ extends Control
 const FontNunitoBold: Font = preload("res://assets/fonts/Nunito-Bold.ttf")
 const FontCinzelBold: Font = preload("res://assets/fonts/Cinzel-Bold.ttf")
 
+@onready var background_rect: TextureRect = $Background
 @onready var btn_new_game: Button = $Center/VBox/BtnNewGame
 @onready var btn_continue: Button = $Center/VBox/BtnContinue
 @onready var btn_settings: Button = $Center/VBox/BtnSettings
 @onready var btn_quit: Button = $Center/VBox/BtnQuit
+
+const BG_ORIGINAL := "res://assets/sprites/ui/main_menu_bg.webp"
+const BG_LOCALIZED := "res://assets/sprites/ui/main_menu_bg_%s.webp"
 
 var _auth_overlay: Control
 var _profile_bar: Control
@@ -63,10 +67,46 @@ func _ready() -> void:
 
 	_setup_profile_bar()
 	_setup_auth_overlay()
+	_refresh_background()
+	_connect_locale_signal()
 	_refresh_auth_state()
 	var net = root.get_node_or_null("NetworkManager") if root != null else null
 	if net != null and net.has_signal("auth_completed") and not net.auth_completed.is_connected(_on_cloud_auth_completed):
 		net.auth_completed.connect(_on_cloud_auth_completed)
+
+
+# =============================================================================
+#  Yerelleştirilmiş Görseller (Baked-in Artwork)
+# =============================================================================
+
+func _current_locale() -> String:
+	var root = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var lm = root.get_node_or_null("LocalizationManager") if root != null else null
+	return str(lm.get_locale()) if lm != null else "tr"
+
+
+func _connect_locale_signal() -> void:
+	var root = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var lm = root.get_node_or_null("LocalizationManager") if root != null else null
+	if lm != null and lm.has_signal("locale_changed") and not lm.locale_changed.is_connected(_on_locale_changed):
+		lm.locale_changed.connect(_on_locale_changed)
+
+
+func _on_locale_changed(_locale: String) -> void:
+	if is_inside_tree():
+		_refresh_background()
+
+
+func _refresh_background() -> void:
+	if background_rect == null:
+		return
+	var code := _current_locale()
+	if code != "tr":
+		var loc_path := BG_LOCALIZED % code
+		if ResourceLoader.exists(loc_path):
+			background_rect.texture = load(loc_path)
+			return
+	background_rect.texture = load(BG_ORIGINAL)
 
 
 func _on_cloud_auth_completed(success: bool, _data: Dictionary) -> void:

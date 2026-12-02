@@ -181,8 +181,9 @@ func _run_tests() -> void:
 		eb.emit_signal("army_sent", {"id": 902, "type": "raid", "from_village_id": 1, "to_village_id": 2})
 		eb.emit_signal("army_sent", {"id": 903, "type": "attack", "from_village_id": 1, "to_village_id": 2})
 	await _tick(2)
-	_check(bool(qm.call("get_quest_progress", "q_spy_mission")["completed"]), "Casusluk seferi görevi tamamlandı")
-	_check(bool(qm.call("get_quest_progress", "q_raid_mission")["completed"]), "Yağma seferi görevi tamamlandı")
+	_check(qm.call("get_quest_def", "q_spy_mission").is_empty(), "Kaldırılan q_spy_mission görevi tanımlarda yok")
+	_check(qm.call("get_quest_def", "q_raid_mission").is_empty(), "Kaldırılan q_raid_mission görevi tanımlarda yok")
+	_check(qm.call("get_quest_def", "q_train_axe_bow").is_empty(), "Kaldırılan q_train_axe_bow görevi tanımlarda yok")
 	_check(bool(qm.call("get_quest_progress", "q_attack_mission")["completed"]), "Köye Saldırı görevi tamamlandı")
 	_check(not bool(qm.call("get_quest_progress", "q_spy_bandit")["completed"]), "Normal köye casusluk Haydut Casusluk görevini tamamlamadı")
 	_check(not bool(qm.call("get_quest_progress", "q_attack_bandit")["completed"]), "Normal köye saldırı Haydut Saldırı görevini tamamlamadı")
@@ -239,17 +240,14 @@ func _run_tests() -> void:
 
 	# 10. Dinamik çoklu görev hedef yönlendirme butonları testi (tamamlanan alt hedef gizlenmeli)
 	var qdefs: Array = qm.call("get_all_quest_defs")
-	var idx_spy := -1
 	var idx_axe_r := -1
 	var idx_axe_t := -1
 	var idx_spy_bandit := -1
 	var idx_atk_bandit := -1
-	var idx_raid := -1
 	var idx_attack := -1
 	var idx_stor5 := -1
 	var idx_mkt := -1
 	var idx_b5_bow := -1
-	var idx_axebow := -1
 	var idx_b7_light := -1
 	var idx_cav := -1
 	var idx_b20_ram := -1
@@ -257,19 +255,20 @@ func _run_tests() -> void:
 	var idx_gar5 := -1
 	var idx_snob := -1
 	var idx_ally := -1
+	var removed_found := false
 	for qi in range(qdefs.size()):
-		match str(qdefs[qi].get("id", "")):
-			"q_spy_mission": idx_spy = qi
+		var qid := str(qdefs[qi].get("id", ""))
+		if qid in ["q_spy_mission", "q_raid_mission", "q_train_axe_bow"]:
+			removed_found = true
+		match qid:
 			"q_research_axe": idx_axe_r = qi
 			"q_train_axe_100": idx_axe_t = qi
 			"q_spy_bandit": idx_spy_bandit = qi
 			"q_attack_bandit": idx_atk_bandit = qi
-			"q_raid_mission": idx_raid = qi
 			"q_attack_mission": idx_attack = qi
 			"q_storage_5": idx_stor5 = qi
 			"q_unlock_market": idx_mkt = qi
 			"q_barracks_5_bow": idx_b5_bow = qi
-			"q_train_axe_bow": idx_axebow = qi
 			"q_barracks_7_light": idx_b7_light = qi
 			"q_train_cavalry": idx_cav = qi
 			"q_barracks_20_ram": idx_b20_ram = qi
@@ -277,10 +276,11 @@ func _run_tests() -> void:
 			"q_garage_5": idx_gar5 = qi
 			"q_unlock_snob": idx_snob = qi
 			"q_join_or_create_alliance": idx_ally = qi
-	_check(idx_axe_r > idx_spy and idx_axe_t > idx_axe_r and idx_raid > idx_axe_t, "Baltacı Araştır + 100 Baltacı Üret görevleri 'İlk Ganimet Seferi'nden ÖNCE geliyor")
-	_check(idx_spy_bandit >= 0 and idx_atk_bandit > idx_spy_bandit and idx_atk_bandit < idx_raid and idx_raid < idx_attack, "Haydut Casusluk & Hayduta Saldır görevleri diğer oyuncuya saldırı görevlerinin ÖNÜNDE yer alıyor")
+	_check(not removed_found, "Kaldırılan 3 görev (q_spy_mission, q_raid_mission, q_train_axe_bow) görev listesinde yok")
+	_check(idx_axe_r >= 0 and idx_axe_t > idx_axe_r and idx_spy_bandit > idx_axe_t, "Baltacı Araştır + 100 Baltacı Üret görevleri Haydut Casusluk görevinden ÖNCE geliyor")
+	_check(idx_spy_bandit >= 0 and idx_atk_bandit > idx_spy_bandit and idx_atk_bandit < idx_attack, "Haydut Casusluk & Hayduta Saldır görevleri diğer oyuncuya saldırı görevinin ÖNÜNDE yer alıyor")
 	_check(idx_stor5 >= 0 and idx_stor5 < idx_mkt, "Depo Sv.5 görevi Market açma görevinden ÖNCE geliyor")
-	_check(idx_b5_bow >= 0 and idx_b5_bow < idx_axebow, "Kışla Sv.5 & Okçu Araştır görevi Baltacı & Okçu eğitiminden ÖNCE geliyor")
+	_check(idx_b5_bow >= 0, "Kışla Sv.5 & Okçu Araştır görevi tanımlı")
 	_check(idx_b7_light >= 0 and idx_b7_light < idx_cav, "Kışla Sv.7 & Akıncı Araştır görevi Süvari eğitiminden ÖNCE geliyor")
 	_check(idx_b20_ram >= 0 and idx_b20_ram < idx_siege, "Kışla Sv.20 & Şahmerdan Araştır görevi Kuşatma üretiminden ÖNCE geliyor")
 	_check(idx_gar5 >= 0 and idx_gar5 < idx_snob, "Simyager Sv.5 görevi Köşk açma görevinden ÖNCE geliyor")

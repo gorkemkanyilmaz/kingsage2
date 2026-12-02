@@ -173,6 +173,7 @@ static func _cancel(village: Dictionary, queue_id: int, state: Dictionary, type:
 	var queues_value = state.get("queues", null)
 	if typeof(queues_value) != TYPE_ARRAY:
 		return false
+	var vid := int(village.get("id", -1))
 	var queues: Array = queues_value
 	for i in range(queues.size()):
 		var item = queues[i]
@@ -182,6 +183,8 @@ static func _cancel(village: Dictionary, queue_id: int, state: Dictionary, type:
 		if int(entry.get("id", -1)) != queue_id:
 			continue
 		if str(entry.get("type", "")) != type:
+			continue
+		if vid >= 0 and int(entry.get("village_id", -1)) != vid:
 			continue
 		if refund:
 			Training.cancel(village, entry)

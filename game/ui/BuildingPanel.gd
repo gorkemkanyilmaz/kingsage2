@@ -5,6 +5,7 @@ signal building_switched(building_key: String)
 signal closed()
 
 const RulesEngineScript := preload("res://scripts/rules/RulesEngine.gd")
+const LocMgrScript := preload("res://autoload/LocalizationManager.gd")
 const EconomyAPI := preload("res://scripts/sim/economy/EconomyAPI.gd")
 const Palette := preload("res://themes/Palette.gd")
 const GameLoopScript := preload("res://scripts/core/GameLoop.gd")
@@ -178,6 +179,10 @@ func _ensure_nodes() -> void:
 		tab_upgrade_btn = $VBox/TabBar/TabUpgradeBtn
 		tab_research_btn = $VBox/TabBar/TabResearchBtn
 		tab_train_btn = $VBox/TabBar/TabTrainBtn
+	for tb in [tab_upgrade_btn, tab_research_btn, tab_train_btn]:
+		if tb != null:
+			tb.clip_text = true
+			tb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 
 	if locked_banner == null and has_node("VBox/LockedBanner"):
 		locked_banner = $VBox/LockedBanner
@@ -190,6 +195,14 @@ func _ensure_nodes() -> void:
 		time_label = $VBox/MetaContainer/TimeLabel
 		extra_cost_label = $VBox/MetaContainer/ExtraCostLabel
 		upgrade_btn = $VBox/UpgradeButton
+	if time_label != null:
+		time_label.clip_text = true
+		time_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for albl in [active_build_icon_lbl, active_research_icon_lbl]:
+		if albl != null:
+			albl.clip_text = true
+			albl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			albl.add_theme_font_size_override("font_size", 22)
 		req_container = $VBox/RequirementSection/ReqScroll/ReqList
 		req_section = $VBox/RequirementSection
 
@@ -1837,7 +1850,7 @@ func _refresh_upgrade_view(state: Dictionary, cur_lvl: int, max_lvl: int) -> voi
 	var boost_note := ""
 	var gc = Engine.get_main_loop().root.get_node_or_null("GameConfig") if Engine.get_main_loop() is SceneTree else null
 	if gs != null and gc != null and gc.has_method("is_starter_boost_active") and bool(gc.call("is_starter_boost_active", gs.world)):
-		boost_note = " (2× Başlangıç Hızı)"
+		boost_note = tr("auto.buildingpanel.starter_boost_2x")
 	if active_in_queue:
 		time_label.text = tr("buildingpanel.siradaki_insa_suresi_s_s") % [dur_str, boost_note]
 	else:
@@ -2308,11 +2321,11 @@ func _format_time_str(seconds: int) -> String:
 	var m := (seconds % 3600) / 60
 	var s := seconds % 60
 	if h > 0:
-		return "%d sa %d dk %d sn" % [h, m, s]
+		return tr("auto.time.hms") % [h, m, s]
 	elif m > 0:
-		return "%d dk %d sn" % [m, s]
+		return tr("auto.time.ms") % [m, s]
 	else:
-		return "%d sn" % s
+		return tr("auto.time.s") % s
 
 
 func _populate_research_list() -> void:
@@ -3727,7 +3740,7 @@ func _update_special_building_actions(_cur_lvl: int) -> void:
 		var i_col := col_ok if cur_i >= req_i else col_bad
 		var c_col := col_ok if free_pop >= 100 else col_bad
 		var a_col := col_ok if (avail_armour >= 1 or is_training_snob) else col_bad
-		var armour_txt := ("1 Altın Zırh (Eğitimde)" if is_training_snob and avail_armour < 1 else "1 Altın Zırh")
+		var armour_txt := tr("1 Altın Zırh (Eğitimde)") if (is_training_snob and avail_armour < 1) else tr("1 Altın Zırh")
 
 		var cost_lbl := RichTextLabel.new()
 		cost_lbl.name = "SnobCostRichLabel"
@@ -4012,10 +4025,10 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 		var s_entry := s_raw as Dictionary
 		var from_vid := int(s_entry.get("from_village_id", 0))
 		var from_v: Dictionary = villages_by_id.get(from_vid, {})
-		var sup_owner := str(s_entry.get("owner", from_v.get("owner", "Müttefik"))).strip_edges()
+		var sup_owner := tr(str(s_entry.get("owner", from_v.get("owner", "Müttefik")))).strip_edges()
 		if sup_owner.is_empty():
-			sup_owner = str(from_v.get("owner", "Müttefik"))
-		var sup_vname := str(s_entry.get("from_village_name", from_v.get("name", "Köy #%d" % from_vid))).strip_edges()
+			sup_owner = tr(str(from_v.get("owner", "Müttefik")))
+		var sup_vname := LocMgrScript.localize_village_name(str(s_entry.get("from_village_name", from_v.get("name", "Köy #%d" % from_vid))).strip_edges())
 		var s_units: Dictionary = s_entry.get("units", {}) if typeof(s_entry.get("units")) == TYPE_DICTIONARY else {}
 		if _sum_units_map(s_units) <= 0:
 			continue
@@ -4264,7 +4277,7 @@ func _update_snob_live_button() -> void:
 	var snob_q := _find_active_snob_training(state)
 	if not snob_q.is_empty():
 		var rem_s := _snob_training_remaining_secs(snob_q)
-		var nxt := "👑 Kont Eğitiliyor (%s)" % _fmt_duration(rem_s)
+		var nxt := tr("👑 Kont Eğitiliyor (%s)") % _fmt_duration(rem_s)
 		if snob_btn.text != nxt:
 			snob_btn.text = nxt
 			snob_btn.disabled = true

@@ -575,7 +575,7 @@ func _create_slot_button(sdef: Dictionary) -> Button:
 	top_l.name = "TopLbl"
 	top_l.clip_text = true
 	top_l.add_theme_font_override("font", FontNunitoBold)
-	top_l.add_theme_font_size_override("font_size", 17)
+	top_l.add_theme_font_size_override("font_size", 16)
 	top_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tx_vb.add_child(top_l)
 
@@ -583,7 +583,7 @@ func _create_slot_button(sdef: Dictionary) -> Button:
 	sub_l.name = "SubLbl"
 	sub_l.clip_text = true
 	sub_l.add_theme_font_override("font", FontNunitoSemiBold)
-	sub_l.add_theme_font_size_override("font_size", 15)
+	sub_l.add_theme_font_size_override("font_size", 14)
 	sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tx_vb.add_child(sub_l)
 

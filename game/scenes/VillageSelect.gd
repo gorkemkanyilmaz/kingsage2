@@ -11,11 +11,16 @@ const FontCinzelBold: Font = preload("res://assets/fonts/Cinzel-Bold.ttf")
 
 const ROW_X_LEFT := 230
 const ROW_X_BTN := 530
-const ROW_Y_START_BANNER := 460
-const ROW_Y_START_BTN := 465
-const ROW_Y_STEP := 110
+# Geometri, arka plan görselindeki satır plakalarıyla birebir hizalanacak
+# şekilde ölçülmüştür (satır aralığı 114 px).
+const ROW_Y_START_BANNER := 465
+const ROW_Y_START_BTN := 472
+const ROW_Y_STEP := 114
 const ROW_BANNER_SIZE := Vector2(295, 100)
 const ROW_BTN_SIZE := Vector2(305, 90)
+
+const BG_ORIGINAL := "res://assets/sprites/ui/world_select_art.png"
+const BG_LOCALIZED := "res://assets/sprites/ui/world_select_art_%s.webp"
 
 @onready var background_rect: TextureRect = $Background
 @onready var rows_container: Control = $RowsContainer
@@ -54,6 +59,8 @@ func _ready() -> void:
 	_setup_profile_bar()
 	_setup_auth_overlay()
 	_setup_region_modal()
+	_refresh_background()
+	_connect_locale_signal()
 	_maybe_show_boot_splash()
 	_refresh_auth_state()
 	if _world_buttons.is_empty():
@@ -76,6 +83,55 @@ func _ready() -> void:
 			net.check_server()
 	_update_server_status_ui()
 	_setup_legal_footer()
+
+
+# =============================================================================
+#  Yerelleştirilmiş Görseller (Baked-in Artwork)
+# =============================================================================
+
+func _current_locale() -> String:
+	var root = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var lm = root.get_node_or_null("LocalizationManager") if root != null else null
+	return str(lm.get_locale()) if lm != null else "tr"
+
+
+func _connect_locale_signal() -> void:
+	var root = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var lm = root.get_node_or_null("LocalizationManager") if root != null else null
+	if lm != null and lm.has_signal("locale_changed") and not lm.locale_changed.is_connected(_on_locale_changed):
+		lm.locale_changed.connect(_on_locale_changed)
+
+
+func _on_locale_changed(_locale: String) -> void:
+	if not is_inside_tree():
+		return
+	_refresh_background()
+	_build_world_rows()
+	_update_server_status_ui()
+	_refresh_legal_link_buttons()
+
+
+func _refresh_background() -> void:
+	if background_rect == null:
+		return
+	var code := _current_locale()
+	if code != "tr":
+		var loc_path := BG_LOCALIZED % code
+		if ResourceLoader.exists(loc_path):
+			background_rect.texture = load(loc_path)
+			return
+	background_rect.texture = load(BG_ORIGINAL)
+
+
+## Türkçe kaynak görsellerin yanı sıra, varsa seçili dile özel üretilmiş
+## görseli döndürür. Örn. banner_world_1_active -> banner_world_1_active_en.
+func _ui_texture(base: String) -> Texture2D:
+	var code := _current_locale()
+	if code != "tr":
+		var loc_path := "res://assets/sprites/ui/%s_%s.png" % [base, code]
+		if ResourceLoader.exists(loc_path):
+			return load(loc_path)
+	return load("res://assets/sprites/ui/%s.png" % base)
 
 
 func _on_server_status_changed(_reachable: bool, _data: Dictionary) -> void:
@@ -401,8 +457,8 @@ func _setup_auth_overlay() -> void:
 	var auth_legal_row := HBoxContainer.new()
 	auth_legal_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	auth_legal_row.add_theme_constant_override("separation", 12)
-	auth_legal_row.add_child(_make_legal_link_btn(tr("settings.legal.privacy"), "https://tahtkilic.vercel.app/privacy", 19))
-	auth_legal_row.add_child(_make_legal_link_btn(tr("settings.legal.terms"), "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", 19))
+	auth_legal_row.add_child(_make_legal_link_btn("settings.legal.privacy", "privacy", 19))
+	auth_legal_row.add_child(_make_legal_link_btn("settings.legal.terms", "terms", 19))
 	vb.add_child(auth_legal_row)
 
 
@@ -424,13 +480,22 @@ func _setup_legal_footer() -> void:
 	hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.add_child(hbox)
 
-	hbox.add_child(_make_legal_link_btn(tr("settings.legal.privacy"), "https://tahtkilic.vercel.app/privacy", 20))
-	hbox.add_child(_make_legal_link_btn(tr("settings.legal.terms"), "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/", 20))
+	hbox.add_child(_make_legal_link_btn("settings.legal.privacy", "privacy", 20))
+	hbox.add_child(_make_legal_link_btn("settings.legal.terms", "terms", 20))
 
 
-func _make_legal_link_btn(label_text: String, url: String, font_sz: int = 20) -> Button:
+func _refresh_legal_link_buttons() -> void:
+	for n in get_tree().get_nodes_in_group("legal_link_btns"):
+		if is_instance_valid(n) and n is Button and n.has_meta("tr_key"):
+			(n as Button).text = tr(str(n.get_meta("tr_key")))
+
+
+func _make_legal_link_btn(tr_key: String, page_key: String, font_sz: int = 20) -> Button:
 	var btn := Button.new()
-	btn.text = label_text
+	btn.set_meta("tr_key", tr_key)
+	btn.set_meta("page_key", page_key)
+	btn.add_to_group("legal_link_btns")
+	btn.text = tr(tr_key)
 	btn.custom_minimum_size = Vector2(210, 44)
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.add_theme_font_size_override("font_size", font_sz)
@@ -449,7 +514,11 @@ func _make_legal_link_btn(label_text: String, url: String, font_sz: int = 20) ->
 	sb_h.border_color = Color(0.90, 0.75, 0.38, 0.95)
 	btn.add_theme_stylebox_override("hover", sb_h)
 	btn.add_theme_stylebox_override("pressed", sb_h)
-	btn.pressed.connect(func(): OS.shell_open(url))
+	btn.pressed.connect(func():
+		var lm = get_node_or_null("/root/LocalizationManager")
+		var target_url: String = lm.get_legal_url(page_key) if lm and lm.has_method("get_legal_url") else ("https://tahtkilic.vercel.app/%s" % page_key)
+		OS.shell_open(target_url)
+	)
 	return btn
 
 
@@ -470,7 +539,13 @@ func _maybe_show_boot_splash() -> void:
 	splash.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var launch_tex := load("res://assets/icons/ios_launch_2x.png")
+	var splash_path := "res://assets/icons/ios_launch_2x.png"
+	var splash_locale := _current_locale()
+	if splash_locale != "tr":
+		var localized_splash := "res://assets/icons/ios_launch_2x_%s.png" % splash_locale
+		if ResourceLoader.exists(localized_splash):
+			splash_path = localized_splash
+	var launch_tex := load(splash_path)
 	var hero: TextureRect = null
 	if launch_tex is Texture2D:
 		hero = TextureRect.new()
@@ -597,9 +672,8 @@ func _build_world_rows() -> void:
 			banner_btn.stretch_mode = TextureButton.STRETCH_SCALE
 			banner_btn.disabled = false
 			banner_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			var banner_path := "res://assets/sprites/ui/banner_world_%d_active.png" % i
-			if ResourceLoader.exists(banner_path):
-				var b_tex := load(banner_path)
+			var b_tex := _ui_texture("banner_world_%d_active" % i)
+			if b_tex != null:
 				banner_btn.texture_normal = b_tex
 				banner_btn.texture_hover = b_tex
 				banner_btn.texture_pressed = b_tex
@@ -616,25 +690,43 @@ func _build_world_rows() -> void:
 			btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 			if has_village:
-				btn.texture_normal = load("res://assets/sprites/ui/btn_devam_active.png")
-				btn.texture_hover = load("res://assets/sprites/ui/btn_devam_hover.png")
-				btn.texture_pressed = load("res://assets/sprites/ui/btn_devam_pressed.png")
+				btn.texture_normal = _ui_texture("btn_devam_active")
+				btn.texture_hover = _ui_texture("btn_devam_hover")
+				btn.texture_pressed = _ui_texture("btn_devam_pressed")
 			else:
-				btn.texture_normal = load("res://assets/sprites/ui/btn_katil_active.png")
-				btn.texture_hover = load("res://assets/sprites/ui/btn_katil_hover.png")
-				btn.texture_pressed = load("res://assets/sprites/ui/btn_katil_pressed.png")
+				btn.texture_normal = _ui_texture("btn_katil_active")
+				btn.texture_hover = _ui_texture("btn_katil_hover")
+				btn.texture_pressed = _ui_texture("btn_katil_pressed")
 			btn.pressed.connect(action_cb)
 
 			rows_container.add_child(btn)
 			_world_buttons[i] = btn
 		else:
-			# Pasif Gri Dünya: Arka planda gri olarak basılıdır, üzerine tıklanamaz buton yerleştirilir
+			# Pasif Gri Dünya: Arka planda gri olarak basılıdır, üzerine tıklanamaz buton yerleştirilir.
+			# Türkçe dışındaki dillerde arka plandaki Türkçe metni kapatmak için
+			# yerelleştirilmiş gri banner/buton görselleri bindirilir.
+			if _current_locale() != "tr":
+				var banner_btn := TextureButton.new()
+				banner_btn.name = "Banner_%d" % i
+				banner_btn.position = Vector2(ROW_X_LEFT, y_banner)
+				banner_btn.size = ROW_BANNER_SIZE
+				banner_btn.ignore_texture_size = true
+				banner_btn.stretch_mode = TextureButton.STRETCH_SCALE
+				banner_btn.disabled = true
+				banner_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				banner_btn.texture_normal = _ui_texture("banner_world_%d_gray" % i)
+				rows_container.add_child(banner_btn)
+
 			var btn := TextureButton.new()
 			btn.name = "BtnWorld_%d" % i
 			btn.position = Vector2(ROW_X_BTN, y_btn)
 			btn.size = ROW_BTN_SIZE
 			btn.disabled = true
 			btn.mouse_default_cursor_shape = Control.CURSOR_FORBIDDEN
+			if _current_locale() != "tr":
+				btn.ignore_texture_size = true
+				btn.stretch_mode = TextureButton.STRETCH_SCALE
+				btn.texture_normal = _ui_texture("btn_katil_gray")
 			rows_container.add_child(btn)
 			_world_buttons[i] = btn
 

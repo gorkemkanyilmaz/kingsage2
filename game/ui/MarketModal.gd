@@ -178,6 +178,9 @@ func _exit_tree() -> void:
 			sm.products_updated.disconnect(_on_store_dict_changed)
 		if sm.has_signal("purchase_completed") and sm.purchase_completed.is_connected(_on_purchase_completed):
 			sm.purchase_completed.disconnect(_on_purchase_completed)
+	var lm := _get_localization_manager()
+	if lm != null and lm.has_signal("locale_changed") and lm.locale_changed.is_connected(_on_locale_changed):
+		lm.locale_changed.disconnect(_on_locale_changed)
 
 
 func open_tab(tab_key: String = "build") -> void:
@@ -203,6 +206,13 @@ func _get_store_manager() -> Node:
 	var loop := Engine.get_main_loop()
 	if loop is SceneTree and (loop as SceneTree).root != null:
 		return (loop as SceneTree).root.get_node_or_null("StoreManager")
+	return null
+
+
+func _get_localization_manager() -> Node:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		return (loop as SceneTree).root.get_node_or_null("LocalizationManager")
 	return null
 
 
@@ -279,6 +289,13 @@ func _connect_signals() -> void:
 			sm.products_updated.connect(_on_store_dict_changed)
 		if sm.has_signal("purchase_completed") and not sm.purchase_completed.is_connected(_on_purchase_completed):
 			sm.purchase_completed.connect(_on_purchase_completed)
+	var lm := _get_localization_manager()
+	if lm != null and lm.has_signal("locale_changed") and not lm.locale_changed.is_connected(_on_locale_changed):
+		lm.locale_changed.connect(_on_locale_changed)
+
+
+func _on_locale_changed(_new_locale: String) -> void:
+	_schedule_refresh()
 
 
 func _schedule_refresh() -> void:
@@ -837,7 +854,7 @@ func _on_use_scroll_from_market(scroll_id: String, scroll_name: String, cat: Str
 	if typeof(res) == TYPE_DICTIONARY and bool((res as Dictionary).get("ok", false)):
 		var sec := int((res as Dictionary).get("reduced_seconds", 0))
 		var done := bool((res as Dictionary).get("completed", false))
-		var dur_str := str(sm.call("format_duration", sec)) if sm.has_method("format_duration") else ("%d sn" % sec)
+		var dur_str := str(sm.call("format_duration", sec)) if sm.has_method("format_duration") else (tr("auto.time.s") % sec)
 		if done:
 			_show_status(tr("⚡ %s kullanıldı ve işlem anında tamamlandı!") % scroll_name, true)
 		else:
@@ -1055,7 +1072,7 @@ func _populate_diamonds_tab() -> void:
 		var badge_raw := str(p.get("badge", ""))
 		var badge := tr(badge_raw)
 		var price_str := _get_pack_price_label(p)
-		var is_featured := badge_raw.contains("Popüler") or badge_raw.contains("İyi Değer")
+		var is_featured := (p_id in ["diamonds_100", "diamonds_1000"]) or badge_raw.contains("Popüler") or badge_raw.contains("İyi Değer")
 
 		var card := PanelContainer.new()
 		card.name = "PackCard_" + p_id
@@ -1188,8 +1205,8 @@ func _populate_diamonds_tab() -> void:
 	legal_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	legal_row.add_theme_constant_override("separation", 10)
 	for pair in [
-		["🔒 Gizlilik Politikası", "https://tahtkilic.vercel.app/privacy"],
-		["📜 Kullanım Koşulları (EULA)", "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"],
+		["🔒 " + tr("settings.legal.privacy"), "privacy"],
+		["📜 " + tr("settings.legal.terms"), "terms"],
 	]:
 		var lb := Button.new()
 		lb.text = tr(str(pair[0]))
@@ -1206,8 +1223,12 @@ func _populate_diamonds_tab() -> void:
 		l_sb.set_corner_radius_all(10)
 		lb.add_theme_stylebox_override("normal", l_sb)
 		lb.add_theme_color_override("font_color", Color(0.88, 0.84, 0.72))
-		var target_url: String = str(pair[1])
-		lb.pressed.connect(func(): OS.shell_open(target_url))
+		var page_key: String = str(pair[1])
+		lb.pressed.connect(func():
+			var lm = _get_localization_manager()
+			var target_url: String = lm.get_legal_url(page_key) if lm and lm.has_method("get_legal_url") else ("https://tahtkilic.vercel.app/%s" % page_key)
+			OS.shell_open(target_url)
+		)
 		legal_row.add_child(lb)
 	_content_list.add_child(legal_row)
 

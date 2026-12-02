@@ -158,16 +158,22 @@ func _sync_layout_bounds() -> void:
 		scroll_center.offset_bottom = -258.0 if (bottom_nav != null and bottom_nav.visible) else -28.0
 
 
+func _open_legal_page(page_key: String) -> void:
+	var lm = get_node_or_null("/root/LocalizationManager")
+	var url: String = lm.get_legal_url(page_key) if lm and lm.has_method("get_legal_url") else ("https://tahtkilic.vercel.app/%s" % page_key)
+	OS.shell_open(url)
+
+
 func _on_btn_privacy_pressed() -> void:
-	OS.shell_open("https://tahtkilic.vercel.app/privacy")
+	_open_legal_page("privacy")
 
 
 func _on_btn_eula_pressed() -> void:
-	OS.shell_open("https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")
+	_open_legal_page("terms")
 
 
 func _on_btn_support_pressed() -> void:
-	OS.shell_open("https://tahtkilic.vercel.app/support")
+	_open_legal_page("support")
 
 
 func _on_btn_clear_blocked_pressed() -> void:

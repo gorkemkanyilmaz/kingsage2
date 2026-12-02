@@ -1,6 +1,7 @@
 extends PanelContainer
 
 const DESKTOP_BAR_HEIGHT := 159.0
+const LocMgrScript := preload("res://autoload/LocalizationManager.gd")
 const EconomyAPI := preload("res://scripts/sim/economy/EconomyAPI.gd")
 const RulesEngine := preload("res://scripts/rules/RulesEngine.gd")
 const ICON_WOOD: Texture2D = preload("res://assets/sprites/ui/nano_banana/sharp_icon_wood.png")
@@ -1182,7 +1183,7 @@ func refresh() -> void:
 
 	var player_dict: Dictionary = gs.get("player") if gs.get("player") is Dictionary else {}
 	var p_name := str(player_dict.get("name", tr("Lord")))
-	var v_name := str(v.get("name", tr("Köy")))
+	var v_name := LocMgrScript.localize_village_name(str(v.get("name", tr("Köy"))))
 	var vx := int(v.get("x", 0))
 	var vy := int(v.get("y", 0))
 
@@ -1409,7 +1410,7 @@ func _show_economy_modal() -> void:
 
 	var sub := Label.new()
 	sub.text = tr("resourcebar.economy_summary") % [
-		str(v.get("name", tr("Köy"))), int(v.get("x", 0)), int(v.get("y", 0)), int(v.get("points", 0)), wh_lvl, cap
+		LocMgrScript.localize_village_name(str(v.get("name", tr("Köy")))), int(v.get("x", 0)), int(v.get("y", 0)), int(v.get("points", 0)), wh_lvl, cap
 	]
 	sub.add_theme_font_override("font", FONT_SEMIBOLD)
 	sub.add_theme_font_size_override("font_size", 21)
@@ -1714,7 +1715,7 @@ func _show_village_switcher_modal() -> void:
 
 			var nm := Label.new()
 			nm.text = tr("resourcebar.s_s_d_d_d_p") % [
-				"▶ " if is_cur else "🏰 ", str(v.get("name", tr("Köy"))), int(v.get("x", 0)), int(v.get("y", 0)), int(v.get("points", 0))
+				"▶ " if is_cur else "🏰 ", LocMgrScript.localize_village_name(str(v.get("name", tr("Köy")))), int(v.get("x", 0)), int(v.get("y", 0)), int(v.get("points", 0))
 			]
 			nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			nm.add_theme_font_override("font", FONT_BOLD)

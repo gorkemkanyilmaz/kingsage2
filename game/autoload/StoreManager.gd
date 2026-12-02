@@ -268,9 +268,48 @@ func _ready() -> void:
 			bus.state_changed.connect(_on_external_state_changed)
 		if bus.has_signal("game_loaded") and not bus.game_loaded.is_connected(_on_external_state_changed):
 			bus.game_loaded.connect(_on_external_state_changed)
+	var lm := _autoload("LocalizationManager")
+	if lm != null and lm.has_signal("locale_changed") and not lm.locale_changed.is_connected(_on_locale_changed_currency):
+		lm.locale_changed.connect(_on_locale_changed_currency)
+	refresh_preferred_currency()
 	_sync_cached_wallet()
 	if OS.get_name() == "iOS" and DisplayServer.get_name() != "headless":
 		call_deferred("fetch_ios_products")
+
+
+static func resolve_currency_for_locale(os_locale: String, game_locale: String = "") -> String:
+	var raw_os := str(os_locale).strip_edges().to_lower().replace("-", "_")
+	var os_parts := raw_os.split("_", false)
+	var os_lang: String = os_parts[0] if os_parts.size() >= 1 else ""
+	var os_region: String = os_parts[1] if os_parts.size() >= 2 else ""
+	var raw_gl := str(game_locale).strip_edges().to_lower().replace("-", "_")
+	var gl_lang: String = str(raw_gl.split("_")[0]) if not raw_gl.is_empty() else ""
+
+	# Türkiye bölgesi / Türk cihazı her zaman TRY gösterir; aksi halde DE/FR -> EUR, EN/diğer -> USD.
+	if os_region == "tr":
+		return "TRY"
+	if gl_lang == "tr" or (gl_lang.is_empty() and os_lang == "tr"):
+		return "TRY"
+	if gl_lang in ["de", "fr"] or (gl_lang.is_empty() and os_lang in ["de", "fr"]):
+		return "EUR"
+	return "USD"
+
+
+func refresh_preferred_currency(os_locale_override: String = "", game_locale_override: String = "") -> String:
+	var os_loc := os_locale_override
+	if os_loc.is_empty() and DisplayServer.get_name() != "headless":
+		os_loc = OS.get_locale()
+	var game_loc := game_locale_override
+	if game_loc.is_empty():
+		var lm := _autoload("LocalizationManager")
+		if lm != null and lm.has_method("get_locale"):
+			game_loc = str(lm.call("get_locale"))
+	preferred_currency = resolve_currency_for_locale(os_loc, game_loc)
+	return preferred_currency
+
+
+func _on_locale_changed_currency(new_locale: String) -> void:
+	refresh_preferred_currency("", new_locale)
 
 
 func _autoload(node_name: String) -> Node:
@@ -738,10 +777,11 @@ func _apply_scroll_to_village_queue(gs: Node, scroll_id: String, category: Strin
 	elif h_finish < h_start:
 		head_item["finish_unix"] = h_start
 
-	var start_idx := _find_queue_target_index(matching, target_id)
+	var start_idx := 0 if category == "build" else _find_queue_target_index(matching, target_id)
 	if start_idx < 0:
 		return {"ok": false, "error": TranslationServer.translate("Hedef kuyruk öğesi bulunamadı.")}
 
+	var effective_target_id: Variant = head_item.get("id", target_id) if category == "build" else target_id
 	var pool := scroll_secs
 	var total_reduced := 0
 	var saved_so_far := 0
@@ -764,7 +804,7 @@ func _apply_scroll_to_village_queue(gs: Node, scroll_id: String, category: Strin
 			var cur_rem := maxi(0, old_finish - eff_start)
 			var rem_secs := mini(cur_rem, pool)
 			var new_finish := old_finish - rem_secs
-			if i == 0 and cur_rem <= pool:
+			if old_start <= now and cur_rem <= pool:
 				new_finish = mini(new_finish, now)
 				any_completed = true
 			elif eff_start > now:
@@ -785,7 +825,7 @@ func _apply_scroll_to_village_queue(gs: Node, scroll_id: String, category: Strin
 	var wm_mut := _autoload("WorldManager")
 	if wm_mut != null and wm_mut.has_method("notify_local_mutation"):
 		wm_mut.call("notify_local_mutation")
-	_consume_scroll(gs, scroll_id, category, target_id, active_vid)
+	_consume_scroll(gs, scroll_id, category, effective_target_id, active_vid)
 	if any_completed:
 		_trigger_simulation(gs, now)
 
@@ -799,7 +839,11 @@ func _apply_scroll_to_village_queue(gs: Node, scroll_id: String, category: Strin
 		post_matching.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 			var sa := int(a.get("start_unix", 0))
 			var sb := int(b.get("start_unix", 0))
-			return sa < sb if sa != sb else int(a.get("finish_unix", 0)) < int(b.get("finish_unix", 0))
+			if sa != sb:
+				return sa < sb
+			var fa := int(a.get("finish_unix", 0))
+			var fb := int(b.get("finish_unix", 0))
+			return fa < fb if fa != fb else int(a.get("id", 0)) < int(b.get("id", 0))
 		)
 		if not post_matching.is_empty():
 			var new_head := post_matching[0] as Dictionary
@@ -815,7 +859,7 @@ func _apply_scroll_to_village_queue(gs: Node, scroll_id: String, category: Strin
 				var ps := int(p_it.get("start_unix", prev_f))
 				var pf := int(p_it.get("finish_unix", prev_f))
 				var pd := maxi(1, pf - ps)
-				if ps < prev_f or pf < ps:
+				if category == "build" or ps < prev_f or pf < ps:
 					p_it["start_unix"] = prev_f
 					p_it["finish_unix"] = prev_f + pd
 					prev_f = prev_f + pd
@@ -1197,7 +1241,7 @@ func buy_diamond_pack(pack_id: String, callback: Callable = Callable()) -> void:
 	_sandbox_tx_seq += 1
 	var tx_id := "sandbox_%s_%d_%d" % [str(pack.get("id", "")), int(Time.get_unix_time_from_system()), _sandbox_tx_seq]
 	if DisplayServer.get_name() == "headless":
-		_credit_iap_locally(pack, tx_id, "Satın alma tamamlandı (test).", callback)
+		_credit_iap_locally(pack, tx_id, TranslationServer.translate("Satın alma tamamlandı (test)."), callback)
 		return
 
 	_verify_and_credit_iap(pack, tx_id, "sandbox_web_desktop", "web_sandbox", callback)
@@ -1205,7 +1249,7 @@ func buy_diamond_pack(pack_id: String, callback: Callable = Callable()) -> void:
 
 func restore_ios_purchases(callback: Callable = Callable()) -> void:
 	if OS.get_name() != "iOS" or DisplayServer.get_name() == "headless":
-		var msg := "Geri yüklenecek iOS satın alımı bulunamadı."
+		var msg := TranslationServer.translate("Geri yüklenecek iOS satın alımı bulunamadı.")
 		purchase_completed.emit(true, "", 0, msg)
 		_invoke_purchase_callback(callback, true, "", 0, msg)
 		return
@@ -1237,7 +1281,7 @@ func _start_ios_iap_request(action: String, pack: Dictionary, callback: Callable
 		ticks[0] += 1
 		if ticks[0] > 600:
 			_stop_iap_poll_timer()
-			var t_msg := "App Store işlemi zaman aşımına uğradı."
+			var t_msg := TranslationServer.translate("App Store işlemi zaman aşımına uğradı.")
 			purchase_completed.emit(false, product_id, 0, t_msg)
 			_invoke_purchase_callback(callback, false, product_id, 0, t_msg)
 			return
@@ -1265,7 +1309,7 @@ func _start_ios_iap_request(action: String, pack: Dictionary, callback: Callable
 				resolved_pack = pack
 			_verify_and_credit_iap(resolved_pack, tx_id, receipt, "ios_storekit", callback)
 		else:
-			var err_msg := str(data.get("error", "Satın alma iptal edildi."))
+			var err_msg := TranslationServer.translate(str(data.get("error", "Satın alma iptal edildi.")))
 			purchase_completed.emit(false, product_id, 0, err_msg)
 			_invoke_purchase_callback(callback, false, product_id, 0, err_msg)
 	)
@@ -1282,7 +1326,7 @@ func _stop_iap_poll_timer() -> void:
 
 func _handle_ios_restore_response(data: Dictionary, callback: Callable) -> void:
 	if not bool(data.get("ok", false)):
-		var err_msg := str(data.get("error", "Satın alımlar geri yüklenemedi."))
+		var err_msg := TranslationServer.translate(str(data.get("error", "Satın alımlar geri yüklenemedi.")))
 		purchase_completed.emit(false, "", 0, err_msg)
 		_invoke_purchase_callback(callback, false, "", 0, err_msg)
 		return
@@ -1292,11 +1336,11 @@ func _handle_ios_restore_response(data: Dictionary, callback: Callable) -> void:
 			tx_list = data.get(key) as Array
 			break
 	if tx_list.is_empty():
-		var empty_msg := "Geri yüklenecek satın alım bulunamadı."
+		var empty_msg := TranslationServer.translate("Geri yüklenecek satın alım bulunamadı.")
 		purchase_completed.emit(true, "", 0, empty_msg)
 		_invoke_purchase_callback(callback, true, "", 0, empty_msg)
 		return
-	var msg := "%d satın alım kontrol edildi." % tx_list.size()
+	var msg := TranslationServer.translate("%d satın alım kontrol edildi.") % tx_list.size()
 	purchase_completed.emit(true, "", 0, msg)
 	_invoke_purchase_callback(callback, true, "", 0, msg)
 
@@ -1332,8 +1376,9 @@ func _credit_iap_locally(pack: Dictionary, tx_id: String, message: String, callb
 	var product_id := str(pack.get("product_id", ""))
 	var add_amt := int(pack.get("diamonds", 0))
 	if _has_processed_tx(tx_id):
-		purchase_completed.emit(true, product_id, 0, "Bu işlem zaten hesaba işlendi.")
-		_invoke_purchase_callback(callback, true, product_id, 0, "Bu işlem zaten hesaba işlendi.")
+		var dup_msg := TranslationServer.translate("Bu işlem zaten hesaba işlendi.")
+		purchase_completed.emit(true, product_id, 0, dup_msg)
+		_invoke_purchase_callback(callback, true, product_id, 0, dup_msg)
 		return
 
 	var gs := _game_state()
@@ -1352,13 +1397,14 @@ func _verify_and_credit_iap(pack: Dictionary, tx_id: String, receipt: String, pl
 	var pack_id := str(pack.get("id", ""))
 	var add_amt := int(pack.get("diamonds", 0))
 	if _has_processed_tx(tx_id):
-		purchase_completed.emit(true, product_id, 0, "Bu işlem zaten hesaba işlendi.")
-		_invoke_purchase_callback(callback, true, product_id, 0, "Bu işlem zaten hesaba işlendi.")
+		var dup_msg := TranslationServer.translate("Bu işlem zaten hesaba işlendi.")
+		purchase_completed.emit(true, product_id, 0, dup_msg)
+		_invoke_purchase_callback(callback, true, product_id, 0, dup_msg)
 		return
 
 	var net := _autoload("NetworkManager")
 	if net == null or str(net.get("auth_token")).is_empty() or not net.has_method("api_request"):
-		_credit_iap_locally(pack, tx_id, "+%d 💎 Elmas hesabınıza eklendi!" % add_amt, callback)
+		_credit_iap_locally(pack, tx_id, TranslationServer.translate("+%d 💎 Elmas hesabınıza eklendi!") % add_amt, callback)
 		return
 
 	net.api_request("/api/store/verify_iap", HTTPClient.METHOD_POST, {
@@ -1384,12 +1430,12 @@ func _verify_and_credit_iap(pack: Dictionary, tx_id: String, receipt: String, pl
 				p2["diamonds"] = maxi(0, int(p2.get("diamonds", STARTER_DIAMONDS))) + added
 			_mark_processed_tx(tx_id)
 			_emit_wallet_and_state(true)
-			var ok_msg := "+%d 💎 Elmas hesabınıza eklendi!" % added if added > 0 else "Satın alma doğrulandı."
+			var ok_msg: String = (TranslationServer.translate("+%d 💎 Elmas hesabınıza eklendi!") % added) if added > 0 else TranslationServer.translate("Satın alma doğrulandı.")
 			purchase_completed.emit(true, product_id, added, ok_msg)
 			_invoke_purchase_callback(callback, true, product_id, added, ok_msg)
 		else:
 			# Ağ / sunucu geçici hatasında yerel olarak ekle (idempotent tx_id ile)
-			_credit_iap_locally(pack, tx_id, "+%d 💎 Elmas eklendi (çevrimdışı doğrulama)." % add_amt, callback)
+			_credit_iap_locally(pack, tx_id, TranslationServer.translate("+%d 💎 Elmas eklendi (çevrimdışı doğrulama).") % add_amt, callback)
 	)
 
 

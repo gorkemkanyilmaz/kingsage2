@@ -2,6 +2,7 @@ extends Control
 ## Reports — Raporlar ekranı ve Nano-Banana Görsel Savaş Raporu (Taht ve Kılıç / A-ARAYUZ).
 
 const Palette := preload("res://themes/Palette.gd")
+const LocMgrScript := preload("res://autoload/LocalizationManager.gd")
 const LordModelScript := preload("res://scripts/model/LordModel.gd")
 const FontNunitoBold := preload("res://assets/fonts/Nunito-Bold.ttf")
 const FontCinzelBold := preload("res://assets/fonts/Cinzel-Bold.ttf")
@@ -625,7 +626,7 @@ func _populate_messages() -> void:
 
 	for i in range(player_msgs.size() - 1, -1, -1):
 		var m := player_msgs[i] as Dictionary
-		var from_user := str(m.get("from", m.get("from_name", "Bilinmeyen")))
+		var from_user := tr(str(m.get("from", m.get("from_name", "Bilinmeyen"))))
 		var to_user := str(m.get("to", m.get("to_name", "")))
 		var subj := str(m.get("subject", "Konusuz"))
 		var is_read := bool(m.get("read", false)) or read_sigs.has(_message_sig(m))
@@ -699,7 +700,7 @@ func _show_message_detail(msg: Dictionary) -> void:
 	m_card.add_child(mc_vbox)
 
 	var subj_lbl := Label.new()
-	subj_lbl.text = " " + str(msg.get("subject", tr("reports.konusuz")))
+	subj_lbl.text = " " + tr(str(msg.get("subject", tr("reports.konusuz"))))
 	subj_lbl.add_theme_font_override("font", FontCinzelBold)
 	subj_lbl.add_theme_font_size_override("font_size", 30)
 	subj_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.45))
@@ -1223,8 +1224,8 @@ func _populate_reports() -> void:
 		var rsig := _report_sig(r)
 		var rtype: String = str(r.get("type", "battle"))
 		var rdata: Dictionary = r.get("data", {}) if typeof(r.get("data")) == TYPE_DICTIONARY else {}
-		var t_name := str(rdata.get("target_name", rdata.get("defender_village_name", ""))).strip_edges()
-		var f_name := str(rdata.get("from_name", rdata.get("attacker_village_name", ""))).strip_edges()
+		var t_name := LocMgrScript.localize_village_name(str(rdata.get("target_name", rdata.get("defender_village_name", "")))).strip_edges()
+		var f_name := LocMgrScript.localize_village_name(str(rdata.get("from_name", rdata.get("attacker_village_name", "")))).strip_edges()
 		var title := tr("Savaş Raporu")
 		var icon := ICON_BATTLE
 		var accent := Color(0.92, 0.36, 0.34)
@@ -1243,7 +1244,7 @@ func _populate_reports() -> void:
 				accent = Color(0.45, 0.78, 1.0)
 			icon = ICON_SPY
 		elif rtype == "spy_incoming":
-			var att_owner := str(rdata.get("attacker_owner", rdata.get("attacker_name", ""))).strip_edges()
+			var att_owner := tr(str(rdata.get("attacker_owner", rdata.get("attacker_name", "")))).strip_edges()
 			var att_from := ("%s (%s)" % [att_owner, f_name]) if (not att_owner.is_empty() and not f_name.is_empty() and att_owner != f_name) else (att_owner if not att_owner.is_empty() else f_name)
 			var all_dead := bool(rdata.get("all_killed", false)) or int(rdata.get("spy_survivors", 0)) <= 0
 			if all_dead:
@@ -1686,8 +1687,8 @@ func _render_battle_report(parent: Control, rep: Dictionary) -> void:
 	# 2. TARAFLAR KARŞILAŞTIRMASI (DUEL CARDS)
 	var att_name: String = str(data.get("attacker_name", tr("Saldıran")))
 	var def_name: String = str(data.get("defender_name", tr("Savunan")))
-	var att_v_name: String = str(data.get("from_name", data.get("attacker_village_name", ""))).strip_edges()
-	var def_v_name: String = str(data.get("target_name", data.get("defender_village_name", ""))).strip_edges()
+	var att_v_name: String = LocMgrScript.localize_village_name(str(data.get("from_name", data.get("attacker_village_name", "")))).strip_edges()
+	var def_v_name: String = LocMgrScript.localize_village_name(str(data.get("target_name", data.get("defender_village_name", "")))).strip_edges()
 	var att_disp := ("%s (%s)" % [att_name, att_v_name]) if (not att_v_name.is_empty() and att_v_name != att_name) else att_name
 	var def_disp := ("%s (%s)" % [def_name, def_v_name]) if (not def_v_name.is_empty() and def_v_name != def_name) else def_name
 
@@ -1856,16 +1857,16 @@ func _make_conquest_card(
 
 	if realm_before >= 0 or realm_after >= 0 or realm_loss_v > 0:
 		if realm_before >= 0:
-			vb.add_child(_make_stat_line("Önceki Güç Alanı:", "%s / %s P" % [_format_number(realm_before), _format_number(realm_cap)], Color(0.76, 0.88, 1.0)))
+			vb.add_child(_make_stat_line(tr("Önceki Güç Alanı:"), "%s / %s P" % [_format_number(realm_before), _format_number(realm_cap)], Color(0.76, 0.88, 1.0)))
 		if realm_loss_v > 0:
-			vb.add_child(_make_stat_line("Kont Hasarı (Azaltılan):", "-%s P" % _format_number(realm_loss_v), Color(1.0, 0.82, 0.34)))
+			vb.add_child(_make_stat_line(tr("Kont Hasarı (Azaltılan):"), "-%s P" % _format_number(realm_loss_v), Color(1.0, 0.82, 0.34)))
 		if conquered:
-			var post_txt := "0 P (Fethedildi!)"
+			var post_txt := tr("auto.reports.0_p_fethedildi")
 			if realm_post_conquest > 0:
-				post_txt = "0 P → Yeni Güç Alanı: %s P (%%30 — Fethedildi!)" % _format_number(realm_post_conquest)
-			vb.add_child(_make_stat_line("Kalan Güç Alanı:", post_txt, Color(0.55, 1.0, 0.65)))
+				post_txt = tr("0 P → Yeni Güç Alanı: %s P (%%30 — Fethedildi!)") % _format_number(realm_post_conquest)
+			vb.add_child(_make_stat_line(tr("Kalan Güç Alanı:"), post_txt, Color(0.55, 1.0, 0.65)))
 		elif realm_after >= 0:
-			vb.add_child(_make_stat_line("Kalan Güç Alanı:", "%s / %s P" % [_format_number(realm_remaining), _format_number(realm_cap)], Color(0.98, 0.64, 0.48)))
+			vb.add_child(_make_stat_line(tr("Kalan Güç Alanı:"), "%s / %s P" % [_format_number(realm_remaining), _format_number(realm_cap)], Color(0.98, 0.64, 0.48)))
 
 		if realm_cap > 0 and (not conquered) and realm_after >= 0:
 			var rpb := ProgressBar.new()
@@ -1910,9 +1911,9 @@ func _make_conquest_card(
 		var cap_note := ""
 		var base_hi := 2250 if has_statue else 2750
 		if drop_max < base_hi:
-			cap_note = " (tavan sınırı: köy puanının yarısı %s P)" % _format_number(realm_half)
+			cap_note = tr("auto.reports.realm_cap_note") % _format_number(realm_half)
 		elif has_statue:
-			cap_note = " (hedefte Anıt var)"
+			cap_note = tr("auto.reports.target_has_monument")
 		var foot := Label.new()
 		foot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		foot.add_theme_font_size_override("font_size", 20)
@@ -2050,7 +2051,7 @@ func _make_army_table_card(header: String, units: Dictionary, losses: Dictionary
 
 		# 3 gösterge: Gönderilen, Kayıp, Kalan
 		var row_sent := _make_stat_line(" Mevcut:", str(total_count), Color(0.70, 0.85, 1.0))
-		var row_lost := _make_stat_line(" Kayıp:", "-%d" % lost_count, Color(1.0, 0.45, 0.45) if lost_count > 0 else Color(0.6, 0.6, 0.6))
+		var row_lost := _make_stat_line(tr("auto.reports.loss_label"), "-%d" % lost_count, Color(1.0, 0.45, 0.45) if lost_count > 0 else Color(0.6, 0.6, 0.6))
 		var row_rem := _make_stat_line(" Kalan:", str(rem_count), Color(0.55, 1.0, 0.65))
 
 		u_vb.add_child(row_sent)
@@ -2114,9 +2115,9 @@ func _make_loot_card(loot: Dictionary, carry_cap: int, dropped_item: Dictionary 
 	res_row.add_theme_constant_override("h_separation", 10)
 	res_row.add_theme_constant_override("v_separation", 8)
 
-	res_row.add_child(_make_res_badge(IconWood, "Odun", w))
-	res_row.add_child(_make_res_badge(IconStone, "Taş", s))
-	res_row.add_child(_make_res_badge(IconIron, "Demir", i))
+	res_row.add_child(_make_res_badge(IconWood, tr("Odun"), w))
+	res_row.add_child(_make_res_badge(IconStone, tr("Taş"), s))
+	res_row.add_child(_make_res_badge(IconIron, tr("Demir"), i))
 	vb.add_child(res_row)
 
 	if not dropped_item.is_empty():
@@ -2322,24 +2323,24 @@ func _render_spy_report(parent: Control, rep: Dictionary) -> void:
 	var sub := Label.new()
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if is_incoming:
-		var att_owner := str(data.get("attacker_owner", data.get("attacker_name", "Düşman"))).strip_edges()
-		var att_v_name := str(data.get("from_name", data.get("attacker_village_name", "Köy"))).strip_edges()
-		var tgt_name := str(data.get("target_name", "Köyünüz")).strip_edges()
+		var att_owner := tr(str(data.get("attacker_owner", data.get("attacker_name", "Düşman")))).strip_edges()
+		var att_v_name := LocMgrScript.localize_village_name(str(data.get("from_name", data.get("attacker_village_name", "Köy")))).strip_edges()
+		var tgt_name := LocMgrScript.localize_village_name(str(data.get("target_name", "Köyünüz"))).strip_edges()
 		if survivors <= 0:
 			sub.text = tr("reports.spy_attack_defended") % [att_owner, att_v_name, tgt_name, losses]
 		else:
 			sub.text = tr("reports.spy_attack_enemy") % [att_owner, att_v_name, tgt_name, survivors, losses, def_spies]
 	elif is_failed:
 		sub.text = tr("reports.spy_attack_failed") % [
-			str(data.get("target_name", "Köy")),
+			LocMgrScript.localize_village_name(str(data.get("target_name", tr("Köy")))),
 			losses,
 			losses
 		]
 	else:
 		sub.text = tr("reports.spy_attack_results") % [
-			str(data.get("target_name", "Köy")),
+			LocMgrScript.localize_village_name(str(data.get("target_name", tr("Köy")))),
 			survivors, losses, def_spies,
-			" (Gizli Sızma)" if creeping else ""
+			tr(" (Gizli Sızma)") if creeping else ""
 		]
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 24)
@@ -2358,7 +2359,7 @@ func _render_spy_report(parent: Control, rep: Dictionary) -> void:
 		parent.add_child(res_card)
 
 	if data.has("units") and typeof(data["units"]) == TYPE_DICTIONARY and not (data["units"] as Dictionary).is_empty():
-		var u_card := _make_army_table_card("Keşfedilen Birlikler (Köy İçi)", data["units"], {}, data["units"], Color(0.2, 0.35, 0.55))
+		var u_card := _make_army_table_card(tr("Keşfedilen Birlikler (Köy İçi)"), data["units"], {}, data["units"], Color(0.2, 0.35, 0.55))
 		parent.add_child(u_card)
 
 	# Binalar ve Seviyeleri (KingsAge: %50+ casus sağ kalımı)
@@ -2386,17 +2387,13 @@ func _render_spy_report(parent: Control, rep: Dictionary) -> void:
 		b_grid.add_theme_constant_override("h_separation", 16)
 		b_grid.add_theme_constant_override("v_separation", 8)
 
-		var b_names := {
-			"main": "Ana Bina", "wood": "Oduncu", "stone": "Taş Ocağı", "iron": "Demir Madeni",
-			"store": "Depo", "farm": "Çiftlik", "barracks": "Kışla", "stable": "Ahır",
-			"garage": "Atölye", "snob": "Köşk", "hide": "Gizli Depo", "wall": "Sur",
-			"statue": "Heykel", "market": "Pazar"
-		}
 		var b_dict: Dictionary = data["buildings"]
 		for b_key in b_dict.keys():
 			var lvl: int = int(b_dict[b_key])
 			if lvl > 0:
-				var tr_name: String = str(b_names.get(b_key, b_key.capitalize()))
+				var ml := Engine.get_main_loop()
+				var gd: Node = (ml as SceneTree).root.get_node_or_null("GameData") if ml is SceneTree else null
+				var tr_name: String = str(gd.call("get_building_name", b_key)) if gd != null and gd.has_method("get_building_name") else tr(str(b_key))
 				var b_lbl := Label.new()
 				b_lbl.text = tr("reports.building_level") % [tr_name, lvl]
 				b_lbl.add_theme_font_size_override("font_size", 24)
@@ -2408,7 +2405,7 @@ func _render_spy_report(parent: Control, rep: Dictionary) -> void:
 
 	# Dışarıdaki birlikler (KingsAge: %70+ casus sağ kalımı ve creeping değilse)
 	if data.has("outside_units") and not (data["outside_units"] as Dictionary).is_empty():
-		var out_card := _make_army_table_card(" Dışarıdaki / Seferdeki Birlikler", data["outside_units"], {}, data["outside_units"], Color(0.45, 0.30, 0.20))
+		var out_card := _make_army_table_card(tr("auto.reports.outside_units"), data["outside_units"], {}, data["outside_units"], Color(0.45, 0.30, 0.20))
 		parent.add_child(out_card)
 
 

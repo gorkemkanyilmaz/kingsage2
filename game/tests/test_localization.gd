@@ -46,14 +46,25 @@ func _run() -> void:
 
 	lm.set_locale("en", false)
 	_check(lm.get_locale() == "en", "set_locale(en)")
-	_check(lm.translate("settings.title") == "⚙️ Ayarlar & Hesap", "en boş çeviri Türkçeye düşer")
-	_check(lm.translate("menu.new_game") == "Yeni Oyun", "en menü metni Türkçeye düşer")
+	_check(lm.translate("settings.title") == "⚙️ Settings & Account", "en ayar başlığı çevrildi")
+	_check(lm.translate("menu.new_game") == "New Game", "en menü metni çevrildi")
 
 	lm.set_locale("de", false)
-	_check(lm.translate("settings.title") == "⚙️ Ayarlar & Hesap", "de boş çeviri Türkçeye düşer")
+	_check(lm.translate("settings.title") == "⚙️ Einstellungen & Konto", "de ayar başlığı çevrildi")
 
 	lm.set_locale("fr", false)
-	_check(lm.translate("settings.title") == "⚙️ Ayarlar & Hesap", "fr boş çeviri Türkçeye düşer")
+	_check(lm.translate("settings.title") == "⚙️ Paramètres et compte", "fr ayar başlığı çevrildi")
+
+	# Harita köyü koruma rozeti tüm dillerde çevrilmeli.
+	var badge_texts := {
+		"tr": "🛡️ Koruma",
+		"en": "🛡️ Protection",
+		"de": "🛡️ Schutz",
+		"fr": "🛡️ Protection",
+	}
+	for code in ["tr", "en", "de", "fr"]:
+		lm.set_locale(code, false)
+		_check(lm.translate("world_map.protection_badge") == badge_texts[code], "koruma rozeti: " + code)
 
 	# Geçersiz dil kodu Türkçeye düşer.
 	lm.set_locale("xx_YY", false)
@@ -72,11 +83,11 @@ func _run() -> void:
 	await process_frame
 	var title = scene.find_child("Title", true, false)
 	var lang_option = scene.find_child("LangOption", true, false)
-	_check(title != null and title.text == "⚙️ Ayarlar & Hesap", "TSCN statik başlık en'de Türkçe fallback")
+	_check(title != null and title.text == "⚙️ Settings & Account", "TSCN statik başlık en'de İngilizce")
 	_check(lang_option != null, "Ayarlar ekranında dil seçici var")
 	lm.set_locale("tr", false)
 	await process_frame
-	_check(title != null and title.text == "⚙️ Ayarlar & Hesap", "Dil değişince TSCN metni güncellendi")
+	_check(title != null and title.text == "⚙️ Ayarlar & Hesap", "Dil değişince TSCN metni Türkçeye döndü")
 
 	# Örnek anahtar kapsamı.
 	for key in [
@@ -94,9 +105,20 @@ func _run() -> void:
 	lm.set_locale("tr", false)
 	_check(lm.translate("Avuç Dolusu Elmas") == "Avuç Dolusu Elmas", "Veri metni takma adı (ürün adı)")
 	lm.set_locale("en", false)
-	_check(lm.translate("Avuç Dolusu Elmas") == "Avuç Dolusu Elmas", "Veri metni takma adı en'de Türkçeye düşer")
+	_check(lm.translate("Avuç Dolusu Elmas") == "Fistful of Diamonds", "Veri metni takma adı en'de çevrildi")
+
+	# Seviye kısaltmaları dile göre doğru üretilmeli.
+	lm.set_locale("tr", false)
+	_check(lm.translate("village.level_short") % 1 == "Sv. 1", "tr seviye kısaltması Sv.")
+	lm.set_locale("en", false)
+	_check(lm.translate("village.level_short") % 1 == "Lvl 1", "en seviye kısaltması Lvl")
+	lm.set_locale("de", false)
+	_check(lm.translate("village.level_short") % 1 == "St. 1", "de seviye kısaltması St.")
+	lm.set_locale("fr", false)
+	_check(lm.translate("village.level_short") % 1 == "Niv. 1", "fr seviye kısaltması Niv.")
 
 	# GameData bina/birim adları ve açıklamaları merkezi olarak yerelleştirilmeli.
+	lm.set_locale("tr", false)
 	var gd = root.get_node_or_null("GameData")
 	_check(gd != null, "GameData autoload yüklü")
 	if gd != null:

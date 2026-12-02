@@ -118,7 +118,7 @@ func _draw() -> void:
 	# --- Alt-sol "bölge" rozeti ---
 	var center_cx := int(((-ox) + size.x * 0.5) / CELL)
 	var center_cy := int(((-oy) + size.y * 0.5) / CELL)
-	var badge_text := "Bölge  %d | %d" % [center_cx, center_cy]
+	var badge_text := tr("worldmap.region_badge") % [center_cx, center_cy]
 	var bw := font.get_string_size(badge_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 30.0
 	var bh := 46.0
 	var bpos := Vector2(24.0, size.y - 24.0 - bh)

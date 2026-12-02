@@ -33,8 +33,12 @@ var _translations: Dictionary = {}
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_load_translations()
-	var saved := _load_saved_locale()
-	_apply_locale(saved if saved in SUPPORTED_LOCALES else FALLBACK_LOCALE, false)
+	var initial_locale := FALLBACK_LOCALE
+	if has_saved_locale():
+		initial_locale = _load_saved_locale()
+	elif DisplayServer.get_name() != "headless":
+		initial_locale = resolve_locale_from_system(OS.get_locale())
+	_apply_locale(initial_locale, false)
 	var tree := get_tree()
 	if tree != null and not tree.node_added.is_connected(_on_node_added):
 		tree.node_added.connect(_on_node_added)
@@ -96,6 +100,37 @@ func _load_translation(code: String) -> Translation:
 	return res as Translation
 
 
+static func resolve_locale_from_system(raw_locale: String) -> String:
+	var raw := str(raw_locale).strip_edges().to_lower().replace("-", "_")
+	if raw.is_empty():
+		return "en"
+	var base: String = str(raw.split("_")[0])
+	if base in SUPPORTED_LOCALES:
+		return base
+	return "en"
+
+
+func has_saved_locale() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(CONFIG_PATH) != OK:
+		return false
+	if not cfg.has_section_key(CONFIG_SECTION, CONFIG_KEY):
+		return false
+	var code := str(cfg.get_value(CONFIG_SECTION, CONFIG_KEY, "")).strip_edges().to_lower().replace("-", "_")
+	var base: String = str(code.split("_")[0])
+	return base in SUPPORTED_LOCALES
+
+
+func get_legal_url(page: String) -> String:
+	var p := str(page).strip_edges().to_lower()
+	if not (p in ["privacy", "terms", "support"]):
+		p = "privacy"
+	var code := _normalize_locale(_current_locale)
+	if code == "tr":
+		return "https://tahtkilic.vercel.app/%s" % p
+	return "https://tahtkilic.vercel.app/%s/%s" % [p, code]
+
+
 func _load_saved_locale() -> String:
 	var cfg := ConfigFile.new()
 	if cfg.load(CONFIG_PATH) != OK:
@@ -122,7 +157,10 @@ func _apply_locale(code: String, persist: bool) -> void:
 	if persist:
 		_save_locale(normalized)
 	locale_changed.emit(normalized)
-	localize_tree(get_tree().root if get_tree() != null else null)
+	if is_inside_tree():
+		var st := get_tree()
+		if st != null:
+			localize_tree(st.root)
 
 
 func _normalize_locale(code: String) -> String:
@@ -179,6 +217,31 @@ func translate(key: String, args: Variant = null) -> String:
 	if args is Dictionary:
 		return out.format(args as Dictionary)
 	return out % [args]
+
+
+## Veri katmanında Türkçe üretilmiş sistem köyü adlarını (haydut köyleri,
+## fethedilen köyler) görüntüleme anında yerelleştirir. Oyuncu adları aynen kalır.
+static func localize_village_name(raw_name: String) -> String:
+	var text := str(raw_name).strip_edges()
+	if text.is_empty():
+		return text
+	var direct := str(TranslationServer.translate(text))
+	if not direct.is_empty() and direct != text:
+		return direct
+	var templates := [
+		["Haydut Köyü Sv.", "auto.lordmodel.haydut_koyu_sv_d"],
+		["Haydut Reisi Sv.", "auto.lordmodel.haydut_reisi_sv_d"],
+	]
+	for pair in templates:
+		var prefix := str(pair[0])
+		if text.begins_with(prefix):
+			var tail := text.substr(prefix.length()).strip_edges()
+			if tail.is_valid_int():
+				var fmt := str(TranslationServer.translate(str(pair[1])))
+				if fmt.contains("%"):
+					return fmt % [int(tail)]
+				return fmt
+	return text
 
 
 ## Kodla oluşturulan bir Control metnini güvenli biçimde ayarlar.

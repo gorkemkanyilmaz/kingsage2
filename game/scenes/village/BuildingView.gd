@@ -143,6 +143,17 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_ui()
+	if not LocalizationManager.locale_changed.is_connected(_on_locale_changed):
+		LocalizationManager.locale_changed.connect(_on_locale_changed)
+
+
+func _on_locale_changed(_locale: String) -> void:
+	if _badge_label == null:
+		return
+	if _last_visual_mode == 0:
+		_badge_label.text = "🔨%d" % (current_level + 1)
+	elif _last_visual_mode == 1:
+		_badge_label.text = tr("village.level_short") % current_level
 
 
 func _build_ui() -> void:
@@ -246,7 +257,7 @@ func _build_ui() -> void:
 	_badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_badge_label.add_theme_font_override("font", preload("res://assets/fonts/Nunito-Bold.ttf"))
 	_badge_label.add_theme_font_size_override("font_size", 22)
-	_badge_label.text = "Sv. 1"
+	_badge_label.text = tr("village.level_short") % 1
 	_level_badge.add_child(_badge_label)
 	add_child(_level_badge)
 
@@ -497,7 +508,7 @@ func _update_visuals(progress_pct: float = 0.0, rem_seconds: int = 0) -> void:
 			if _countdown_pill != null:
 				_countdown_pill.show()
 		elif mode == 1:
-			_badge_label.text = "Sv. %d" % current_level
+			_badge_label.text = tr("village.level_short") % current_level
 			_badge_label.add_theme_color_override("font_color", Color(0.16, 0.12, 0.08))
 			if _name_label != null:
 				_name_label.add_theme_color_override("font_color", Color(0.16, 0.12, 0.08))

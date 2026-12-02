@@ -10,6 +10,7 @@ signal tab_selected(tab_name: String)
 @onready var btn_messages: Button = $HBox/BtnMessages
 @onready var btn_ranking: Button = $HBox/BtnRanking
 @onready var btn_menu: Button = $HBox/BtnMenu
+@onready var dock_texture: TextureRect = $DockTexture
 
 @onready var report_badge: PanelContainer = $HBox/BtnReports/ReportBadge
 @onready var badge_label: Label = $HBox/BtnReports/ReportBadge/BadgeLabel
@@ -20,6 +21,9 @@ signal tab_selected(tab_name: String)
 const FontNunitoBold: Font = preload("res://assets/fonts/Nunito-Bold.ttf")
 const IncomingAttackAlert := preload("res://ui/IncomingAttackAlert.gd")
 const GameLoopScript := preload("res://scripts/core/GameLoop.gd")
+
+const DOCK_ORIGINAL := "res://assets/sprites/ui/bottom_nav_dock_pixel_perfect.png"
+const DOCK_LOCALIZED := "res://assets/sprites/ui/bottom_nav_dock_pixel_perfect_%s.png"
 
 var _alarm_pulse_accum: float = 0.0
 var _alarm_redraw_accum: float = 0.0
@@ -79,6 +83,8 @@ func _refresh_incoming_alarm_state() -> void:
 func _ready() -> void:
 	_style_buttons()
 	_setup_badge_labels()
+	_refresh_dock_texture()
+	_connect_locale_signal()
 	btn_village.pressed.connect(func(): _on_tab_pressed("village", "res://scenes/Village.tscn"))
 	btn_map.pressed.connect(func(): _on_tab_pressed("map", "res://scenes/WorldMap.tscn"))
 	btn_reports.pressed.connect(func():
@@ -275,6 +281,40 @@ func _update_message_badge() -> void:
 		if message_badge_label != null:
 			_setup_badge_labels()
 			message_badge_label.text = str(unread_msg) if unread_msg <= 99 else "99+"
+
+
+# =============================================================================
+#  Yerelleştirilmiş Alt Menü Görseli (Baked-in Artwork)
+# =============================================================================
+
+func _current_locale() -> String:
+	var root = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var lm = root.get_node_or_null("LocalizationManager") if root != null else null
+	return str(lm.get_locale()) if lm != null else "tr"
+
+
+func _connect_locale_signal() -> void:
+	var root = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var lm = root.get_node_or_null("LocalizationManager") if root != null else null
+	if lm != null and lm.has_signal("locale_changed") and not lm.locale_changed.is_connected(_on_locale_changed):
+		lm.locale_changed.connect(_on_locale_changed)
+
+
+func _on_locale_changed(_locale: String) -> void:
+	if is_inside_tree():
+		_refresh_dock_texture()
+
+
+func _refresh_dock_texture() -> void:
+	if dock_texture == null:
+		return
+	var code := _current_locale()
+	if code != "tr":
+		var loc_path := DOCK_LOCALIZED % code
+		if ResourceLoader.exists(loc_path):
+			dock_texture.texture = load(loc_path)
+			return
+	dock_texture.texture = load(DOCK_ORIGINAL)
 
 
 func _style_buttons() -> void:

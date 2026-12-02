@@ -2,6 +2,7 @@ extends Control
 ## Ranking — Oyuncu ve İttifak Gücü Sıralaması (Taht ve Kılıç / Royal Dark-Gold Tema).
 
 const AllianceModelScript := preload("res://scripts/model/AllianceModel.gd")
+const LocMgrScript := preload("res://autoload/LocalizationManager.gd")
 
 const FontCinzelBold = preload("res://assets/fonts/Cinzel-Bold.ttf")
 const FontNunitoBold = preload("res://assets/fonts/Nunito-Bold.ttf")
@@ -458,7 +459,7 @@ func _make_player_row(rank: int, entry: Dictionary, is_player: bool) -> PanelCon
 	var sub_lbl := Label.new()
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_lbl.text = tr("ranking.village_summary") % [
-		str(v_top.get("name", tr("Köy"))),
+		LocMgrScript.localize_village_name(str(v_top.get("name", tr("Köy")))),
 		int(v_top.get("x", 0)),
 		int(v_top.get("y", 0)),
 		v_count

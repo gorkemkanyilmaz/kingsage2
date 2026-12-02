@@ -666,6 +666,7 @@ func _clear_all_platform_notifications() -> void:
 
 func _sync_web_local_timers(items: Array[Dictionary]) -> void:
 	var json_items := JSON.stringify(items)
+	var fallback_title := JSON.stringify(TranslationServer.translate("common.grand_vizier"))
 	var js := """
 		(function() {
 			if (window.__tvkNotifTimers) {
@@ -680,7 +681,7 @@ func _sync_web_local_timers(items: Array[Dictionary]) -> void:
 				var tid = setTimeout(function() {
 					if (!document.hidden) return;
 					try {
-						var n = new Notification(String(it.title || 'Baş Vezir'), {
+						var n = new Notification(String(it.title || %s), {
 							body: String(it.body || ''),
 							tag: String(it.id || 'tvk')
 						});
@@ -698,7 +699,7 @@ func _sync_web_local_timers(items: Array[Dictionary]) -> void:
 				window.__tvkNotifTimers.push(tid);
 			});
 		})();
-	""" % json_items
+	""" % [fallback_title, json_items]
 	JavaScriptBridge.eval(js)
 
 
@@ -724,13 +725,14 @@ func notify_web_background_event(notif_type: String, title: String, body: String
 		"village_id": village_id,
 		"type": notif_type,
 	})
+	var fallback_title := JSON.stringify(TranslationServer.translate("common.grand_vizier"))
 	JavaScriptBridge.eval("""
 		(function() {
 			if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
 			if (!document.hidden) return;
 			var p = %s;
 			try {
-				var n = new Notification(String(p.title || 'Baş Vezir'), { body: String(p.body || ''), tag: String(p.tag || 'tvk') });
+				var n = new Notification(String(p.title || %s), { body: String(p.body || ''), tag: String(p.tag || 'tvk') });
 				n.onclick = function() {
 					try { window.focus(); } catch(e) {}
 					window.__tvkLastOpenedNotif = { route: p.route, village_id: p.village_id, type: p.type };
@@ -738,7 +740,7 @@ func notify_web_background_event(notif_type: String, title: String, body: String
 				};
 			} catch(e) {}
 		})();
-	""" % payload_str)
+	""" % [payload_str, fallback_title])
 
 
 # =============================================================================

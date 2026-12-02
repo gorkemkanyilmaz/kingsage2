@@ -2,6 +2,7 @@ extends Control
 ## WorldMap — Canlı İzometrik Dünya Haritası ve Sefer Sevk Ekranı (Taht ve Kılıç / A-ARAYUZ).
 
 const TravelScript := preload("res://scripts/world/Travel.gd")
+const LocMgrScript := preload("res://autoload/LocalizationManager.gd")
 const ProtectionScript := preload("res://scripts/sim/actions/Protection.gd")
 const Palette := preload("res://themes/Palette.gd")
 const MapVillageViewScript := preload("res://scenes/map/MapVillageView.gd")
@@ -2031,7 +2032,7 @@ func _open_speedup_for_movement(m: Dictionary) -> void:
 	var target_id: Variant = m.get("id", null)
 	var to_id := int(m.get("to_village_id", 0))
 	var tgt_v := _find_any_village(to_id, gs)
-	var title_txt := tr("Ordu Seferi → %s") % str(tgt_v.get("name", tr("Köy #%d") % to_id))
+	var title_txt := tr("Ordu Seferi → %s") % LocMgrScript.localize_village_name(str(tgt_v.get("name", tr("Köy #%d") % to_id)))
 	if sm != null and sm.has_method("open_speedup_modal"):
 		sm.call("open_speedup_modal", self, "march", target_id, title_txt)
 	elif sm != null and sm.has_method("open_market"):
@@ -2158,8 +2159,8 @@ func _refresh_movement_status_bar() -> void:
 		var from_id := int(m.get("from_village_id", m.get("village_id", 0)))
 		var tgt_v := _find_any_village(to_id, gs)
 		var orig_v := _find_any_village(from_id, gs)
-		var tgt_name := str(tgt_v.get("name", tr("Köy #%d") % to_id))
-		var orig_name := str(orig_v.get("name", tr("Köy #%d") % from_id))
+		var tgt_name := LocMgrScript.localize_village_name(str(tgt_v.get("name", tr("Köy #%d") % to_id)))
+		var orig_name := LocMgrScript.localize_village_name(str(orig_v.get("name", tr("Köy #%d") % from_id)))
 
 		var t_lbl := r_rec["title"] as Label
 		var tm_lbl := r_rec["timer"] as Label
@@ -2706,11 +2707,11 @@ func _refresh_movement_detail_content() -> void:
 	var origin_v: Dictionary = _find_any_village(from_id, gs) if gs else {}
 	var target_v: Dictionary = _find_any_village(to_id, gs) if gs else {}
 
-	var orig_name: String = str(origin_v.get("name", tr("Köy")))
+	var orig_name: String = LocMgrScript.localize_village_name(str(origin_v.get("name", tr("Köy"))))
 	var orig_x: int = int(origin_v.get("x", m.get("from_x", 0)))
 	var orig_y: int = int(origin_v.get("y", m.get("from_y", 0)))
 
-	var tgt_name: String = str(target_v.get("name", tr("Hedef")))
+	var tgt_name: String = LocMgrScript.localize_village_name(str(target_v.get("name", tr("Hedef"))))
 	var tgt_x: int = int(target_v.get("x", m.get("to_x", 0)))
 	var tgt_y: int = int(target_v.get("y", m.get("to_y", 0)))
 

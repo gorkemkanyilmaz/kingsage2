@@ -280,6 +280,7 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_active")
 theme_override_styles/hover = SubResource("StyleBoxFlat_tab_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_active")
+autowrap_mode = 2
 metadata/i18n_text = "building_panel.tab_upgrade"
 text = "building_panel.tab_upgrade"
 
@@ -297,6 +298,7 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
 theme_override_styles/hover = SubResource("StyleBoxFlat_tab_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_active")
+autowrap_mode = 2
 metadata/i18n_text = "building_panel.tab_research"
 text = "building_panel.tab_research"
 
@@ -314,6 +316,7 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_styles/normal = SubResource("StyleBoxFlat_tab_inactive")
 theme_override_styles/hover = SubResource("StyleBoxFlat_tab_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_tab_active")
+autowrap_mode = 2
 metadata/i18n_text = "building_panel.tab_train"
 text = "building_panel.tab_train"
 
@@ -721,8 +724,9 @@ theme_override_constants/outline_size = 3
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.95)
 theme_override_constants/shadow_offset_y = 2
 theme_override_fonts/font = ExtResource("7_nunito_bold")
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "Müsait Vatandaş: 0 / 0"
+autowrap_mode = 2
 
 [node name="TrainScroll" type="ScrollContainer" parent="VBox/TrainSection"]
 custom_minimum_size = Vector2(0, 480)

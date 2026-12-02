@@ -261,7 +261,8 @@ func _build_ui() -> void:
 		_shield_badge.add_theme_stylebox_override("panel", _sb_shield_badge)
 
 		var s_lbl := Label.new()
-		s_lbl.text = "🛡️ Koruma"
+		s_lbl.text = tr("world_map.protection_badge")
+		s_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		s_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		s_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		s_lbl.add_theme_font_override("font", FontNunitoBold)
@@ -271,6 +272,8 @@ func _build_ui() -> void:
 		s_lbl.add_theme_color_override("font_color", Color(0.85, 0.96, 1.0))
 		_shield_badge.add_child(s_lbl)
 		add_child(_shield_badge)
+		_shield_badge.resized.connect(_center_shield_badge)
+		_center_shield_badge.call_deferred()
 
 	# 3) Halka: Kendi köyü için Altın halka, İttifak için Mavi halka
 	if is_player or is_alliance_member:
@@ -331,7 +334,7 @@ func _build_ui() -> void:
 	vbox.add_child(_owner_label)
 
 	# Satır 2: Köy İsmi ve Koordinat
-	var v_name: String = tr("Terk Edilmiş Köy") if is_abandoned else str(village_data.get("name", tr("Köy")))
+	var v_name: String = tr("Terk Edilmiş Köy") if is_abandoned else LocalizationManager.localize_village_name(str(village_data.get("name", tr("Köy"))))
 	var vx: int = int(village_data.get("x", 0))
 	var vy: int = int(village_data.get("y", 0))
 
@@ -349,6 +352,11 @@ func _build_ui() -> void:
 
 	_info_card.add_child(vbox)
 	add_child(_info_card)
+
+
+func _center_shield_badge() -> void:
+	if _shield_badge != null:
+		_shield_badge.position.x = (size.x - _shield_badge.size.x) * 0.5
 
 
 func _on_mouse_enter() -> void:

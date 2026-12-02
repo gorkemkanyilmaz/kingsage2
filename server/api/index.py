@@ -2446,7 +2446,7 @@ def merge_world_state(server_w: Optional[Dict[str, Any]], client_raw: Dict[str, 
         int(v.get("id", 0)) for v in s_state["villages"]
         if isinstance(v, dict) and bool(v.get("is_bot", False))
     }
-    # 3. Kuyruklar (queues): aktif oyuncunun kuyrukları client'tan, diğer oyuncularınki server'dan, bot kuyrukları korunur
+    # 3. Kuyruklar (queues): aktif oyuncunun kuyrukları client'tan, diğer oyuncularınki server'dan, süresi dolmuş bot kuyrukları temizlenir
     merged_queues: List[Dict[str, Any]] = []
     seen_q_sigs = set()
     client_has_bot_q = any(
@@ -2454,18 +2454,18 @@ def merge_world_state(server_w: Optional[Dict[str, Any]], client_raw: Dict[str, 
         for q in (c_state.get("queues") or [])
     )
     use_client_bots = client_has_bot_q and c_last >= s_last
-    for q in (s_state.get("queues") or []):
-        if not isinstance(q, dict):
-            continue
-        q_vid = int(q.get("village_id", 0) or 0)
-        if q_vid in acting_vids_now:
-            continue
-        if q_vid in bot_vids_now and use_client_bots:
-            continue
-        q_sig = (q_vid, str(q.get("type", "")), str(q.get("key", "")), int(q.get("finish_unix", 0) or 0))
-        if q_sig not in seen_q_sigs:
-            seen_q_sigs.add(q_sig)
-            merged_queues.append(q)
+
+    def _queue_sig(q_item: Dict[str, Any], vid: int) -> tuple:
+        return (
+            vid,
+            str(q_item.get("type", "")),
+            str(q_item.get("key", "")),
+            int(q_item.get("target_level", 0) or 0),
+            int(q_item.get("count", 0) or 0),
+            int(q_item.get("start_unix", 0) or 0),
+            int(q_item.get("finish_unix", 0) or 0),
+        )
+
     for q in (c_state.get("queues") or []):
         if not isinstance(q, dict):
             continue
@@ -2475,10 +2475,47 @@ def merge_world_state(server_w: Optional[Dict[str, Any]], client_raw: Dict[str, 
             q_vid = vid_remap[q_vid]
             qc["village_id"] = q_vid
         if q_vid in acting_vids_now or (q_vid in bot_vids_now and use_client_bots):
-            q_sig = (q_vid, str(qc.get("type", "")), str(qc.get("key", "")), int(qc.get("finish_unix", 0) or 0))
+            q_sig = _queue_sig(qc, q_vid)
             if q_sig not in seen_q_sigs:
                 seen_q_sigs.add(q_sig)
                 merged_queues.append(qc)
+    for q in (s_state.get("queues") or []):
+        if not isinstance(q, dict):
+            continue
+        q_vid = int(q.get("village_id", 0) or 0)
+        if q_vid in acting_vids_now:
+            continue
+        if q_vid in bot_vids_now:
+            if use_client_bots:
+                continue
+            q_fin = int(q.get("finish_unix", 0) or 0)
+            if q_fin > 0 and q_fin <= now:
+                # Süresi dolmuş bot inşaatını binaya yansıt ve zombi kuyruğu temizle
+                if str(q.get("type", "")) == "build":
+                    q_key = str(q.get("key", "") or "")
+                    tgt_lvl = int(q.get("target_level", 0) or 0)
+                    bv = s_by_id.get(q_vid)
+                    if q_key and tgt_lvl > 0 and isinstance(bv, dict):
+                        blds = bv.setdefault("buildings", {})
+                        if isinstance(blds, dict):
+                            blds[q_key] = max(int(blds.get(q_key, 0) or 0), tgt_lvl)
+                continue
+        q_sig = _queue_sig(q, q_vid)
+        if q_sig not in seen_q_sigs:
+            seen_q_sigs.add(q_sig)
+            merged_queues.append(q)
+
+    # Kuyruk ID'lerinin tüm dünyada benzersiz olmasını garanti et (çakışan bot ID'si oyuncu işini silmesin)
+    max_qid = max([int(qm.get("id", 0) or 0) for qm in merged_queues] + [0])
+    seen_qids = set()
+    for qm in merged_queues:
+        qid = int(qm.get("id", 0) or 0)
+        if qid <= 0 or qid in seen_qids:
+            max_qid += 1
+            qm["id"] = max_qid
+            seen_qids.add(max_qid)
+        else:
+            seen_qids.add(qid)
     s_state["queues"] = merged_queues
 
     # 4. Hareketler (movements)
@@ -4676,12 +4713,27 @@ def store_use_scroll(req: UseScrollRequest, user: Dict[str, Any] = Depends(get_c
                 ]
                 matching_q.sort(key=lambda q: (int(q.get("start_unix", 0) or 0), int(q.get("finish_unix", 0) or 0), int(q.get("id", 0) or 0)))
                 if matching_q:
+                    mq0 = matching_q[0]
+                    mq0_s = int(mq0.get("start_unix", now) or now)
+                    mq0_f = int(mq0.get("finish_unix", now) or now)
+                    if mq0_s > now:
+                        mq0_dur = max(1, mq0_f - mq0_s)
+                        mq0["start_unix"] = now
+                        mq0["finish_unix"] = now + mq0_dur
+                    start_idx = 0
+                    if cat != "build" and getattr(req, "target_id", None) is not None and str(req.target_id).strip() != "":
+                        tgt_s = str(req.target_id).strip()
+                        for qi, qm in enumerate(matching_q):
+                            if str(qm.get("id", "")) == tgt_s or str(qm.get("key", "")) == tgt_s:
+                                start_idx = qi
+                                break
                     pool = scroll_secs
                     saved = 0
-                    for idx_q, q in enumerate(matching_q):
+                    for idx_q in range(start_idx, len(matching_q)):
+                        q = matching_q[idx_q]
                         old_s = int(q.get("start_unix", now) or now)
                         old_f = int(q.get("finish_unix", now) or now)
-                        if idx_q > 0 and saved > 0 and old_s > now:
+                        if idx_q > start_idx and saved > 0 and old_s > now:
                             sh = min(saved, old_s - now)
                             old_s -= sh
                             old_f = max(old_s, old_f - sh)
@@ -4691,12 +4743,17 @@ def store_use_scroll(req: UseScrollRequest, user: Dict[str, Any] = Depends(get_c
                             eff_s = max(now, old_s)
                             cur_rem = max(0, old_f - eff_s)
                             rem_s = min(cur_rem, pool)
-                            new_f = max(1, old_f - rem_s)
+                            new_f = old_f - rem_s
+                            if old_s <= now and cur_rem <= pool:
+                                new_f = min(new_f, now)
+                            elif eff_s > now:
+                                new_f = max(old_s, new_f)
+                            new_f = max(old_s if old_s > now else 1, new_f)
                             q["finish_unix"] = new_f
                             pool -= rem_s
                             saved += rem_s
                             changed_ws = True
-                    # Tamamlanan inşaat kuyruğu öğelerini sunucu köy binalarına da yansıt ki yarışta seviye düşmesin
+                    # Tamamlanan inşaat kuyruğu öğelerini sunucu köy binalarına da yansıt ve kalanları yeniden zincirle
                     if cat == "build":
                         completed_qs = [q for q in matching_q if int(q.get("finish_unix", now + 1) or (now + 1)) <= now]
                         if completed_qs:
@@ -4713,6 +4770,27 @@ def store_use_scroll(req: UseScrollRequest, user: Dict[str, Any] = Depends(get_c
                                             sblds[q_key] = max(cur_l, next_l)
                                         break
                             state["queues"] = [q for q in (state.get("queues") or []) if id(q) not in completed_ids]
+                        rem_builds = [
+                            q for q in (state.get("queues") or [])
+                            if isinstance(q, dict) and int(q.get("village_id", -1) or -1) == target_vid and str(q.get("type", "")) == "build"
+                        ]
+                        rem_builds.sort(key=lambda q: (int(q.get("start_unix", 0) or 0), int(q.get("finish_unix", 0) or 0), int(q.get("id", 0) or 0)))
+                        if rem_builds:
+                            nh = rem_builds[0]
+                            nh_s = int(nh.get("start_unix", now) or now)
+                            nh_f = int(nh.get("finish_unix", now) or now)
+                            if nh_s > now:
+                                nh_dur = max(1, nh_f - nh_s)
+                                nh["start_unix"] = now
+                                nh["finish_unix"] = now + nh_dur
+                            prev_f = int(nh.get("finish_unix", now) or now)
+                            for rq in rem_builds[1:]:
+                                rs = int(rq.get("start_unix", prev_f) or prev_f)
+                                rf = int(rq.get("finish_unix", prev_f) or prev_f)
+                                rdur = max(1, rf - rs)
+                                rq["start_unix"] = prev_f
+                                rq["finish_unix"] = prev_f + rdur
+                                prev_f = prev_f + rdur
             if changed_ws:
                 w_data["last_saved_unix"] = now
                 cursor.execute(
@@ -5498,3 +5576,46 @@ def api_endpoints():
         "source": "fallback",
     }
 # === END TVK REDUNDANCY ENDPOINTS ===
+
+
+def _serve_legal_html(page: str, lang: str = "tr") -> HTMLResponse:
+    code = str(lang or "tr").strip().lower()
+    fname = f"{page}-{code}.html" if code in ("en", "de", "fr") else f"{page}.html"
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    fpath = os.path.join(base_dir, "public", fname)
+    if not os.path.exists(fpath):
+        fpath = os.path.join(base_dir, "public", f"{page}.html")
+    if not os.path.exists(fpath):
+        raise HTTPException(status_code=404, detail="Legal page not found")
+    with open(fpath, "r", encoding="utf-8") as fh:
+        return HTMLResponse(content=fh.read())
+
+
+@app.get("/privacy", response_class=HTMLResponse)
+def legal_privacy_tr():
+    return _serve_legal_html("privacy", "tr")
+
+
+@app.get("/privacy/{lang}", response_class=HTMLResponse)
+def legal_privacy_lang(lang: str):
+    return _serve_legal_html("privacy", lang)
+
+
+@app.get("/terms", response_class=HTMLResponse)
+def legal_terms_tr():
+    return _serve_legal_html("terms", "tr")
+
+
+@app.get("/terms/{lang}", response_class=HTMLResponse)
+def legal_terms_lang(lang: str):
+    return _serve_legal_html("terms", lang)
+
+
+@app.get("/support", response_class=HTMLResponse)
+def legal_support_tr():
+    return _serve_legal_html("support", "tr")
+
+
+@app.get("/support/{lang}", response_class=HTMLResponse)
+def legal_support_lang(lang: str):
+    return _serve_legal_html("support", lang)

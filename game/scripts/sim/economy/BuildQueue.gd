@@ -363,15 +363,14 @@ static func advance(state: Dictionary, now_unix: int) -> Array:
 			break
 		var vid := int(item.get("village_id", -1))
 		var village := _village_of(state, vid)
-		var item_id := int(item.get("id", -1))
 		if village.is_empty() or bool(village.get("is_bandit", false)):
 			# Köy artık yok veya statik haydut köyü → öğeyi sessizce düşür (tutarlılık).
-			_remove_by_id(q, item_id)
+			_remove_item(q, item)
 			continue
 		var key := str(item.get("key", ""))
 		var level := int(item.get("target_level", 0))
 		VM.set_building_level(village, key, level)  # puan + Güç Alanı tavanını tazeler
-		_remove_by_id(q, item_id)
+		_remove_item(q, item)
 		touched_vids[vid] = true
 		events.append({
 			"type": "building_completed",
@@ -409,10 +408,39 @@ static func _next_completable(q: Array, now_unix: int) -> Dictionary:
 	return best
 
 
+static func _remove_item(q: Array, target: Dictionary) -> bool:
+	for i in range(q.size()):
+		var item = q[i]
+		if typeof(item) == TYPE_DICTIONARY and is_same(item, target):
+			q.remove_at(i)
+			return true
+	var tgt_id := int(target.get("id", -1))
+	var tgt_vid := int(target.get("village_id", -1))
+	var tgt_type := str(target.get("type", TYPE))
+	var tgt_key := str(target.get("key", ""))
+	var tgt_lvl := int(target.get("target_level", -1))
+	var tgt_fin := int(target.get("finish_unix", -1))
+	for i in range(q.size()):
+		var item = q[i]
+		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		var d := item as Dictionary
+		if int(d.get("id", -2)) == tgt_id \
+				and int(d.get("village_id", -2)) == tgt_vid \
+				and str(d.get("type", "")) == tgt_type \
+				and str(d.get("key", "")) == tgt_key \
+				and int(d.get("target_level", -2)) == tgt_lvl \
+				and int(d.get("finish_unix", -2)) == tgt_fin:
+			q.remove_at(i)
+			return true
+	return false
+
+
 static func _remove_by_id(q: Array, item_id: int) -> bool:
 	for i in range(q.size()):
 		var item = q[i]
-		if typeof(item) == TYPE_DICTIONARY and int((item as Dictionary).get("id", -1)) == item_id:
+		if typeof(item) == TYPE_DICTIONARY and int((item as Dictionary).get("id", -1)) == item_id \
+				and str((item as Dictionary).get("type", "")) == TYPE:
 			q.remove_at(i)
 			return true
 	return false
@@ -445,7 +473,8 @@ static func cancel_build(state: Dictionary, village_id: int, item_id: int, refun
 	for i in range(q.size()):
 		var item = q[i]
 		if typeof(item) == TYPE_DICTIONARY and int((item as Dictionary).get("id", -1)) == item_id \
-				and int((item as Dictionary).get("village_id", -1)) == village_id:
+				and int((item as Dictionary).get("village_id", -1)) == village_id \
+				and str((item as Dictionary).get("type", "")) == TYPE:
 			idx = i
 			break
 	if idx < 0:

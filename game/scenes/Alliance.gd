@@ -2,6 +2,7 @@ extends Control
 ## Alliance — İttifak Yönetim ve Canlı Sohbet Ekranı (Taht ve Kılıç / docs/12).
 
 const AllianceModelScript := preload("res://scripts/model/AllianceModel.gd")
+const LocMgrScript := preload("res://autoload/LocalizationManager.gd")
 const FontNunitoRegular := preload("res://assets/fonts/Nunito-Regular.ttf")
 const FontNunitoBold := preload("res://assets/fonts/Nunito-Bold.ttf")
 const FontCinzelBold := preload("res://assets/fonts/Cinzel-Bold.ttf")
@@ -905,7 +906,7 @@ func _is_ugc_blocked(blocked_arr: Array, sender_name: String) -> bool:
 
 func _mask_profanity(raw: String) -> String:
 	var rx := RegEx.new()
-	if rx.compile("(?i)\\b(amk|aq|mk|sikim|siktir|orospu|piç|yarrak|götveren|oç|fuck|fucking|shit|bitch|asshole)\\b") != OK:
+	if rx.compile("(?i)\\b(amk|aq|mk|sikim|siktir|orospu|piç|yarrak|götveren|oç|fuck|fucking|shit|bitch|asshole|scheisse|scheiße|arschloch|hurensohn|wichser|putain|merde|connard|salope)\\b") != OK:
 		return raw
 	return rx.sub(raw, "***", true)
 
@@ -1833,7 +1834,7 @@ func _open_player_profile_modal(gs: Node, target_name: String, pending_alliance_
 			v_list.add_child(row_c)
 			var rl := Label.new()
 			rl.text = tr("alliance.village_coords_points") % [
-				str(tv.get("name", tr("Köy"))),
+				LocMgrScript.localize_village_name(str(tv.get("name", tr("Köy")))),
 				int(tv.get("x", 0)),
 				int(tv.get("y", 0)),
 				int(tv.get("points", 0))

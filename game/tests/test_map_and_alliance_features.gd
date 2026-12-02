@@ -1,13 +1,18 @@
 extends SceneTree
 
 const MovementScript := preload("res://scripts/sim/actions/Movement.gd")
-const MapVillageViewScript := preload("res://scenes/map/MapVillageView.gd")
-const ResourceBarScript := preload("res://ui/ResourceBar.gd")
 
 var _pass_count := 0
 var _fail_count := 0
 
 func _init() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	await process_frame
+	var lm = root.get_node_or_null("LocalizationManager")
+	if lm != null:
+		lm.set_locale("tr", false)
 	print("--- TEST MAP AND ALLIANCE FEATURES START ---")
 	_test_shield_badge_placement()
 	_test_alliance_attack_restriction()
@@ -39,7 +44,7 @@ func _test_shield_badge_placement() -> void:
 		"is_bot": false
 	}
 
-	var view = MapVillageViewScript.new()
+	var view = load("res://scenes/map/MapVillageView.gd").new()
 	root.add_child(view)
 	view.setup(v_data, true, false, "ASLAN")
 
@@ -57,7 +62,8 @@ func _test_shield_badge_placement() -> void:
 		if lbl != null:
 			var font_size = lbl.get_theme_font_size("font_size")
 			_assert(font_size >= 18, "Shield font size is enlarged (font_size=%d >= 18)" % font_size)
-			_assert(lbl.text.contains("Koruma"), "Shield label text has 'Koruma'")
+			var expected_badge: String = TranslationServer.translate("world_map.protection_badge")
+			_assert(expected_badge != "world_map.protection_badge" and lbl.text == expected_badge, "Shield label text is localized (world_map.protection_badge -> '%s')" % expected_badge)
 
 	var aura: Panel = view._shield_aura
 	_assert(aura != null, "Shield aura panel exists")

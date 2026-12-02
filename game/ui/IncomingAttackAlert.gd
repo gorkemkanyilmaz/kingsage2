@@ -2,6 +2,7 @@ extends RefCounted
 ## IncomingAttackAlert — Düşman saldırısı algılama, Baş Vezir panik uyarısı ve canlı geri sayım yardımcısı.
 
 const TexVizier := preload("res://assets/sprites/ui/tutorial/vizier_portrait.png")
+const LocMgrScript := preload("res://autoload/LocalizationManager.gd")
 const FontCinzelBold := preload("res://assets/fonts/Cinzel-Bold.ttf")
 const FontNunitoBold := preload("res://assets/fonts/Nunito-Bold.ttf")
 const FontNunitoSemiBold := preload("res://assets/fonts/Nunito-SemiBold.ttf")
@@ -126,10 +127,10 @@ static func get_incoming_attacks(gs: Node, now_unix: int, only_village_id: int =
 		var attacker_name := str(m.get("owner", from_v.get("owner", TranslationServer.translate("Düşman Lord")))).strip_edges()
 		if attacker_name.is_empty():
 			attacker_name = TranslationServer.translate("Düşman Lord")
-		var from_v_name := str(from_v.get("name", TranslationServer.translate("Köy #%d") % from_id))
+		var from_v_name := LocMgrScript.localize_village_name(str(from_v.get("name", TranslationServer.translate("Köy #%d") % from_id)))
 		var from_x := int(m.get("from_x", from_v.get("x", 0)))
 		var from_y := int(m.get("from_y", from_v.get("y", 0)))
-		var to_v_name := str(to_v.get("name", TranslationServer.translate("Köyünüz")))
+		var to_v_name := LocMgrScript.localize_village_name(str(to_v.get("name", TranslationServer.translate("Köyünüz"))))
 
 		result.append({
 			"sig": sig,

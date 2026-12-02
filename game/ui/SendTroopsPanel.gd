@@ -5,6 +5,7 @@ signal movement_dispatched(type: String, target_id: int)
 signal closed()
 
 const MovementScript := preload("res://scripts/sim/actions/Movement.gd")
+const LocMgrScript := preload("res://autoload/LocalizationManager.gd")
 const RulesEngineScript := preload("res://scripts/rules/RulesEngine.gd")
 const TravelScript := preload("res://scripts/world/Travel.gd")
 const ProtectionScript := preload("res://scripts/sim/actions/Protection.gd")
@@ -314,7 +315,7 @@ func show_target(from_v: Dictionary, to_v: Dictionary) -> void:
 
 
 func _populate_target_info() -> void:
-	var to_name: String = str(_to_village.get("name", tr("Köy")))
+	var to_name: String = LocMgrScript.localize_village_name(str(_to_village.get("name", tr("Köy"))))
 	var to_x: int = int(_to_village.get("x", 0))
 	var to_y: int = int(_to_village.get("y", 0))
 	var from_x: int = int(_from_village.get("x", 0))
@@ -794,8 +795,8 @@ func _fmt_shield_duration(secs: int) -> String:
 	if days > 0:
 		return tr("%d gün %d sa") % [days, hrs]
 	if hrs > 0:
-		return "%d sa %d dk" % [hrs, mins]
-	return "%d dk" % maxi(1, mins)
+		return tr("auto.time.hm") % [hrs, mins]
+	return tr("auto.time.m") % maxi(1, mins)
 
 
 func _show_vizier_protection_warning(attack_type: String, remaining_secs: int) -> void:

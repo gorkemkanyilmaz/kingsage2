@@ -5,6 +5,7 @@ const FontCinzelBold := preload("res://assets/fonts/Cinzel-Bold.ttf")
 const FontNunitoBold := preload("res://assets/fonts/Nunito-Bold.ttf")
 const FontNunitoSemiBold := preload("res://assets/fonts/Nunito-SemiBold.ttf")
 const GameLoopScript := preload("res://scripts/core/GameLoop.gd")
+const RulesEngineScript := preload("res://scripts/rules/RulesEngine.gd")
 const IconDiamond := preload("res://assets/sprites/ui/nano_banana/sharp_icon_diamond.png")
 const IconScrollBuild := preload("res://assets/sprites/ui/nano_banana/sharp_scroll_build.png")
 const IconScrollTrain := preload("res://assets/sprites/ui/nano_banana/sharp_scroll_train.png")
@@ -421,7 +422,16 @@ func _refresh_all() -> void:
 			"train": def_title = tr("⚔️ Asker Eğitimi")
 			"research": def_title = tr("🔬 Birim Araştırması")
 			"march": def_title = tr("🐴 Ordu / Kervan Seferi")
-		_task_title_lbl.text = _title_text if not _title_text.is_empty() else def_title
+		var resolved_title := _title_text if not _title_text.is_empty() else def_title
+		if _category == "build":
+			var head_b := _find_target_item()
+			if not head_b.is_empty():
+				var b_key := str(head_b.get("key", ""))
+				var tgt_lvl := int(head_b.get("target_level", 1))
+				var b_data := RulesEngineScript.building_data(b_key)
+				var b_name := str(b_data.get("name", b_key))
+				resolved_title = tr("%s (Sv. %d)") % [b_name, tgt_lvl]
+		_task_title_lbl.text = resolved_title
 	_update_live_timer()
 	_populate_rows()
 
@@ -448,6 +458,23 @@ func _find_target_item() -> Dictionary:
 		return {}
 	else:
 		var vid := int(gs.active_village_id)
+		if _category == "build":
+			var builds: Array = []
+			for q in gs.queues:
+				if typeof(q) == TYPE_DICTIONARY and int((q as Dictionary).get("village_id", -1)) == vid and str((q as Dictionary).get("type", "")) == "build":
+					builds.append(q)
+			if builds.is_empty():
+				return {}
+			builds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+				var sa := int(a.get("start_unix", 0))
+				var sb := int(b.get("start_unix", 0))
+				if sa != sb:
+					return sa < sb
+				var fa := int(a.get("finish_unix", 0))
+				var fb := int(b.get("finish_unix", 0))
+				return fa < fb if fa != fb else int(a.get("id", 0)) < int(b.get("id", 0))
+			)
+			return builds[0] as Dictionary
 		for q in gs.queues:
 			if typeof(q) != TYPE_DICTIONARY:
 				continue
@@ -514,7 +541,7 @@ func _populate_rows() -> void:
 		var secs := int(s.get("seconds", 600))
 		var cost := int(s.get("cost_diamonds", 5))
 		var owned := _get_scroll_count(s_id)
-		var short_dur := "1 Saat" if secs >= 3600 else ("%d Dk" % (secs / 60))
+		var short_dur := tr("1 Saat") if secs >= 3600 else tr("auto.time.m") % (secs / 60)
 
 		var row_card := PanelContainer.new()
 		var r_sb := StyleBoxFlat.new()
@@ -532,7 +559,7 @@ func _populate_rows() -> void:
 		hb.add_theme_constant_override("separation", 12)
 		row_card.add_child(hb)
 
-		var tier_txt := "1 SA" if secs >= 3600 else ("%d DK" % (secs / 60))
+		var tier_txt := tr("1 SAAT") if secs >= 3600 else (tr("%d DK") % (secs / 60))
 		var tier_col := Color(1.0, 0.86, 0.34) if secs >= 3600 else (Color(0.54, 0.88, 1.0) if secs >= 1800 else Color(0.68, 0.94, 0.64))
 		var ic_box := PanelContainer.new()
 		ic_box.custom_minimum_size = Vector2(64, 64)
@@ -758,9 +785,14 @@ func _on_use_scroll_pressed(scroll_id: String, _skip_busy_guard: bool = false) -
 	if sm == null or not sm.has_method("apply_scroll_to_queue"):
 		_show_status(tr("Hızlandırma servisi hazır değil."), false)
 		return
-	var res = sm.call("apply_scroll_to_queue", scroll_id, _category, _target_id)
+	var target_for_apply: Variant = _target_id
+	if _category == "build":
+		var cur_head := _find_target_item()
+		if not cur_head.is_empty():
+			target_for_apply = cur_head.get("id", _target_id)
+	var res = sm.call("apply_scroll_to_queue", scroll_id, _category, target_for_apply)
 	if typeof(res) == TYPE_DICTIONARY and bool((res as Dictionary).get("ok", false)):
-		if (_target_id != null and bool((res as Dictionary).get("completed", false))) or _find_target_item().is_empty():
+		if (_category != "build" and _target_id != null and bool((res as Dictionary).get("completed", false))) or _find_target_item().is_empty():
 			call_deferred("queue_free")
 			return
 		var sec := int((res as Dictionary).get("reduced_seconds", 0))

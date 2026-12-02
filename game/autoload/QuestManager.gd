@@ -308,19 +308,6 @@ const QUEST_DEFS: Array[Dictionary] = [
 		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] [b]Casuslar[/b] savaşmazlar; tek görevleri düşman köylerin içindeki kaynakları, bina seviyelerini ve savunma birliklerini gizlice gözlemleyip rapor getirmektir. Ayrıca köyünüzde duran casuslar düşman casuslarını yakalar!"
 	},
 	{
-		"id": "q_spy_mission",
-		"icon": "👁️",
-		"category": "HARİTA OPERASYONU",
-		"title": "Düşman Gözetleme (Casusluk Yap)",
-		"target": 1,
-		"check_type": "stat_min",
-		"stat_key": "spies_total",
-		"goto_type": "map",
-		"goto_target": "",
-		"reward": {"wood": 2200, "stone": 2200, "iron": 1800},
-		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] artık haritada gözlerimiz var! [b]Dünya Haritası[/b]'na geçin, komşu bir köye (Barbar veya rakip) dokunun ve [b]yalnızca Casus[/b] seçerek bir [b]Casusluk Seferi[/b] başlatın."
-	},
-	{
 		"id": "q_research_axe",
 		"icon": "🪓",
 		"category": "SALDIRI HAZIRLIĞI",
@@ -373,19 +360,6 @@ const QUEST_DEFS: Array[Dictionary] = [
 		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] haritadaki [b]Haydut Köylerine[/b] saldırıp zafer kazandığınızda hem ganimet hem de Lordunuz için yeni [b]ekipmanlar[/b] bulma şansı elde edersiniz! [b]Ne kadar yüksek seviyeli Haydut Köyü yenerseniz, nadir ekipman düşme şansı o kadar artar.[/b]"
 	},
 	{
-		"id": "q_raid_mission",
-		"icon": "💰",
-		"category": "SAVAŞ VE GANİMET",
-		"title": "İlk Ganimet Seferini Başlat (Saldırı)",
-		"target": 1,
-		"check_type": "stat_min",
-		"stat_key": "raids_total",
-		"goto_type": "map",
-		"goto_target": "",
-		"reward": {"wood": 2800, "stone": 2800, "iron": 2400},
-		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] komşularınızdan ganimet (yağma) elde etmenin yolu [b]Saldır[/b] emrinden geçer! Ordunuz savaşı kazandığında sağ kalan birlikler düşman deposundan otomatik olarak [b]hammadde yağmalar[/b]. Haritadan bir köye [b]Saldır[/b] gönderin!"
-	},
-	{
 		"id": "q_attack_mission",
 		"icon": "⚔️",
 		"category": "SAVAŞ VE FETİH",
@@ -424,18 +398,6 @@ const QUEST_DEFS: Array[Dictionary] = [
 		"goto_target": "bow",
 		"reward": {"wood": 4200, "stone": 4200, "iron": 3800},
 		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] surların ardını delecek ve kalemizi koruyacak [b]Okçu[/b] birliği için [b]Kışla Seviye 5[/b] şarttır. Kışla'yı yükseltip Okçu birimini araştırın."
-	},
-	{
-		"id": "q_train_axe_bow",
-		"icon": "🏹",
-		"category": "ORDU ÇEŞİTLİLİĞİ",
-		"title": "Baltacı & Okçu Birliği (30 Asker)",
-		"target": 30,
-		"check_type": "axe_bow_count",
-		"goto_type": "barracks_train",
-		"goto_target": "bow",
-		"reward": {"wood": 4500, "stone": 4500, "iron": 4000},
-		"vizier_desc": "[b][color=#FFD86B]Lordum,[/color][/b] [b]Baltacı[/b] (Kışla Sv.2) saldırı ordularının ağır yumruğudur; [b]Okçu[/b] (Kışla Sv.5) ise sur ardındaki savunmayı ateş yağmuruna tutar. Baltacı ve Okçu toplamınızı [b]30[/b]'a çıkarın!"
 	},
 	{
 		"id": "q_join_or_create_alliance",
@@ -1301,17 +1263,17 @@ func claim_quest(quest_id: String, gs_override: Node = null) -> bool:
 
 	var toast_parts: Array[String] = []
 	if add_d > 0:
-		toast_parts.append("+%s Elmas" % _fmt_num(add_d))
+		toast_parts.append(tr("+%s Elmas") % _fmt_num(add_d))
 	if add_w > 0:
-		toast_parts.append("+%s Odun" % _fmt_num(add_w))
+		toast_parts.append(tr("auto.questmanager.s_odun") % _fmt_num(add_w))
 	if add_s > 0:
-		toast_parts.append("+%s Taş" % _fmt_num(add_s))
+		toast_parts.append(tr("+%s Taş") % _fmt_num(add_s))
 	if add_i > 0:
-		toast_parts.append("+%s Demir" % _fmt_num(add_i))
+		toast_parts.append(tr("auto.questmanager.s_demir") % _fmt_num(add_i))
 	if add_d > 0 and add_w == 0 and add_s == 0 and add_i == 0:
-		_show_toast("💎 Premium Görev Ödülü Alındı: %s!" % "  ".join(toast_parts))
+		_show_toast(tr("💎 Premium Görev Ödülü Alındı: %s!") % "  ".join(toast_parts))
 	else:
-		_show_toast("🎁 Görev Ödülü Alındı: %s" % "  ".join(toast_parts))
+		_show_toast(tr("🎁 Görev Ödülü Alındı: %s") % "  ".join(toast_parts))
 
 	if _open_modal_quest_id == quest_id:
 		close_quest_modal()
@@ -2196,16 +2158,16 @@ func open_quest_modal(quest_id: String) -> void:
 				slot_parts.append("%s %s %d/1" % [tick_0, lbl_s, 1 if met_s else 0])
 			else:
 				var tick_p := "[color=#66FF88]✓[/color]" if met_s else "[color=#FF9966]○[/color]"
-				var cur_str := ("(+%d)" % plus_s) if eq_s else "(Boş)"
+				var cur_str := ("(+%d)" % plus_s) if eq_s else tr("questmanager.empty_slot")
 				slot_parts.append("%s %s %s %d/1" % [tick_p, lbl_s, cur_str, 1 if met_s else 0])
-		var hdr_s := "[b]Ekipman Durumu:[/b]\n" if min_p <= 0 else ("[b]Set +%d Durumu:[/b]\n" % min_p)
+		var hdr_s := ("[b]%s[/b]\n" % tr("questmanager.equipment_status")) if min_p <= 0 else ("[b]%s[/b]\n" % (tr("questmanager.set_status") % min_p))
 		req_text = hdr_s + "   •   ".join(slot_parts)
 	elif c_type_m == "lord_rare_equipped":
 		var has_r := _has_rare_lord_item_equipped(gs)
 		if has_r:
-			req_text = "[b]Nadir Eşya Durumu:[/b]  [color=#66FF88]✓ Nadir Ekipman Kuşanıldı (1/1)[/color]"
+			req_text = "[b]%s[/b]  [color=#66FF88]✓ %s[/color]" % [tr("questmanager.rare_status"), tr("questmanager.rare_equipped")]
 		else:
-			req_text = "[b]Nadir Eşya Durumu:[/b]  [color=#FF9966]○ Nadir Eşya 0/1[/color]  —  [color=#66F2FF]Sv.6+ Haydut Köylerinden düşer[/color]"
+			req_text = "[b]%s[/b]  [color=#FF9966]○ %s[/color]  —  [color=#66F2FF]%s[/color]" % [tr("questmanager.rare_status"), tr("questmanager.rare_not_equipped"), tr("questmanager.rare_drop_hint")]
 	else:
 		var bk := str(q.get("building_key", ""))
 		if bk.is_empty() and str(q.get("goto_type", "")) == "building":
@@ -2223,11 +2185,11 @@ func open_quest_modal(quest_id: String) -> void:
 						continue
 					var rl := int((node as Dictionary).get("level", 1))
 					var rc := int((node as Dictionary).get("current", 0))
-					var rname := str(RulesEngineScript.building_data(rk).get("name", rk))
+					var rname := tr(str(RulesEngineScript.building_data(rk).get("name", rk)))
 					var tick := "[color=#66FF88]✓[/color]" if rc >= rl else "[color=#FF9966]•[/color]"
-					parts.append("%s %s Sv.%d (%d/%d)" % [tick, rname, rl, mini(rc, rl), rl])
+					parts.append("%s %s %s (%d/%d)" % [tick, rname, tr("village.level_short") % rl, mini(rc, rl), rl])
 				if not parts.is_empty():
-					req_text = "[b]Önkoşullar:[/b]  " + "   |   ".join(parts)
+					req_text = "[b]%s[/b]  " % tr("questmanager.prerequisites") + "   |   ".join(parts)
 
 	_modal_req_label.text = req_text
 	_modal_req_label.visible = not req_text.is_empty()
@@ -2254,7 +2216,7 @@ func open_quest_modal(quest_id: String) -> void:
 	_modal_reward_row.add_child(rw_title)
 
 	if rew_d > 0:
-		_add_reward_pill(IconDiamond, rew_d, " Elmas", Color(0.64, 0.96, 1.0))
+		_add_reward_pill(IconDiamond, rew_d, tr("common.diamond_suffix"), Color(0.64, 0.96, 1.0))
 	if int(rew.get("wood", 0)) > 0:
 		_add_reward_pill(IconWood, int(rew.get("wood", 0)))
 	if int(rew.get("stone", 0)) > 0:
@@ -2340,7 +2302,7 @@ func close_quest_modal() -> void:
 
 
 func _bname(b_key: String) -> String:
-	return str(RulesEngineScript.building_data(b_key).get("name", b_key))
+	return tr(str(RulesEngineScript.building_data(b_key).get("name", b_key)))
 
 
 func _append_building_or_prereq_actions(out: Array, bld: Dictionary, bk: String, req_lvl: int) -> void:
@@ -2375,7 +2337,7 @@ func _append_building_or_prereq_actions(out: Array, bld: Dictionary, bk: String,
 				if mk.is_empty():
 					continue
 				out.append({
-					"label": "🏛️ %s Binasına Git (Sv.%d/%d) ➔" % [_bname(mk), mcur, ml],
+					"label": tr("🏛️ %s Binasına Git (Sv.%d/%d) ➔") % [_bname(mk), mcur, ml],
 					"type": "building",
 					"target": mk,
 				})
@@ -2384,13 +2346,13 @@ func _append_building_or_prereq_actions(out: Array, bld: Dictionary, bk: String,
 					break
 			return
 		out.append({
-			"label": "🏛️ %s Binasına Git ➔" % bname,
+			"label": tr("🏛️ %s Binasına Git ➔") % bname,
 			"type": "building",
 			"target": bk,
 		})
 	elif cur_lvl < req_lvl:
 		out.append({
-			"label": "🏛️ %s Binasına Git (Sv.%d/%d) ➔" % [bname, cur_lvl, req_lvl],
+			"label": tr("🏛️ %s Binasına Git (Sv.%d/%d) ➔") % [bname, cur_lvl, req_lvl],
 			"type": "building",
 			"target": bk,
 		})
@@ -2413,39 +2375,39 @@ func get_pending_navigation_actions(quest_or_id, gs_override: Node = null) -> Ar
 		"wood_stone_levels":
 			if _max_building_level(p_vills, "wood") < 3:
 				out.append({
-					"label": "🪓 Oduncu Kampına Git (Sv.%d/3) ➔" % int(bld.get("wood", 0)),
+					"label": tr("🪓 Oduncu Kampına Git (Sv.%d/3) ➔") % int(bld.get("wood", 0)),
 					"type": "building",
 					"target": "wood",
 				})
 			if _max_building_level(p_vills, "stone") < 2:
 				out.append({
-					"label": "🪨 Taş Ocağına Git (Sv.%d/2) ➔" % int(bld.get("stone", 0)),
+					"label": tr("🪨 Taş Ocağına Git (Sv.%d/2) ➔") % int(bld.get("stone", 0)),
 					"type": "building",
 					"target": "stone",
 				})
 		"storage_farm_3":
 			if _max_building_level(p_vills, "storage") < 3:
 				out.append({
-					"label": "🏛️ Depo Binasına Git (Sv.%d/3) ➔" % int(bld.get("storage", 0)),
+					"label": tr("🏛️ Depo Binasına Git (Sv.%d/3) ➔") % int(bld.get("storage", 0)),
 					"type": "building",
 					"target": "storage",
 				})
 			if _max_building_level(p_vills, "farm") < 3:
 				out.append({
-					"label": "🏛️ Değirmen Binasına Git (Sv.%d/3) ➔" % int(bld.get("farm", 0)),
+					"label": tr("🏛️ Değirmen Binasına Git (Sv.%d/3) ➔") % int(bld.get("farm", 0)),
 					"type": "building",
 					"target": "farm",
 				})
 		"storage_farm_4":
 			if _max_building_level(p_vills, "storage") < 4:
 				out.append({
-					"label": "🏛️ Depo Binasına Git (Sv.%d/4) ➔" % int(bld.get("storage", 0)),
+					"label": tr("🏛️ Depo Binasına Git (Sv.%d/4) ➔") % int(bld.get("storage", 0)),
 					"type": "building",
 					"target": "storage",
 				})
 			if _max_building_level(p_vills, "farm") < 4:
 				out.append({
-					"label": "🏛️ Değirmen Binasına Git (Sv.%d/4) ➔" % int(bld.get("farm", 0)),
+					"label": tr("🏛️ Değirmen Binasına Git (Sv.%d/4) ➔") % int(bld.get("farm", 0)),
 					"type": "building",
 					"target": "farm",
 				})
@@ -2456,48 +2418,48 @@ func get_pending_navigation_actions(quest_or_id, gs_override: Node = null) -> Ar
 			if int(bld.get("barracks", 0)) < req_b_lvl:
 				_append_building_or_prereq_actions(out, bld, "barracks", req_b_lvl)
 			else:
-				var u_rname := str(RulesEngineScript.unit_data(u_rk).get("name", u_rk))
+				var u_rname := tr(str(RulesEngineScript.unit_data(u_rk).get("name", u_rk)))
 				out.append({
-					"label": "🔍 Kışla (%s Araştır) ➔" % u_rname,
+					"label": tr("🔍 Kışla (%s Araştır) ➔") % u_rname,
 					"type": "barracks_research",
 					"target": u_rk,
 				})
 		"spy_prereq":
 			if _max_building_level(p_vills, "barracks") < 4:
 				out.append({
-					"label": "🏛️ Kışla Geliştir (Sv.%d/4) ➔" % int(bld.get("barracks", 0)),
+					"label": tr("🏛️ Kışla Geliştir (Sv.%d/4) ➔") % int(bld.get("barracks", 0)),
 					"type": "building",
 					"target": "barracks",
 				})
 			if not _any_village_researched(p_vills, "spy"):
 				out.append({
-					"label": "🔍 Kışla (Casus Araştır) ➔",
+					"label": tr("🔍 Kışla (Casus Araştır) ➔"),
 					"type": "barracks_research",
 					"target": "spy",
 				})
 		"res_all_level":
 			var rl := int(q.get("req_level", 6))
 			if _max_building_level(p_vills, "wood") < rl:
-				out.append({"label": "🪓 Oduncu Kampı (Sv.%d/%d) ➔" % [int(bld.get("wood", 0)), rl], "type": "building", "target": "wood"})
+				out.append({"label": tr("🪓 Oduncu Kampı (Sv.%d/%d) ➔") % [int(bld.get("wood", 0)), rl], "type": "building", "target": "wood"})
 			if _max_building_level(p_vills, "stone") < rl:
-				out.append({"label": "🪨 Taş Ocağı (Sv.%d/%d) ➔" % [int(bld.get("stone", 0)), rl], "type": "building", "target": "stone"})
+				out.append({"label": tr("🪨 Taş Ocağı (Sv.%d/%d) ➔") % [int(bld.get("stone", 0)), rl], "type": "building", "target": "stone"})
 			if _max_building_level(p_vills, "iron") < rl:
-				out.append({"label": "⛏️ Maden Ocağı (Sv.%d/%d) ➔" % [int(bld.get("iron", 0)), rl], "type": "building", "target": "iron"})
+				out.append({"label": tr("⛏️ Maden Ocağı (Sv.%d/%d) ➔") % [int(bld.get("iron", 0)), rl], "type": "building", "target": "iron"})
 		"unit_prereq":
 			var req_b := maxi(1, int(q.get("req_barracks", 1)))
 			var uk_p := str(q.get("unit_key", "spear"))
 			if int(bld.get("barracks", 0)) < req_b:
 				_append_building_or_prereq_actions(out, bld, "barracks", req_b)
 			if not _any_village_researched(p_vills, uk_p):
-				var uname_p := str(RulesEngineScript.unit_data(uk_p).get("name", uk_p))
+				var uname_p := tr(str(RulesEngineScript.unit_data(uk_p).get("name", uk_p)))
 				out.append({
-					"label": "🔍 Kışla (%s Araştır) ➔" % uname_p,
+					"label": tr("🔍 Kışla (%s Araştır) ➔") % uname_p,
 					"type": "barracks_research",
 					"target": uk_p,
 				})
 		"in_alliance":
 			out.append({
-				"label": "🛡️ İttifak Ekranına Git ➔",
+				"label": tr("🛡️ İttifak Ekranına Git ➔"),
 				"type": "alliance",
 				"target": "",
 			})
@@ -2531,12 +2493,12 @@ func get_pending_navigation_actions(quest_or_id, gs_override: Node = null) -> Ar
 				else:
 					if int(active_v.get("gold_armour", 0)) < 1 and int(bld.get("smith", 0)) >= 1:
 						out.append({
-							"label": "🛡️ Kuyumcu (Altın Zırh Üret) ➔",
+							"label": tr("🛡️ Kuyumcu (Altın Zırh Üret) ➔"),
 							"type": "building",
 							"target": "smith",
 						})
 					out.append({
-						"label": "👑 Köşk Binasına Git (Kont Eğit) ➔",
+						"label": tr("👑 Köşk Binasına Git (Kont Eğit) ➔"),
 						"type": "building",
 						"target": "snob",
 					})
@@ -2546,16 +2508,16 @@ func get_pending_navigation_actions(quest_or_id, gs_override: Node = null) -> Ar
 				if int(bld.get("barracks", 0)) < req_b_lvl2:
 					_append_building_or_prereq_actions(out, bld, "barracks", req_b_lvl2)
 				elif not uk.is_empty() and not bool(researched.get(uk, false)):
-					var u_name := str(RulesEngineScript.unit_data(uk).get("name", uk))
+					var u_name := tr(str(RulesEngineScript.unit_data(uk).get("name", uk)))
 					out.append({
-						"label": "🔍 Kışla (%s Araştır) ➔" % u_name,
+						"label": tr("🔍 Kışla (%s Araştır) ➔") % u_name,
 						"type": "barracks_research",
 						"target": uk,
 					})
 				else:
-					var u_name2 := str(RulesEngineScript.unit_data(uk).get("name", "Birim"))
+					var u_name2 := tr(str(RulesEngineScript.unit_data(uk).get("name", "Birim")))
 					out.append({
-						"label": "⚔️ Kışla (%s Eğit) ➔" % u_name2,
+						"label": tr("⚔️ Kışla (%s Eğit) ➔") % u_name2,
 						"type": "barracks_train",
 						"target": uk,
 					})
@@ -2566,22 +2528,22 @@ func get_pending_navigation_actions(quest_or_id, gs_override: Node = null) -> Ar
 			if int(bld.get("barracks", 0)) < req_b_cnt:
 				_append_building_or_prereq_actions(out, bld, "barracks", req_b_cnt)
 			else:
-				var uname := str(RulesEngineScript.unit_data(gt).get("name", "Kışla"))
+				var uname := tr(str(RulesEngineScript.unit_data(gt).get("name", "Kışla")))
 				if not gt.is_empty() and not bool(researched.get(gt, false)):
 					out.append({
-						"label": "🔍 Kışla (%s Araştır) ➔" % uname,
+						"label": tr("🔍 Kışla (%s Araştır) ➔") % uname,
 						"type": "barracks_research",
 						"target": gt,
 					})
 				else:
 					out.append({
-						"label": "⚔️ Kışla Binasına Git ➔",
+						"label": tr("⚔️ Kışla Binasına Git ➔"),
 						"type": str(q.get("goto_type", "barracks_train")),
 						"target": gt,
 					})
 		"stat_min", "conquer_village":
 			out.append({
-				"label": "🗺️ Haritaya Git ➔",
+				"label": tr("🗺️ Haritaya Git ➔"),
 				"type": "map",
 				"target": "",
 			})
@@ -2589,34 +2551,34 @@ func get_pending_navigation_actions(quest_or_id, gs_override: Node = null) -> Ar
 			var min_p_nav := int(q.get("min_plus", 0))
 			if min_p_nav <= 0:
 				out.append({
-					"label": "🗺️ Haydut Köylerine Saldır (Harita) ➔",
+					"label": tr("🗺️ Haydut Köylerine Saldır (Harita) ➔"),
 					"type": "map",
 					"target": "",
 				})
 				out.append({
-					"label": "🛡️ Lord Ekipmanlarını Kuşan ➔",
+					"label": tr("🛡️ Lord Ekipmanlarını Kuşan ➔"),
 					"type": "lord_modal",
 					"target": "",
 				})
 			else:
 				out.append({
-					"label": "⚒️ Lord Ekipmanlarını Geliştir ➔",
+					"label": tr("⚒️ Lord Ekipmanlarını Geliştir ➔"),
 					"type": "lord_modal",
 					"target": "",
 				})
 				out.append({
-					"label": "🗺️ Haydutlardan Ekipman Topla ➔",
+					"label": tr("🗺️ Haydutlardan Ekipman Topla ➔"),
 					"type": "map",
 					"target": "",
 				})
 		"lord_rare_equipped":
 			out.append({
-				"label": "🗺️ Yüksek Seviye Haydutlara Saldır ➔",
+				"label": tr("🗺️ Yüksek Seviye Haydutlara Saldır ➔"),
 				"type": "map",
 				"target": "",
 			})
 			out.append({
-				"label": "🛡️ Lord Ekranını Aç ➔",
+				"label": tr("🛡️ Lord Ekranını Aç ➔"),
 				"type": "lord_modal",
 				"target": "",
 			})
@@ -2626,9 +2588,9 @@ func get_pending_navigation_actions(quest_or_id, gs_override: Node = null) -> Ar
 		if not bool(pr.get("completed", false)):
 			var fb_type := str(q.get("goto_type", "building"))
 			var fb_target := str(q.get("goto_target", ""))
-			var fb_lbl := "🗺️ Haritaya Git ➔" if fb_type == "map" else "🎯 Hedefe Git ➔"
+			var fb_lbl := tr("🗺️ Haritaya Git ➔") if fb_type == "map" else tr("🎯 Hedefe Git ➔")
 			if fb_type == "building" and not fb_target.is_empty():
-				fb_lbl = "🏛️ %s Binasına Git ➔" % _bname(fb_target)
+				fb_lbl = tr("🏛️ %s Binasına Git ➔") % _bname(fb_target)
 			out.append({
 				"label": fb_lbl,
 				"type": fb_type,
