@@ -2058,3 +2058,142 @@ auto.time.hm,%d sa %d dk,%dh %dm,%d Std. %d Min.,%dh %dmin
 auto.time.m,%d dk,%dm,%d Min.,%dmin
 auto.buildingpanel.okcu,Okçu,Archer,Bogenschütze,Archer
 auto.buildingpanel.mevcut_asker_yok,Mevcut asker yok,No troops available,Keine Truppen verfügbar,Aucune troupe disponible
+hunt.title,Lord'un Avı,Lord's Hunt,Jagd des Lords,Chasse du Seigneur
+hunt.subtitle,5 Odalı Orta Çağ Zindan Macerası,5-Room Medieval Dungeon Adventure,5-Kammer Mittelalter-Verliesabenteuer,Aventure de donjon médiéval en 5 salles
+hunt.energy_label,Enerji,Energy,Energie,Énergie
+hunt.energy_full,Tam Dolu (+20 / 60 dk),Full (+20 / 60 min),Voll (+20 / 60 Min.),Pleine (+20 / 60 min)
+hunt.energy_regen_fmt,Yenileniyor: %02d:%02d (+20),Regenerating: %02d:%02d (+20),Regeneriert: %02d:%02d (+20),Régénération : %02d:%02d (+20)
+hunt.gems_label,Değerli Taş,Valuable Gems,Wertvolle Edelsteine,Gemmes précieuses
+hunt.lobby_rules,"5 oda · Giriş: 20 Enerji · Oda geçişi: 0 Enerji · Erken çıkış: %100 Taş · Ölüm: %50 Taş","5 rooms · Entry: 20 Energy · Room transition: 0 Energy · Early exit: 100% Gems · Death: 50% Gems","5 Räume · Eintritt: 20 Energie · Raumwechsel: 0 Energie · Frühausstieg: 100% Edelsteine · Tod: 50%","5 salles · Entrée : 20 Énergie · Changement de salle : 0 Énergie · Sortie anticipée : 100% Gemmes · Mort : 50%"
+hunt.enter_room_btn,ODAYA GİR — 20 ENERJİ,ENTER CHAMBER — 20 ENERGY,KAMMER BETRETEN — 20 ENERGIE,ENTRER DANS LA SALLE — 20 ÉNERGIE
+hunt.forge_open_btn,Taş Birleştir (10 Taş -> %50 Takı),Fuse Gems (10 Gems -> 50% Accessory),Edelsteine schmelzen (10 -> 50% Schmuck),Fusionner des gemmes (10 -> 50% Bijou)
+hunt.stat.hp,Maks Can,Max HP,Max. LP,PV max
+hunt.stat.dmg,Hasar,Damage,Schaden,Dégâts
+hunt.stat.def,Savunma,Defense,Verteidigung,Défense
+hunt.stat.atk_spd,Saldırı Hızı,Atk Speed,Angriffstempo,Vit. d'attaque
+hunt.stat.move_spd,Hareket Hızı,Move Speed,Bewegung,Vit. déplacement
+hunt.err.insufficient_energy,"Yetersiz enerji! Maceraya başlamak için en az 20 Enerji gerekir.","Insufficient energy! At least 20 Energy is required to enter.","Nicht genügend Energie! Mindestens 20 Energie benötigt.","Énergie insuffisante ! Au moins 20 Énergie requise."
+hunt.err.insufficient_gems,"Yetersiz Değerli Taş! En az 10 Değerli Taş gerekir.","Insufficient Valuable Gems! At least 10 Gems required.","Nicht genügend Edelsteine! Mindestens 10 benötigt.","Gemmes insuffisantes ! Au moins 10 Gemmes requises."
+hunt.hud.room,Oda %d / %d,Room %d / %d,Raum %d / %d,Salle %d / %d
+hunt.hud.phase,Aşama,Phase,Phase,Phase
+hunt.hud.retreat,Maceradan Çık,Retreat,Rückzug,Repli
+hunt.hud.early_exit_safe,Erken Çık (%100 Taş),Early Exit (100% Gems),Frühausstieg (100%),Sortie (100% Gemmes)
+hunt.vfx.blocked,BLOK!,BLOCKED!,GEBLOCKT!,BLOQUÉ !
+hunt.vfx.dodged,KAÇINDI!,DODGED!,AUSGEWICHEN!,ESQUIVÉ !
+hunt.vfx.shield_up,Kalkan!,Shield!,Schild!,Bouclier !
+hunt.vfx.summon,Çağrı!,Summon!,Beschwörung!,Invocation !
+hunt.vfx.boss_phase2,2. AŞAMA!,PHASE 2!,PHASE 2!,PHASE 2 !
+hunt.room.1.name,Taş Avlu,Stone Courtyard,Steinhof,Cour de pierre
+hunt.room.2.name,Yosunlu Mahzen,Mossy Crypt,Moosige Gruft,Crypte moussue
+hunt.room.3.name,Zindan Koridoru,Dungeon Corridor,Kerkerkorridor,Couloir du donjon
+hunt.room.4.name,Kızıl Kışla,Crimson Bastion,Purpurbastion,Bastion cramoisi
+hunt.room.5.name,Karanlık Taht Salonu,Dark Throne Hall,Dunkler Thronsaal,Salle du trône noir
+hunt.enemy.goblin_raider,Goblin Akıncı,Goblin Raider,Goblin-Plünderer,Pillard gobelin
+hunt.enemy.skeleton_warrior,İskelet Savaşçı,Skeleton Warrior,Skelettkrieger,Guerrier squelette
+hunt.enemy.armored_knight,Zırhlı Şövalye,Armored Knight,Gepanzerter Ritter,Chevalier en armure
+hunt.enemy.barbarian_berserker,Barbar Berserker,Barbarian Berserker,Barbaren-Berserker,Berserker barbare
+hunt.enemy.wolf,Kurt,Wolf,Wolf,Loup
+hunt.enemy.goblin_archer,Goblin Okçu,Goblin Archer,Goblin-Bogenschütze,Archer gobelin
+hunt.enemy.dark_mage,Karanlık Büyücü,Dark Mage,Dunkler Magier,Mage noir
+hunt.enemy.skeleton_spearman,İskelet Mızrakçı,Skeleton Spearman,Skelett-Speerträger,Lancier squelette
+hunt.enemy.necromancer,Nekromant,Necromancer,Nekromant,Nécromancien
+hunt.enemy.troll,Trol,Troll,Troll,Troll
+hunt.enemy.bomber_goblin,Bombacı Goblin,Bomber Goblin,Bomben-Goblin,Gobelin bombardier
+hunt.enemy.flame_mage,Alev Büyücüsü,Flame Mage,Flammenmagier,Mage des flammes
+hunt.enemy.shadow_assassin,Gölge Suikastçı,Shadow Assassin,Schattenassassine,Assassin de l'ombre
+hunt.enemy.armored_guard,Zırhlı Muhafız,Armored Guard,Gepanzerte Wache,Garde cuirassé
+hunt.enemy.dark_knight,Karanlık Şövalye,Dark Knight,Dunkler Ritter,Chevalier noir
+hunt.skill.choose_title,YETENEK SEÇİN,CHOOSE A SKILL,FÄHIGKEIT WÄHLEN,CHOISISSEZ UNE COMPÉTENCE
+hunt.skill.level,Sv.,Lvl,St.,Niv.
+hunt.skill.double_arrow.name,Çift Ok,Double Arrow,Doppelpfeil,Double flèche
+hunt.skill.double_arrow.desc,Her atışta önden ek paralel ok fırlatır.,Fires an extra parallel arrow per shot.,Feuert einen zusätzlichen parallelen Pfeil ab.,Tire une flèche parallèle supplémentaire par tir.
+hunt.skill.triple_arrow.name,Üçlü Ok,Triple Arrow,Dreifachpfeil,Triple flèche
+hunt.skill.triple_arrow.desc,Çapraz açılarda +2 ok daha ekler.,Adds +2 diagonal arrows per volley.,Fügt +2 diagonale Pfeile pro Salve hinzu.,Ajoute +2 flèches diagonales par salve.
+hunt.skill.piercing_arrow.name,Delici Ok,Piercing Arrow,Durchdringender Pfeil,Flèche perforante
+hunt.skill.piercing_arrow.desc,Oklar düşmanların içinden geçer.,Arrows pierce through enemies.,Pfeile durchbohren Feinde.,Les flèches traversent les ennemis.
+hunt.skill.bouncing_arrow.name,Seken Ok,Bouncing Arrow,Abprallender Pfeil,Flèche rebondissante
+hunt.skill.bouncing_arrow.desc,Oklar duvarlardan ve sütunlardan seker.,Arrows bounce off walls and pillars.,Pfeile prallen von Wänden ab.,Les flèches rebondissent sur les murs.
+hunt.skill.fire_arrow.name,Ateşli Ok,Fire Arrow,Feuerpfeil,Flèche de feu
+hunt.skill.fire_arrow.desc,İsabet alan düşmanları zamanla yakar.,Ignites hit enemies causing burn damage.,Entzündet getroffene Gegner.,Enflamme les ennemis touchés.
+hunt.skill.poison_arrow.name,Zehirli Ok,Poison Arrow,Giftpfeil,Flèche empoisonnée
+hunt.skill.poison_arrow.desc,Düşmanlara kalıcı zehir hasarı uygular.,Applies lasting poison damage over time.,Verursacht anhaltenden Giftschaden.,Applique un poison durable.
+hunt.skill.power_shot.name,Güçlü Atış,Power Shot,Kraftschuss,Tir puissant
+hunt.skill.power_shot.desc,Saldırı hasarını %20 artırır.,Increases attack damage by 20%.,Erhöht den Angriffsschaden um 20%.,Augmente les dégâts d'attaque de 20%.
+hunt.skill.rapid_shot.name,Hızlı Atış,Rapid Shot,Schnellschuss,Tir rapide
+hunt.skill.rapid_shot.desc,Saldırı hızını %16 artırır.,Increases attack speed by 16%.,Erhöht das Angriffstempo um 16%.,Augmente la vitesse d'attaque de 16%.
+hunt.skill.crit_strike.name,Kritik Vuruş,Critical Strike,Kritischer Treffer,Coup critique
+hunt.skill.crit_strike.desc,Kritik vuruş ihtimalini %9 artırır.,Increases critical strike chance by 9%.,Erhöht kritische Trefferchance um 9%.,Augmente les chances de critique de 9%.
+hunt.skill.extra_projectile.name,Ekstra Mermi,Extra Projectile,Zusätzliches Geschoss,Projectile supplémentaire
+hunt.skill.extra_projectile.desc,Yan açılardan 2 ek ok fırlatır.,Fires 2 additional side arrows.,Feuert 2 zusätzliche Seitenpfeile ab.,Tire 2 flèches latérales supplémentaires.
+hunt.skill.strong_armor.name,Güçlü Zırh,Strong Armor,Starke Rüstung,Armure robuste
+hunt.skill.strong_armor.desc,Savunma zırhını artırır.,Increases armor rating.,Erhöht den Rüstungswert.,Augmente l'armure.
+hunt.skill.max_hp_up.name,Can Artışı,Max HP Boost,Max. LP-Bonus,Bonus PV max
+hunt.skill.max_hp_up.desc,Maksimum canı %20 artırır ve iyileştirir.,Increases max HP by 20% and heals.,Erhöht max. LP um 20% und heilt.,Augmente les PV max de 20% et soigne.
+hunt.skill.hp_regen.name,Can Yenileme,HP Regeneration,LP-Regeneration,Régénération de PV
+hunt.skill.hp_regen.desc,Savaş boyunca sürekli can yeniler.,Continuously regenerates HP in battle.,Regeneriert kontinuierlich LP im Kampf.,Régénère les PV en continu.
+hunt.skill.protective_shield.name,Koruyucu Kalkan,Protective Shield,Schutzschild,Bouclier protecteur
+hunt.skill.protective_shield.desc,Hasarı emen koruyucu enerji kalkanı sağlar.,Grants an absorbing protective shield.,Gewährt einen schützenden Energieschild.,Octroie un bouclier absorbant les dégâts.
+hunt.skill.damage_reduction.name,Hasar Azaltma,Damage Reduction,Schadensreduktion,Réduction des dégâts
+hunt.skill.damage_reduction.desc,Alınan tüm hasarları %7 azaltır.,Reduces all incoming damage by 7%.,Verringert erlittenen Schaden um 7%.,Réduit les dégâts subis de 7%.
+hunt.skill.swift_step.name,Hızlı Adım,Swift Step,Flinker Schritt,Pas rapide
+hunt.skill.swift_step.desc,Hareket hızını %12 artırır.,Increases movement speed by 12%.,Erhöht Bewegungstempo um 12%.,Augmente la vitesse de déplacement de 12%.
+hunt.skill.agile_lord.name,Çevik Lord,Agile Lord,Flinker Lord,Seigneur agile
+hunt.skill.agile_lord.desc,Saldırılardan kaçınma şansını %8 artırır.,Increases attack dodge chance by 8%.,Erhöht Ausweichchance um 8%.,Augmente l'esquive de 8%.
+hunt.skill.phantom_step.name,Hayalet Adım,Phantom Step,Phantomschritt,Pas fantôme
+hunt.skill.phantom_step.desc,Hasar sonrası kısa süreli dokunulmazlık verir.,Grants brief invulnerability after taking damage.,Kurze Unverwundbarkeit nach Treffern.,Courte invulnérabilité après coup.
+hunt.skill.deadly_explosion.name,Ölümcül Patlama,Deadly Explosion,Tödliche Explosion,Explosion mortelle
+hunt.skill.deadly_explosion.desc,Ölen düşmanlar yakındakilere patlar.,Slain enemies explode damaging nearby foes.,Besiegte Gegner explodieren bei Tod.,Les ennemis vaincus explosent.
+hunt.skill.chain_lightning.name,Yıldırım Zinciri,Chain Lightning,Kettenblitz,Éclair en chaîne
+hunt.skill.chain_lightning.desc,İsabetlerde yakındaki düşmanlara yıldırım sıçrar.,Hits arc lightning to nearby enemies.,Treffer lassen Blitze auf Gegner springen.,Les tirs envoient des éclairs en chaîne.
+hunt.skill.frost_arrow.name,Buzlu Ok,Frost Arrow,Frostpfeil,Flèche de givre
+hunt.skill.frost_arrow.desc,Düşmanları dondurarak yavaşlatır.,Chills and slows hit enemies.,Verlangsamt getroffene Gegner mit Frost.,Gèle et ralentit les ennemis touchés.
+hunt.skill.holy_aura.name,Kutsal Aura,Holy Aura,Heilige Aura,Aura sacrée
+hunt.skill.holy_aura.desc,Lord'un etrafındaki düşmanlara kutsal hasar verir.,Deals radiant damage around your Lord.,Fügt nahen Feinden heiligen Schaden zu.,Inflige des dégâts sacrés autour du Seigneur.
+hunt.skill.spirit_summon.name,Ruh Çağrısı,Spirit Summon,Geistbeschwörung,Invocation d'esprit
+hunt.skill.spirit_summon.desc,Lord ile birlikte savaşan koruyucu ruh çağırır.,Summons a guardian spirit firing alongside you.,Beschwört einen Schutzgeist an deiner Seite.,Invoque un esprit gardien à vos côtés.
+hunt.result.victory_title,BOSS YENİLDİ — ZAFER!,BOSS DEFEATED — VICTORY!,BOSS BESIEGT — SIEG!,BOSS VAINCU — VICTOIRE !
+hunt.result.victory_desc,"Karanlık Şövalye alt edildi! Kazandığın tüm Değerli Taşlar (%100) ana envanterine aktarıldı.","The Dark Knight has fallen! All collected Gems (100%) were transferred to your inventory.","Der Dunkle Ritter ist gefallen! Alle gesammelten Edelsteine (100%) wurden übertragen.","Le Chevalier noir est vaincu ! Toutes vos Gemmes (100%) ont été ajoutées à votre inventaire."
+hunt.result.early_exit_title,GÜVENLİ ÇIKIŞ,SAFE EARLY EXIT,SICHERER AUSSTIEG,SORTIE SÉCURISÉE
+hunt.result.early_exit_desc,"%d oda temizlendi. Toplanan taşların %%100'ü güvenle envanterine aktarıldı.","%d rooms cleared. %%100 of collected Gems were safely added to your inventory.","%d Räume abgeschlossen. %%100 der Edelsteine sicher erhalten.","%d salles terminées. %%100 des Gemmes ajoutées en sécurité."
+hunt.result.death_title,MACERA SONA ERDİ,ADVENTURE ENDED,ABENTEUER BEENDET,AVENTURE TERMINÉE
+hunt.result.death_desc,"Lord düştü. Biriken %d taşın %%50'si kurtarılarak envantere aktarıldı.","Your Lord fell. %%50 of your %d pending Gems were salvaged to inventory.","Euer Lord fiel. %%50 von %d Edelsteinen wurden gerettet.","Votre Seigneur est tombé. %%50 de vos %d gemmes ont été sauvées."
+hunt.result.total_gems,Toplam Değerli Taş: %d,Total Valuable Gems: %d,Gesamte Edelsteine: %d,Total Gemmes précieuses : %d
+hunt.result.return_lobby,Lobiye Dön,Return to Lobby,Zurück zur Lobby,Retour au salon
+hunt.forge.title,TAŞ BİRLEŞTİRME OCAĞI,GEM FUSION FORGE,EDELSTEINSCHMIEDE,FORGE DE GEMMES
+hunt.forge.desc,"10 Değerli Taş harca: %50 ihtimalle rastgele Takı (Küpe, Yüzük, Kolye, Kemer) kazan!","Spend 10 Valuable Gems: 50% chance to forge a random Accessory for your Lord inventory!","10 Edelsteine einsetzen: 50% Chance auf einen zufälligen Schmuck für dein Inventar!","Dépensez 10 Gemmes : 50% de chance d'obtenir un Bijou aléatoire pour votre inventaire !"
+hunt.forge.craft_btn,10 TAŞ BİRLEŞTİR (%50),FUSE 10 GEMS (50%),10 SCHMELZEN (50%),FUSIONNER 10 GEMMES (50%)
+hunt.forge.ready,Kristaller füzyona hazır.,Crystals ready for fusion.,Kristalle bereit zum Schmelzen.,Cristaux prêts pour la fusion.
+hunt.forge.forging,Kristaller birleştiriliyor...,Fusing crystals...,Kristalle werden verschmolzen...,Fusion des cristaux en cours...
+hunt.forge.success,BAŞARILI! Yeni Takı Lord Envanterine Eklendi!,SUCCESS! New Accessory Added to Lord Inventory!,ERFOLG! Neuer Schmuck dem Inventar hinzugefügt!,SUCCÈS ! Nouveau bijou ajouté à l'inventaire !
+hunt.forge.failed,BAŞARISIZ! Taşlar kırıldı...,FAILED! The crystals shattered...,FEHLGESCHLAGEN! Kristalle zersprungen...,ÉCHEC ! Les cristaux se sont brisés...
+hunt.forge.failed_detail,10 Değerli Taş tüketildi.,10 Valuable Gems consumed.,10 Edelsteine verbraucht.,10 Gemmes précieuses consommées.
+hunt.hud.pause,Duraklat,Pause,Pause,Pause
+hunt.hud.exit_mini,Çık,Exit,Beenden,Quitter
+hunt.pause.title,OYUN DURAKLATILDI,GAME PAUSED,SPIEL PAUSIERT,JEU EN PAUSE
+hunt.pause.resume,Devam Et,Resume,Fortsetzen,Reprendre
+hunt.pause.exit_btn,Mini Oyundan Çık,Exit Mini-Game,Minispiel verlassen,Quitter le mini-jeu
+hunt.pause.active_skills,Aktif Yetenekler:,Active Skills:,Aktive Fähigkeiten:,Compétences actives :
+hunt.pause.no_skills,Henüz yetenek seçilmedi.,No skills chosen yet.,Noch keine Fähigkeiten gewählt.,Aucune compétence choisie.
+hunt.confirm_exit.title,MACERADAN AYRIL?,LEAVE ADVENTURE?,ABENTEUER VERLASSEN?,QUITTER L'AVENTURE ?
+hunt.confirm_exit.desc,"Savaş devam ederken çıkarsan mevcut odadaki ilerlemen sonlanır. Toplanan taşlar yine korunur.","Leaving mid-battle ends this run. Collected gems are still saved.","Wenn du jetzt gehst, endet der Lauf. Gesammelte Edelsteine bleiben erhalten.","Quitter maintenant met fin à la partie. Vos gemmes restent acquises."
+hunt.hud.wave,Dalga %d / %d,Wave %d / %d,Welle %d / %d,Vague %d / %d
+hunt.clear.title,ODA %d TEMİZLENDİ!,ROOM %d CLEARED!,RAUM %d GESÄUBERT!,SALLE %d TERMINÉE !
+hunt.clear.room_earned,Bu Odada Kazanılan: +%d Değerli Taş,Earned in This Room: +%d Gems,In diesem Raum verdient: +%d Juwelen,Gagné dans cette salle : +%d Gemmes
+hunt.clear.total_pending,Toplam Biriken Taş: %d,Total Collected Gems: %d,Gesammelte Juwelen gesamt: %d,Total de gemmes récoltées : %d
+hunt.clear.risk_warning,Ölürsen bu bölümde kazandığın taşların %50'sini kaybedersin! Güvenli çıkmak için tüm taşları alıp ayrılabilir veya daha fazla taş için savaşmaya devam edebilirsin.,"If you fall, you lose 50% of the gems earned in this run! Take all gems now or push forward for greater riches.","Wenn Ihr fallt, verliert Ihr 50% der gesammelten Juwelen! Nehmt alles sicher mit oder kämpft für mehr weiter.","Si vous tombez, vous perdez 50% des gemmes gagnées ! Partez avec tout le butin ou continuez pour plus de richesses."
+hunt.clear.continue_btn,DEVAM ET (%d. ODA),CONTINUE (ROOM %d),WEITER (RAUM %d),CONTINUER (SALLE %d)
+hunt.clear.take_all_btn,TÜM TAŞLARI AL VE ÇIK (100%),TAKE ALL GEMS & EXIT (100%),ALLE JUWELEN NEHMEN & RAUS (100%),PRENDRE TOUT & QUITTER (100%)
+hunt.skill.subtitle,Lordun için bir güç seç,Choose a power for your Lord,Wähle eine Macht für deinen Lord,Choisissez un pouvoir pour votre Seigneur
+hunt.lobby.equipped_title,KUŞANILAN EKİPMAN,EQUIPPED GEAR,ANGELEGTE AUSRÜSTUNG,ÉQUIPEMENT PORTÉ
+hunt.lobby.stats_title,SAVAŞ GÜCÜ,COMBAT STATS,KAMPFWERTE,STATS DE COMBAT
+hunt.refill_btn_short,⚡ %100 (💎 25),⚡ 100% (💎 25),⚡ 100% (💎 25),⚡ 100% (💎 25)
+hunt.refill.title,ENERJİ YENİLE,REFILL ENERGY,ENERGIE AUFFÜLLEN,RECHARGER L'ÉNERGIE
+hunt.refill.desc,"25 Elmas karşılığında enerjini anında %%100 (100/100) doldurabilirsin.
+Mevcut Elmas: %d","Refill your energy instantly to 100%% (100/100) for 25 Diamonds.
+Current Diamonds: %d","Fülle deine Energie sofort für 25 Diamanten auf 100%% (100/100) auf.
+Aktuelle Diamanten: %d","Rechargez votre énergie à 100%% (100/100) pour 25 Diamants.
+Diamants actuels : %d"
+hunt.refill.confirm_btn,ENERJİYİ %100 YAP (💎 25),REFILL 100% ENERGY (💎 25),ENERGIE 100% FÜLLEN (💎 25),ÉNERGIE À 100% (💎 25)
+hunt.refill.success,Enerji %100 yenilendi! (100/100),Energy refilled to 100%! (100/100),Energie auf 100% aufgefüllt! (100/100),Énergie rechargée à 100% ! (100/100)
+hunt.err.insufficient_diamonds,"Yetersiz elmas! Gereken: %d, Mevcut: %d","Not enough diamonds! Required: %d, Current: %d","Nicht genug Diamanten! Benötigt: %d, Aktuell: %d","Pas assez de diamants ! Requis : %d, Actuel : %d"
+hunt.lobby.inventory_btn,ENVANTER,INVENTORY,INVENTAR,INVENTAIRE

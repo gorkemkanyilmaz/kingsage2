@@ -151,6 +151,13 @@ static func default_lord_state() -> Dictionary:
 		"highest_bandit_cleared": 0,
 		"tutorial_kit_granted": false,
 		"tutorial_sword_id": "",
+		"hunt_gems": 0,
+		"hunt_energy": 100,
+		"hunt_energy_updated_unix": 0,
+		"hunt_claimed_runs": [],
+		"hunt_active_run": {},
+		"hunt_best_room": 0,
+		"hunt_boss_kills": 0,
 		"updated_unix": 0,
 	}
 
@@ -169,6 +176,23 @@ static func ensure_state_dict(raw) -> Dictionary:
 	d["highest_bandit_cleared"] = maxi(0, int(src.get("highest_bandit_cleared", 0)))
 	d["tutorial_kit_granted"] = bool(src.get("tutorial_kit_granted", false))
 	d["tutorial_sword_id"] = str(src.get("tutorial_sword_id", ""))
+	d["hunt_gems"] = maxi(0, int(src.get("hunt_gems", 0)))
+	d["hunt_energy"] = clampi(int(src.get("hunt_energy", 100)), 0, 100)
+	d["hunt_energy_updated_unix"] = maxi(0, int(src.get("hunt_energy_updated_unix", 0)))
+	var hcr: Array = []
+	var src_hcr = src.get("hunt_claimed_runs", [])
+	if typeof(src_hcr) == TYPE_ARRAY:
+		for rid in (src_hcr as Array):
+			var rs := str(rid).strip_edges()
+			if not rs.is_empty() and not (rs in hcr):
+				hcr.append(rs)
+	if hcr.size() > 128:
+		hcr = hcr.slice(hcr.size() - 128)
+	d["hunt_claimed_runs"] = hcr
+	var har = src.get("hunt_active_run", {})
+	d["hunt_active_run"] = (har as Dictionary).duplicate(true) if typeof(har) == TYPE_DICTIONARY else {}
+	d["hunt_best_room"] = maxi(0, int(src.get("hunt_best_room", 0)))
+	d["hunt_boss_kills"] = maxi(0, int(src.get("hunt_boss_kills", 0)))
 	d["updated_unix"] = maxi(0, int(src.get("updated_unix", 0)))
 
 	var eq := default_equipped_map()

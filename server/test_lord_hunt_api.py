@@ -1,0 +1,90 @@
+import sys
+import os
+import io
+
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from fastapi.testclient import TestClient
+from api.index import app, init_db, get_db, ensure_lord_hunt_tables
+
+init_db()
+client = TestClient(app)
+
+print("==================================================")
+print("LORD'UN AVI SUNUCU YETKI VE ODUL TESTLERI")
+print("==================================================")
+
+res_auth = client.post("/api/auth/login", json={"provider": "google", "display_name": "HuntTester_" + str(os.getpid())})
+assert res_auth.status_code == 200
+data_auth = res_auth.json()
+token = data_auth["token"]
+hdrs = {"Authorization": f"Bearer {token}"}
+me_res = client.get("/api/auth/me", headers=hdrs)
+assert me_res.status_code == 200
+uid = str((me_res.json().get("user") or {}).get("id", "")).strip()
+assert len(uid) > 0
+
+# Temiz test profili
+with get_db() as conn:
+    cur = conn.cursor()
+    ensure_lord_hunt_tables(cur, conn.is_pg)
+    cur.execute("DELETE FROM lord_hunt_runs WHERE user_id = ?", (uid,))
+    cur.execute("DELETE FROM lord_hunt_profiles WHERE user_id = ?", (uid,))
+
+# 1. Baslangic enerjisi 100
+st0 = client.get("/api/hunt/state", headers=hdrs)
+assert st0.status_code == 200 and st0.json()["energy"] == 100
+print("OK: Baslangic enerjisi 100")
+
+# 2. Maceraya giris -> 20 enerji duser (100 -> 80)
+start1 = client.post("/api/hunt/start", json={"run_id": f"api_run_1_{uid}"}, headers=hdrs)
+assert start1.status_code == 200 and start1.json()["energy"] == 80
+rid1 = start1.json()["run_id"]
+print("OK: Macera baslangici 20 enerji tuketti (100 -> 80)")
+
+# 3. Erken cikis %100 odul aktarimi
+c1 = client.post("/api/hunt/claim", json={"run_id": rid1, "outcome": "early_exit", "rooms_cleared": 2, "pending_gems": 11}, headers=hdrs)
+assert c1.status_code == 200 and c1.json()["awarded_gems"] == 11 and c1.json()["gems"] == 11
+print("OK: Erken cikista 11 tasin %100'u aktarildi")
+
+# 4. Ayni run_id ikinci kez claim edilememeli (409 already_claimed)
+c1_dup = client.post("/api/hunt/claim", json={"run_id": rid1, "outcome": "early_exit", "rooms_cleared": 2, "pending_gems": 11}, headers=hdrs)
+assert c1_dup.status_code == 409
+print("OK: Ayni macera odulu ikinci kez alinamadi (HTTP 409)")
+
+# 5. Olumde %50 tas aktarimi & Boss zaferinde %100 aktarim
+start2 = client.post("/api/hunt/start", json={"run_id": f"api_run_2_{uid}"}, headers=hdrs)
+assert start2.status_code == 200 and start2.json()["energy"] == 60
+c2 = client.post("/api/hunt/claim", json={"run_id": start2.json()["run_id"], "outcome": "death", "rooms_cleared": 3, "pending_gems": 15}, headers=hdrs)
+assert c2.status_code == 200 and c2.json()["awarded_gems"] == 7 and c2.json()["gems"] == 18
+print("OK: Olumde %50 tas aktarildi (15 -> 7, toplam=18)")
+
+# 6. 10 tas birlestirme -> kalan 8 tas
+craft1 = client.post("/api/hunt/craft_accessory", json={"success": True, "slot_type": "ring", "rarity": "rare"}, headers=hdrs)
+assert craft1.status_code == 200 and craft1.json()["gems"] == 8 and craft1.json()["success"] is True
+print("OK: 10 tas birlestirme basarili (kalan=8)")
+
+# 7. Yetersiz tasta 400 donmeli
+craft_fail = client.post("/api/hunt/craft_accessory", json={}, headers=hdrs)
+assert craft_fail.status_code == 400
+print("OK: Yetersiz tasta HTTP 400 engeli calisiyor")
+
+# 8. 25 Elmas ile %100 Enerji Yenileme (enerji şu an 60)
+with get_db() as conn:
+    cur = conn.cursor()
+    cur.execute("UPDATE users SET diamonds = 40 WHERE id = ?", (uid,))
+ref1 = client.post("/api/hunt/refill_energy", headers=hdrs)
+assert ref1.status_code == 200 and ref1.json()["energy"] == 100 and ref1.json()["diamonds"] == 15
+print("OK: 25 elmas ile enerji %100 yapildi (60 -> 100, kalan elmas=15)")
+
+ref_full = client.post("/api/hunt/refill_energy", headers=hdrs)
+assert ref_full.status_code == 400
+with get_db() as conn:
+    cur = conn.cursor()
+    cur.execute("UPDATE lord_hunt_profiles SET energy = 10 WHERE user_id = ?", (uid,))
+ref_low = client.post("/api/hunt/refill_energy", headers=hdrs)
+assert ref_low.status_code == 400
+print("OK: Dolu enerjide ve yetersiz elmasta HTTP 400 engeli calisiyor")
+
+print("TUM SUNUCU LORD'UN AVI TESTLERI BASARILI!")

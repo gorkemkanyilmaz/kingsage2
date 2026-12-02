@@ -112,6 +112,10 @@ class DBCursor:
     def lastrowid(self):
         return getattr(self.raw_cursor, "lastrowid", None)
 
+    @property
+    def rowcount(self):
+        return getattr(self.raw_cursor, "rowcount", -1)
+
 
 class DBConnection:
     def __init__(self, raw_conn, is_pg: bool):
@@ -5880,10 +5884,297 @@ def delete_account(user: Dict[str, Any] = Depends(get_current_user)):
                 (json.dumps(cleaned_w, ensure_ascii=False), now, wid),
             )
 
+        ensure_lord_hunt_tables(cursor, conn.is_pg)
+        cursor.execute("DELETE FROM lord_hunt_runs WHERE user_id = ?", (str(uid),))
+        cursor.execute("DELETE FROM lord_hunt_profiles WHERE user_id = ?", (str(uid),))
         cursor.execute("DELETE FROM users WHERE id = ?", (uid,))
         _sync_worlds_table_from_states(cursor, now)
 
     return {"ok": True, "deleted": True}
+
+
+# =============================================================================
+# LORD'UN AVI MINI OYUN YETKİLİ API UÇLARI
+# =============================================================================
+
+_HUNT_MAX_ENERGY = 100
+_HUNT_ENTRY_COST = 20
+_HUNT_REFILL_DIAMOND_COST = 25
+_HUNT_REGEN_AMOUNT = 20
+_HUNT_REGEN_INTERVAL = 3600
+_HUNT_CRAFT_COST = 10
+_HUNT_ROOM_MAX_GEMS = {1: 3, 2: 4, 3: 6, 4: 7, 5: 12}
+_HUNT_ACCESSORY_SLOTS = ("earring", "ring", "necklace", "belt")
+
+
+def ensure_lord_hunt_tables(cursor, is_pg: bool) -> None:
+    bigint_t = "BIGINT" if is_pg else "INTEGER"
+    cursor.execute("""CREATE TABLE IF NOT EXISTS lord_hunt_profiles (
+        user_id TEXT PRIMARY KEY,
+        energy INTEGER NOT NULL DEFAULT 100,
+        energy_updated_unix {0} NOT NULL DEFAULT 0,
+        gems INTEGER NOT NULL DEFAULT 0,
+        best_room INTEGER NOT NULL DEFAULT 0,
+        boss_kills INTEGER NOT NULL DEFAULT 0
+    )""".format(bigint_t))
+    cursor.execute("""CREATE TABLE IF NOT EXISTS lord_hunt_runs (
+        run_id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        status TEXT NOT NULL,
+        rooms_cleared INTEGER NOT NULL DEFAULT 0,
+        pending_gems INTEGER NOT NULL DEFAULT 0,
+        awarded_gems INTEGER NOT NULL DEFAULT 0,
+        outcome TEXT NOT NULL DEFAULT '',
+        created_unix {0} NOT NULL DEFAULT 0,
+        claimed_unix {0} NOT NULL DEFAULT 0
+    )""".format(bigint_t))
+
+
+def _sync_hunt_profile(cursor, user_id: str, now: int) -> Dict[str, Any]:
+    cursor.execute(
+        "SELECT user_id, energy, energy_updated_unix, gems, best_room, boss_kills FROM lord_hunt_profiles WHERE user_id = ?",
+        (user_id,),
+    )
+    row = cursor.fetchone()
+    if not row:
+        cursor.execute(
+            "INSERT INTO lord_hunt_profiles (user_id, energy, energy_updated_unix, gems, best_room, boss_kills) VALUES (?, ?, ?, 0, 0, 0)",
+            (user_id, _HUNT_MAX_ENERGY, now),
+        )
+        return {
+            "user_id": user_id,
+            "energy": _HUNT_MAX_ENERGY,
+            "energy_updated_unix": now,
+            "gems": 0,
+            "best_room": 0,
+            "boss_kills": 0,
+            "next_regen_secs": 0,
+        }
+    d = dict(row)
+    energy = max(0, min(_HUNT_MAX_ENERGY, int(d.get("energy", _HUNT_MAX_ENERGY))))
+    updated = max(0, int(d.get("energy_updated_unix", 0)))
+    if updated <= 0:
+        updated = now
+    changed = False
+    if energy >= _HUNT_MAX_ENERGY:
+        if updated != now or energy != _HUNT_MAX_ENERGY:
+            energy = _HUNT_MAX_ENERGY
+            updated = now
+            changed = True
+    else:
+        elapsed = max(0, now - updated)
+        ticks = int(elapsed // _HUNT_REGEN_INTERVAL)
+        if ticks > 0:
+            energy = min(_HUNT_MAX_ENERGY, energy + ticks * _HUNT_REGEN_AMOUNT)
+            updated = now if energy >= _HUNT_MAX_ENERGY else (updated + ticks * _HUNT_REGEN_INTERVAL)
+            changed = True
+    if changed:
+        cursor.execute(
+            "UPDATE lord_hunt_profiles SET energy = ?, energy_updated_unix = ? WHERE user_id = ?",
+            (energy, updated, user_id),
+        )
+    rem = 0 if energy >= _HUNT_MAX_ENERGY else max(1, _HUNT_REGEN_INTERVAL - max(0, now - updated))
+    return {
+        "user_id": user_id,
+        "energy": energy,
+        "energy_updated_unix": updated,
+        "gems": max(0, int(d.get("gems", 0))),
+        "best_room": max(0, int(d.get("best_room", 0))),
+        "boss_kills": max(0, int(d.get("boss_kills", 0))),
+        "next_regen_secs": rem,
+    }
+
+
+@app.get("/api/hunt/state")
+def get_hunt_state(user: Dict[str, Any] = Depends(get_current_user)):
+    now = int(time.time())
+    uid = str(user["id"])
+    conn = get_db()
+    with conn:
+        cursor = conn.cursor()
+        ensure_lord_hunt_tables(cursor, conn.is_pg)
+        prof = _sync_hunt_profile(cursor, uid, now)
+    return {
+        "ok": True,
+        "energy": prof["energy"],
+        "max_energy": _HUNT_MAX_ENERGY,
+        "entry_cost": _HUNT_ENTRY_COST,
+        "next_regen_secs": prof["next_regen_secs"],
+        "gems": prof["gems"],
+        "best_room": prof["best_room"],
+        "boss_kills": prof["boss_kills"],
+    }
+
+
+@app.post("/api/hunt/start")
+def post_hunt_start(payload: Optional[Dict[str, Any]] = None, user: Dict[str, Any] = Depends(get_current_user)):
+    now = int(time.time())
+    uid = str(user["id"])
+    body = payload if isinstance(payload, dict) else {}
+    req_rid = str(body.get("run_id", "")).strip()
+    if not req_rid:
+        req_rid = f"hunt_{uid}_{now}_{random.randint(100000, 999999)}"
+    conn = get_db()
+    with conn:
+        cursor = conn.cursor()
+        ensure_lord_hunt_tables(cursor, conn.is_pg)
+        prof = _sync_hunt_profile(cursor, uid, now)
+        if prof["energy"] < _HUNT_ENTRY_COST:
+            raise HTTPException(status_code=400, detail="insufficient_energy")
+        was_full = prof["energy"] >= _HUNT_MAX_ENERGY
+        next_e = prof["energy"] - _HUNT_ENTRY_COST
+        next_upd = now if was_full else prof["energy_updated_unix"]
+        cursor.execute(
+            "UPDATE lord_hunt_profiles SET energy = ?, energy_updated_unix = ? WHERE user_id = ?",
+            (next_e, next_upd, uid),
+        )
+        cursor.execute("SELECT run_id FROM lord_hunt_runs WHERE run_id = ?", (req_rid,))
+        if cursor.fetchone():
+            req_rid = f"{req_rid}_{random.randint(1000, 9999)}"
+        cursor.execute(
+            "INSERT INTO lord_hunt_runs (run_id, user_id, status, rooms_cleared, pending_gems, awarded_gems, outcome, created_unix, claimed_unix) VALUES (?, ?, 'active', 0, 0, 0, '', ?, 0)",
+            (req_rid, uid, now),
+        )
+    rem = max(1, _HUNT_REGEN_INTERVAL - max(0, now - next_upd)) if next_e < _HUNT_MAX_ENERGY else 0
+    return {
+        "ok": True,
+        "run_id": req_rid,
+        "energy": next_e,
+        "max_energy": _HUNT_MAX_ENERGY,
+        "next_regen_secs": rem,
+        "gems": prof["gems"],
+    }
+
+
+@app.post("/api/hunt/refill_energy")
+def post_hunt_refill_energy(user: Dict[str, Any] = Depends(get_current_user)):
+    now = int(time.time())
+    uid = str(user["id"])
+    conn = get_db()
+    with conn:
+        cursor = conn.cursor()
+        ensure_lord_hunt_tables(cursor, conn.is_pg)
+        prof = _sync_hunt_profile(cursor, uid, now)
+        if prof["energy"] >= _HUNT_MAX_ENERGY:
+            raise HTTPException(status_code=400, detail="energy_already_full")
+        cursor.execute(
+            "UPDATE users SET diamonds = diamonds - ? WHERE id = ? AND diamonds >= ?",
+            (_HUNT_REFILL_DIAMOND_COST, uid, _HUNT_REFILL_DIAMOND_COST),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=400, detail="insufficient_diamonds")
+        cursor.execute("SELECT diamonds FROM users WHERE id = ?", (uid,))
+        u_row = cursor.fetchone()
+        next_d = int(u_row["diamonds"]) if u_row else 0
+        cursor.execute(
+            "UPDATE lord_hunt_profiles SET energy = ?, energy_updated_unix = ? WHERE user_id = ?",
+            (_HUNT_MAX_ENERGY, now, uid),
+        )
+    return {
+        "ok": True,
+        "energy": _HUNT_MAX_ENERGY,
+        "max_energy": _HUNT_MAX_ENERGY,
+        "next_regen_secs": 0,
+        "diamonds": next_d,
+        "cost": _HUNT_REFILL_DIAMOND_COST,
+    }
+
+
+@app.post("/api/hunt/claim")
+def post_hunt_claim(payload: Dict[str, Any], user: Dict[str, Any] = Depends(get_current_user)):
+    now = int(time.time())
+    uid = str(user["id"])
+    rid = str(payload.get("run_id", "")).strip()
+    outcome = str(payload.get("outcome", "early_exit")).strip().lower()
+    if outcome not in ("victory", "early_exit", "death"):
+        raise HTTPException(status_code=400, detail="invalid_outcome")
+    rooms_cleared = max(0, min(5, int(payload.get("rooms_cleared", 0))))
+    pending_gems = max(0, int(payload.get("pending_gems", 0)))
+    if not rid:
+        raise HTTPException(status_code=400, detail="missing_run_id")
+
+    max_possible = sum(_HUNT_ROOM_MAX_GEMS.get(i, 4) for i in range(1, rooms_cleared + 1)) + 30
+    capped_pending = min(pending_gems, max_possible)
+    awarded = capped_pending if outcome in ("victory", "early_exit") else (capped_pending // 2)
+
+    conn = get_db()
+    with conn:
+        cursor = conn.cursor()
+        ensure_lord_hunt_tables(cursor, conn.is_pg)
+        prof = _sync_hunt_profile(cursor, uid, now)
+        cursor.execute("SELECT run_id, user_id, status, awarded_gems FROM lord_hunt_runs WHERE run_id = ?", (rid,))
+        r_row = cursor.fetchone()
+        if not r_row:
+            raise HTTPException(status_code=404, detail="run_not_found")
+        r_d = dict(r_row)
+        if str(r_d.get("user_id", "")) != uid:
+            raise HTTPException(status_code=403, detail="forbidden_run")
+        if str(r_d.get("status", "")) != "active":
+            raise HTTPException(status_code=409, detail="already_claimed")
+
+        # Atomik çift talep engeli: yalnızca status='active' satırı güncellenebilir
+        cursor.execute(
+            "UPDATE lord_hunt_runs SET status = 'claimed', rooms_cleared = ?, pending_gems = ?, awarded_gems = ?, outcome = ?, claimed_unix = ? WHERE run_id = ? AND status = 'active'",
+            (rooms_cleared, capped_pending, awarded, outcome, now, rid),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=409, detail="already_claimed")
+
+        next_gems = prof["gems"] + awarded
+        next_best = max(prof["best_room"], rooms_cleared)
+        next_boss = prof["boss_kills"] + (1 if outcome == "victory" else 0)
+        cursor.execute(
+            "UPDATE lord_hunt_profiles SET gems = ?, best_room = ?, boss_kills = ? WHERE user_id = ?",
+            (next_gems, next_best, next_boss, uid),
+        )
+
+    return {
+        "ok": True,
+        "run_id": rid,
+        "outcome": outcome,
+        "awarded_gems": awarded,
+        "gems": next_gems,
+        "best_room": next_best,
+        "boss_kills": next_boss,
+    }
+
+
+@app.post("/api/hunt/craft_accessory")
+def post_hunt_craft_accessory(payload: Optional[Dict[str, Any]] = None, user: Dict[str, Any] = Depends(get_current_user)):
+    now = int(time.time())
+    uid = str(user["id"])
+    body = payload if isinstance(payload, dict) else {}
+    conn = get_db()
+    with conn:
+        cursor = conn.cursor()
+        ensure_lord_hunt_tables(cursor, conn.is_pg)
+        prof = _sync_hunt_profile(cursor, uid, now)
+        if prof["gems"] < _HUNT_CRAFT_COST:
+            raise HTTPException(status_code=400, detail="insufficient_gems")
+        next_gems = prof["gems"] - _HUNT_CRAFT_COST
+        cursor.execute(
+            "UPDATE lord_hunt_profiles SET gems = ? WHERE user_id = ?",
+            (next_gems, uid),
+        )
+    if isinstance(body.get("success"), bool):
+        success = bool(body.get("success"))
+    else:
+        success = random.randint(1, 100) <= 50
+    slot_type = str(body.get("slot_type", "")).strip().lower()
+    if slot_type not in _HUNT_ACCESSORY_SLOTS:
+        slot_type = random.choice(_HUNT_ACCESSORY_SLOTS)
+    rarity = str(body.get("rarity", "")).strip().lower()
+    if rarity not in ("common", "uncommon", "rare"):
+        r_roll = random.random() * 100.0
+        rarity = "rare" if r_roll < 22.0 else ("common" if r_roll > 72.0 else "uncommon")
+    return {
+        "ok": True,
+        "success": success,
+        "gems_spent": _HUNT_CRAFT_COST,
+        "gems": next_gems,
+        "slot_type": slot_type if success else "",
+        "rarity": rarity if success else "",
+    }
 
 
 def _serve_legal_html(page: str, lang: str = "tr") -> HTMLResponse:

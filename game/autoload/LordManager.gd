@@ -8,6 +8,7 @@ signal upgrade_finished(result: Dictionary)
 signal lord_recovered()
 
 const LordModelScript := preload("res://scripts/model/LordModel.gd")
+const LordHuntModelScript := preload("res://scripts/model/LordHuntModel.gd")
 
 const MAX_SPEECH_QUEUE := 12
 
@@ -566,3 +567,243 @@ func get_combat_payload(now_u: int = 0) -> Dictionary:
 	var st := LordModelScript.compute_lord_stats(ld)
 	st["present"] = true
 	return st
+
+
+# --- Lord'un Avı Mini Oyun Entegrasyonu -------------------------------------
+
+func get_hunt_status(now_u: int = 0) -> Dictionary:
+	var ld := ensure_lord_state()
+	var prev_energy := int(ld.get("hunt_energy", -1))
+	var prev_upd := int(ld.get("hunt_energy_updated_unix", -1))
+	var now := now_u if now_u > 0 else _now_unix()
+	var e_info: Dictionary = LordHuntModelScript.sync_energy(ld, now)
+	if int(ld.get("hunt_energy", 0)) != prev_energy or int(ld.get("hunt_energy_updated_unix", 0)) != prev_upd:
+		_persist_and_notify(false)
+	var combat: Dictionary = LordHuntModelScript.compute_hunt_combat_stats(ld)
+	return {
+		"energy": int(e_info.get("energy", 0)),
+		"max_energy": int(e_info.get("max_energy", LordHuntModelScript.MAX_ENERGY)),
+		"next_regen_secs": int(e_info.get("next_regen_secs", 0)),
+		"regen_amount": int(e_info.get("regen_amount", LordHuntModelScript.REGEN_AMOUNT)),
+		"regen_interval_sec": int(e_info.get("regen_interval_sec", LordHuntModelScript.REGEN_INTERVAL_SEC)),
+		"entry_cost": LordHuntModelScript.ENTRY_COST,
+		"can_enter": bool(e_info.get("can_enter", false)),
+		"gems": maxi(0, int(ld.get("hunt_gems", 0))),
+		"best_room": maxi(0, int(ld.get("hunt_best_room", 0))),
+		"boss_kills": maxi(0, int(ld.get("hunt_boss_kills", 0))),
+		"combat": combat,
+		"active_run": (ld.get("hunt_active_run", {}) as Dictionary).duplicate(true),
+	}
+
+
+func get_hunt_gems() -> int:
+	return maxi(0, int(ensure_lord_state().get("hunt_gems", 0)))
+
+
+func start_hunt_run(now_u: int = 0, run_id_override: String = "") -> Dictionary:
+	var ld := ensure_lord_state()
+	var now := now_u if now_u > 0 else _now_unix()
+	var e_info: Dictionary = LordHuntModelScript.sync_energy(ld, now)
+	var cur_e := int(e_info.get("energy", 0))
+	if cur_e < LordHuntModelScript.ENTRY_COST:
+		return {
+			"ok": false,
+			"error": tr("hunt.err.insufficient_energy"),
+			"energy": cur_e,
+			"next_regen_secs": int(e_info.get("next_regen_secs", 0)),
+		}
+	var was_full := cur_e >= LordHuntModelScript.MAX_ENERGY
+	var next_e := cur_e - LordHuntModelScript.ENTRY_COST
+	ld["hunt_energy"] = next_e
+	if was_full or int(ld.get("hunt_energy_updated_unix", 0)) <= 0:
+		ld["hunt_energy_updated_unix"] = now
+
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var rid := run_id_override.strip_edges()
+	if rid.is_empty():
+		rid = "hunt_%d_%d" % [now, rng.randi_range(100000, 999999)]
+
+	var active_run := {
+		"run_id": rid,
+		"started_unix": now,
+		"room_index": 1,
+		"pending_gems": 0,
+		"claimed": false,
+	}
+	ld["hunt_active_run"] = active_run
+
+	if DisplayServer.get_name() != "headless":
+		var net := _autoload("NetworkManager")
+		if net != null and not str(net.get("auth_token")).is_empty() and net.has_method("api_request"):
+			net.api_request("/api/hunt/start", HTTPClient.METHOD_POST, {
+				"run_id": rid,
+				"started_unix": now,
+			}, Callable())
+
+	_persist_and_notify(true)
+	var after_info: Dictionary = LordHuntModelScript.sync_energy(ld, now)
+	return {
+		"ok": true,
+		"run_id": rid,
+		"energy": int(after_info.get("energy", next_e)),
+		"next_regen_secs": int(after_info.get("next_regen_secs", 0)),
+		"combat": LordHuntModelScript.compute_hunt_combat_stats(ld),
+	}
+
+
+func refill_hunt_energy(now_u: int = 0) -> Dictionary:
+	var ld := ensure_lord_state()
+	var now := now_u if now_u > 0 else _now_unix()
+	var e_info: Dictionary = LordHuntModelScript.sync_energy(ld, now)
+	var cur_e := int(e_info.get("energy", 0))
+	if cur_e >= LordHuntModelScript.MAX_ENERGY:
+		return {
+			"ok": false,
+			"error": tr("hunt.energy_full"),
+			"energy": cur_e,
+			"max_energy": LordHuntModelScript.MAX_ENERGY,
+		}
+
+	var gs := _autoload("GameState")
+	if gs == null or typeof(gs.get("player")) != TYPE_DICTIONARY:
+		return {"ok": false, "error": tr("common.loading"), "energy": cur_e}
+	var p := gs.get("player") as Dictionary
+	var cur_d := maxi(0, int(p.get("diamonds", 0)))
+	var cost := LordHuntModelScript.ENERGY_REFILL_DIAMOND_COST
+	if cur_d < cost:
+		return {
+			"ok": false,
+			"need_diamonds": true,
+			"diamonds": cur_d,
+			"cost": cost,
+			"energy": cur_e,
+			"error": tr("hunt.err.insufficient_diamonds") % [cost, cur_d],
+		}
+
+	var next_d := cur_d - cost
+	p["diamonds"] = next_d
+	ld["hunt_energy"] = LordHuntModelScript.MAX_ENERGY
+	ld["hunt_energy_updated_unix"] = now
+
+	var sm := _autoload("StoreManager")
+	if sm != null and sm.has_signal("diamonds_changed"):
+		sm.set("_last_seen_diamonds", next_d)
+		sm.emit_signal("diamonds_changed", next_d)
+
+	if DisplayServer.get_name() != "headless":
+		var net := _autoload("NetworkManager")
+		if net != null and not str(net.get("auth_token")).is_empty() and net.has_method("api_request"):
+			net.api_request("/api/hunt/refill_energy", HTTPClient.METHOD_POST, {}, Callable())
+
+	_persist_and_notify(true)
+	return {
+		"ok": true,
+		"energy": LordHuntModelScript.MAX_ENERGY,
+		"max_energy": LordHuntModelScript.MAX_ENERGY,
+		"diamonds": next_d,
+		"cost": cost,
+		"next_regen_secs": 0,
+	}
+
+
+func claim_hunt_run(run_id: String, outcome: String, rooms_cleared: int, pending_gems: int) -> Dictionary:
+	var ld := ensure_lord_state()
+	var rid := run_id.strip_edges()
+	if rid.is_empty():
+		return {"ok": false, "error": "invalid_run_id", "awarded_gems": 0, "total_gems": get_hunt_gems()}
+	var claimed_runs: Array = ld.get("hunt_claimed_runs", []) as Array
+	if rid in claimed_runs:
+		return {
+			"ok": false,
+			"error": "already_claimed",
+			"awarded_gems": 0,
+			"total_gems": get_hunt_gems(),
+		}
+
+	var rc := clampi(rooms_cleared, 0, LordHuntModelScript.TOTAL_ROOMS)
+	var awarded: int = LordHuntModelScript.calculate_claim_award(outcome, pending_gems, rc)
+	claimed_runs.append(rid)
+	if claimed_runs.size() > 128:
+		claimed_runs = claimed_runs.slice(claimed_runs.size() - 128)
+	ld["hunt_claimed_runs"] = claimed_runs
+	ld["hunt_gems"] = maxi(0, int(ld.get("hunt_gems", 0))) + awarded
+	ld["hunt_best_room"] = maxi(int(ld.get("hunt_best_room", 0)), rc)
+	if outcome == "victory":
+		ld["hunt_boss_kills"] = maxi(0, int(ld.get("hunt_boss_kills", 0))) + 1
+	var active_raw = ld.get("hunt_active_run", {})
+	if typeof(active_raw) == TYPE_DICTIONARY and str((active_raw as Dictionary).get("run_id", "")) == rid:
+		ld["hunt_active_run"] = {}
+
+	if DisplayServer.get_name() != "headless":
+		var net := _autoload("NetworkManager")
+		if net != null and not str(net.get("auth_token")).is_empty() and net.has_method("api_request"):
+			net.api_request("/api/hunt/claim", HTTPClient.METHOD_POST, {
+				"run_id": rid,
+				"outcome": outcome,
+				"rooms_cleared": rc,
+				"pending_gems": maxi(0, pending_gems),
+			}, Callable())
+
+	_persist_and_notify(true)
+	return {
+		"ok": true,
+		"run_id": rid,
+		"outcome": outcome,
+		"pending_gems": maxi(0, pending_gems),
+		"awarded_gems": awarded,
+		"total_gems": int(ld["hunt_gems"]),
+	}
+
+
+func craft_hunt_accessory(force_roll: int = -1) -> Dictionary:
+	var ld := ensure_lord_state()
+	var gems := maxi(0, int(ld.get("hunt_gems", 0)))
+	if gems < LordHuntModelScript.CRAFT_GEM_COST:
+		return {
+			"ok": false,
+			"error": tr("hunt.err.insufficient_gems"),
+			"gems_left": gems,
+		}
+
+	ld["hunt_gems"] = gems - LordHuntModelScript.CRAFT_GEM_COST
+
+	var roll := force_roll
+	if roll < 1 or roll > 100:
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		roll = rng.randi_range(1, 100)
+
+	var success := roll <= LordHuntModelScript.CRAFT_SUCCESS_RATE
+	var granted_item: Dictionary = {}
+	if success:
+		var r_rng := RandomNumberGenerator.new()
+		r_rng.randomize()
+		var r_roll := r_rng.randf() * 100.0
+		var rarity := "uncommon"
+		if r_roll < 22.0:
+			rarity = "rare"
+		elif r_roll > 72.0:
+			rarity = "common"
+		var plus := 1 if rarity == "rare" else 0
+		granted_item = grant_minigame_accessory("", rarity, plus)
+	else:
+		_persist_and_notify(true)
+
+	if DisplayServer.get_name() != "headless":
+		var net := _autoload("NetworkManager")
+		if net != null and not str(net.get("auth_token")).is_empty() and net.has_method("api_request"):
+			net.api_request("/api/hunt/craft_accessory", HTTPClient.METHOD_POST, {
+				"success": success,
+				"slot_type": str(granted_item.get("slot_type", "")),
+				"rarity": str(granted_item.get("rarity", "")),
+			}, Callable())
+
+	return {
+		"ok": true,
+		"success": success,
+		"roll": roll,
+		"gems_spent": LordHuntModelScript.CRAFT_GEM_COST,
+		"gems_left": maxi(0, int(ld.get("hunt_gems", 0))),
+		"item": granted_item,
+	}

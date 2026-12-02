@@ -143,8 +143,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_ui()
-	if not LocalizationManager.locale_changed.is_connected(_on_locale_changed):
-		LocalizationManager.locale_changed.connect(_on_locale_changed)
+	var loc_mgr := get_node_or_null("/root/LocalizationManager")
+	if loc_mgr != null and loc_mgr.has_signal("locale_changed") and not loc_mgr.locale_changed.is_connected(_on_locale_changed):
+		loc_mgr.locale_changed.connect(_on_locale_changed)
 
 
 func _on_locale_changed(_locale: String) -> void:

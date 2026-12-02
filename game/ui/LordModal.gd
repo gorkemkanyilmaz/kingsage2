@@ -278,6 +278,7 @@ func open_upgrade_modal(item_id: String = "") -> void:
 		_upgrade_modal.closed.connect(_refresh_all)
 		var host := get_parent() if get_parent() != null else self
 		host.add_child(_upgrade_modal)
+	_upgrade_modal.layer = maxi(125, layer + 5)
 	_upgrade_modal.call("open_modal", item_id)
 
 

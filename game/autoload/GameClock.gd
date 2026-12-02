@@ -37,6 +37,12 @@ var _boost_target_fps: int = ADAPTIVE_ACTIVE_FPS
 var _fps_scene_check_accum: float = 0.0
 var _current_target_fps: int = -1
 var _app_backgrounded: bool = false
+var _realtime_action_active: bool = false
+
+
+func set_realtime_action_active(active: bool) -> void:
+	_realtime_action_active = active
+	_apply_adaptive_fps(true)
 
 
 func _ready() -> void:
@@ -90,6 +96,8 @@ func _compute_adaptive_target_fps() -> int:
 		return 0
 	if _app_backgrounded:
 		return ADAPTIVE_BACKGROUND_FPS
+	if _realtime_action_active:
+		return ADAPTIVE_ACTIVE_FPS
 	if _fps_boost_remaining > 0.0:
 		return _boost_target_fps
 	var loop := Engine.get_main_loop()

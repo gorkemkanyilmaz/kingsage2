@@ -21,7 +21,9 @@ const IconScrollResearch := preload("res://assets/sprites/ui/nano_banana/sharp_s
 const IconScrollMarch := preload("res://assets/sprites/ui/nano_banana/sharp_scroll_march.png")
 const IconReportSeal := preload("res://assets/sprites/ui/nano_banana/sharp_icon_report_seal.png")
 const TexLordPortraitBtn := preload("res://assets/sprites/lord/lord_portrait_btn.png")
+const TexLordHuntIcon := preload("res://assets/sprites/hunt/hunt_btn_icon.png")
 const LordModalScript := preload("res://ui/LordModal.gd")
+const LordHuntModalScript := preload("res://ui/LordHuntModal.gd")
 const MarketModalScript := preload("res://ui/MarketModal.gd")
 
 @onready var resource_bar: PanelContainer = $ResourceBar
@@ -35,6 +37,7 @@ const MarketModalScript := preload("res://ui/MarketModal.gd")
 @onready var ambient_layer: Node2D = $VillageArea/AmbientLayer if has_node("VillageArea/AmbientLayer") else null
 @onready var btn_alliance: Button = $BtnAlliance if has_node("BtnAlliance") else (find_child("BtnAlliance", true, false) as Button)
 @onready var btn_lord: Button = $BtnLord if has_node("BtnLord") else (find_child("BtnLord", true, false) as Button)
+@onready var btn_lord_hunt: Button = $BtnLordHunt if has_node("BtnLordHunt") else (find_child("BtnLordHunt", true, false) as Button)
 
 
 ## 15 binanın köy peyzajındaki kesin piksel koordinatları (1080x1920)
@@ -202,6 +205,8 @@ var _lord_speech_bubble: PanelContainer = null
 var _lord_speech_title: Label = null
 var _lord_speech_text: Label = null
 var _lord_modal: CanvasLayer = null
+var _lord_hunt_modal: CanvasLayer = null
+var _hunt_energy_lbl: Label = null
 var _lord_market_modal: CanvasLayer = null
 var _lord_hud_accum: float = 0.0
 var _obscured_cache: bool = false
@@ -217,6 +222,8 @@ func _ensure_nodes() -> void:
 		btn_alliance = get_node_or_null("BtnAlliance") if has_node("BtnAlliance") else (find_child("BtnAlliance", true, false) as Button)
 	if btn_lord == null:
 		btn_lord = get_node_or_null("BtnLord") if has_node("BtnLord") else (find_child("BtnLord", true, false) as Button)
+	if btn_lord_hunt == null:
+		btn_lord_hunt = get_node_or_null("BtnLordHunt") if has_node("BtnLordHunt") else (find_child("BtnLordHunt", true, false) as Button)
 	if building_panel == null and has_node("BuildingPanel"):
 		resource_bar = $ResourceBar
 		bottom_nav = $BottomNav
@@ -436,7 +443,7 @@ func is_background_obscured() -> bool:
 				return true
 			elif q_modal is CanvasLayer and (q_modal as CanvasLayer).visible:
 				return true
-		for modal_name in ["MarketModal", "RoyalMarketModal", "LordModal", "LordUpgradeModal", "StoreModal", "SpeedupModal", "IncomingAttackAlertModal", "ConqueredModal"]:
+		for modal_name in ["MarketModal", "RoyalMarketModal", "LordModal", "LordHuntModal", "LordUpgradeModal", "StoreModal", "SpeedupModal", "IncomingAttackAlertModal", "ConqueredModal"]:
 			var m_local := get_node_or_null(modal_name)
 			if m_local != null and bool(m_local.get("visible")):
 				return true
@@ -1338,7 +1345,7 @@ func _cancel_all_building_presses() -> void:
 
 
 func _is_point_over_hud(pos: Vector2) -> bool:
-	var hud_nodes: Array = [resource_bar, bottom_nav, btn_alliance]
+	var hud_nodes: Array = [resource_bar, bottom_nav, btn_alliance, btn_lord, btn_lord_hunt]
 	if _attack_alarm_banner != null and _attack_alarm_banner.visible:
 		hud_nodes.append(_attack_alarm_banner)
 	if building_panel != null and building_panel.visible:
@@ -1483,6 +1490,9 @@ func _sync_top_bar_layout() -> void:
 	if btn_lord != null:
 		btn_lord.offset_top = top_h + 80.0
 		btn_lord.offset_bottom = top_h + 178.0
+	if btn_lord_hunt != null:
+		btn_lord_hunt.offset_top = top_h + 190.0
+		btn_lord_hunt.offset_bottom = top_h + 272.0
 	if _lord_speech_bubble != null:
 		_lord_speech_bubble.offset_top = top_h + 84.0
 		_lord_speech_bubble.offset_bottom = top_h + 220.0
@@ -1787,6 +1797,8 @@ func focus_building_for_tutorial(b_key: String) -> void:
 func _setup_lord_hud() -> void:
 	if btn_lord == null:
 		btn_lord = get_node_or_null("BtnLord") if has_node("BtnLord") else (find_child("BtnLord", true, false) as Button)
+	if btn_lord_hunt == null:
+		btn_lord_hunt = get_node_or_null("BtnLordHunt") if has_node("BtnLordHunt") else (find_child("BtnLordHunt", true, false) as Button)
 	if btn_lord != null:
 		btn_lord.z_index = 100
 		btn_lord.z_as_relative = false
@@ -1794,6 +1806,16 @@ func _setup_lord_hud() -> void:
 		_style_lord_btn()
 		if not btn_lord.pressed.is_connected(_on_lord_btn_pressed):
 			btn_lord.pressed.connect(_on_lord_btn_pressed)
+
+	if btn_lord_hunt == null:
+		btn_lord_hunt = get_node_or_null("BtnLordHunt") if has_node("BtnLordHunt") else (find_child("BtnLordHunt", true, false) as Button)
+	if btn_lord_hunt != null:
+		btn_lord_hunt.z_index = 100
+		btn_lord_hunt.z_as_relative = false
+		btn_lord_hunt.mouse_filter = Control.MOUSE_FILTER_STOP
+		_style_lord_hunt_btn()
+		if not btn_lord_hunt.pressed.is_connected(_on_lord_hunt_btn_pressed):
+			btn_lord_hunt.pressed.connect(_on_lord_hunt_btn_pressed)
 
 	_ensure_lord_speech_bubble()
 	var lm: Node = Engine.get_main_loop().root.get_node_or_null("LordManager") if Engine.get_main_loop() is SceneTree else null
@@ -1919,6 +1941,70 @@ func _style_lord_btn() -> void:
 	btn_lord.add_child(_lord_notif_dot)
 
 
+func _style_lord_hunt_btn() -> void:
+	if btn_lord_hunt == null:
+		return
+	btn_lord_hunt.text = ""
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.18, 0.08, 0.12, 0.96)
+	sb.border_color = Color(0.95, 0.62, 0.30, 0.96)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(15)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 12
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	var hov := sb.duplicate() as StyleBoxFlat
+	hov.bg_color = Color(0.28, 0.12, 0.16, 1.0)
+	hov.border_color = Color(1.0, 0.80, 0.42, 1.0)
+	btn_lord_hunt.add_theme_stylebox_override("normal", sb)
+	btn_lord_hunt.add_theme_stylebox_override("hover", hov)
+	btn_lord_hunt.add_theme_stylebox_override("pressed", hov)
+
+	if btn_lord_hunt.get_node_or_null("HuntContent") != null:
+		return
+
+	var hb := HBoxContainer.new()
+	hb.name = "HuntContent"
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.add_theme_constant_override("separation", 10)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn_lord_hunt.add_child(hb)
+
+	var pic := TextureRect.new()
+	pic.custom_minimum_size = Vector2(54, 54)
+	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pic.texture = TexLordHuntIcon
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(pic)
+
+	var tx_vb := VBoxContainer.new()
+	tx_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tx_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	tx_vb.add_theme_constant_override("separation", 2)
+	tx_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(tx_vb)
+
+	var ttl := Label.new()
+	ttl.text = tr("hunt.title")
+	ttl.clip_text = true
+	ttl.add_theme_font_override("font", FontCinzelBold)
+	ttl.add_theme_font_size_override("font_size", 19)
+	ttl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
+	ttl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tx_vb.add_child(ttl)
+
+	_hunt_energy_lbl = Label.new()
+	_hunt_energy_lbl.text = "⚡ 100/100"
+	_hunt_energy_lbl.add_theme_font_override("font", FontNunitoBold)
+	_hunt_energy_lbl.add_theme_font_size_override("font_size", 16)
+	_hunt_energy_lbl.add_theme_color_override("font_color", Color(0.68, 0.90, 1.0))
+	_hunt_energy_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tx_vb.add_child(_hunt_energy_lbl)
+
+
 func _ensure_lord_speech_bubble() -> void:
 	if _lord_speech_bubble != null and is_instance_valid(_lord_speech_bubble):
 		return
@@ -2021,6 +2107,9 @@ func _refresh_lord_hud() -> void:
 	var lm: Node = Engine.get_main_loop().root.get_node_or_null("LordManager") if Engine.get_main_loop() is SceneTree else null
 	if lm == null:
 		return
+	if _hunt_energy_lbl != null and lm.has_method("get_hunt_status"):
+		var hs: Dictionary = lm.call("get_hunt_status") as Dictionary
+		_hunt_energy_lbl.text = "⚡ %d/%d" % [int(hs.get("energy", 100)), int(hs.get("max_energy", 100))]
 	var injured := bool(lm.call("is_injured"))
 	if _lord_status_badge != null and _lord_status_lbl != null:
 		_lord_status_badge.visible = injured
@@ -2131,7 +2220,23 @@ func _on_lord_btn_pressed() -> void:
 	open_lord_modal()
 
 
-func open_lord_modal(focus_action: String = "", focus_item_id: String = "") -> void:
+func _on_lord_hunt_btn_pressed() -> void:
+	open_lord_hunt_modal()
+
+
+func open_lord_hunt_modal() -> void:
+	if _lord_hunt_modal == null or not is_instance_valid(_lord_hunt_modal):
+		_lord_hunt_modal = LordHuntModalScript.new()
+		_lord_hunt_modal.name = "LordHuntModal"
+		if _lord_hunt_modal.has_signal("open_inventory_requested"):
+			_lord_hunt_modal.connect("open_inventory_requested", func(): open_lord_modal("", "", 130))
+		if _lord_hunt_modal.has_signal("open_diamonds_market_requested"):
+			_lord_hunt_modal.connect("open_diamonds_market_requested", open_market_diamonds_tab)
+		add_child(_lord_hunt_modal)
+	_lord_hunt_modal.call("open_modal")
+
+
+func open_lord_modal(focus_action: String = "", focus_item_id: String = "", layer_override: int = 120) -> void:
 	if _lord_modal == null or not is_instance_valid(_lord_modal):
 		_lord_modal = LordModalScript.new()
 		_lord_modal.name = "LordModal"
@@ -2140,6 +2245,7 @@ func open_lord_modal(focus_action: String = "", focus_item_id: String = "") -> v
 		if _lord_modal.has_signal("open_market_diamonds_requested"):
 			_lord_modal.connect("open_market_diamonds_requested", open_market_diamonds_tab)
 		add_child(_lord_modal)
+	_lord_modal.layer = layer_override
 	_lord_modal.call("open_modal", focus_action, focus_item_id)
 
 
@@ -2147,6 +2253,7 @@ func open_market_lord_tab() -> void:
 	if _lord_market_modal == null or not is_instance_valid(_lord_market_modal):
 		_lord_market_modal = MarketModalScript.new()
 		add_child(_lord_market_modal)
+	_lord_market_modal.layer = 132
 	_lord_market_modal.call("open_tab", "lord")
 
 
@@ -2154,5 +2261,6 @@ func open_market_diamonds_tab() -> void:
 	if _lord_market_modal == null or not is_instance_valid(_lord_market_modal):
 		_lord_market_modal = MarketModalScript.new()
 		add_child(_lord_market_modal)
+	_lord_market_modal.layer = 132
 	_lord_market_modal.call("open_tab", "diamonds")
 
