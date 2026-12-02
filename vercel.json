@@ -24,27 +24,27 @@
       "dest": "/public/$1"
     },
     {
-      "src": "/privacy",
+      "src": "^/privacy$",
       "dest": "/public/privacy.html"
     },
     {
-      "src": "/privacy/(en|de|fr)",
+      "src": "^/privacy/(en|de|fr)$",
       "dest": "/public/privacy-$1.html"
     },
     {
-      "src": "/terms",
+      "src": "^/terms$",
       "dest": "/public/terms.html"
     },
     {
-      "src": "/terms/(en|de|fr)",
+      "src": "^/terms/(en|de|fr)$",
       "dest": "/public/terms-$1.html"
     },
     {
-      "src": "/support",
+      "src": "^/support$",
       "dest": "/public/support.html"
     },
     {
-      "src": "/support/(en|de|fr)",
+      "src": "^/support/(en|de|fr)$",
       "dest": "/public/support-$1.html"
     },
     {
