@@ -437,6 +437,31 @@ func _run_200x_flow_for_locale(locale: String) -> void:
 
 	_check(scene_issues.is_empty(), "[%s] Zero leaked Turkish/raw-key/placeholder strings across UI & Reports (%s)" % [locale, str(scene_issues.slice(0, 5))])
 
+	# G) Barracks garrison categories, unit classes, empty garrison & Done button translation checks
+	var garrison_keys := [
+		"auto.buildingpanel.piyade_birlikleri",
+		"auto.buildingpanel.menzilli_kesif",
+		"auto.buildingpanel.suvari_birlikleri",
+		"auto.buildingpanel.kusatma_ozel",
+		"auto.buildingpanel.mevcut_asker_yok",
+		"auto.buildingpanel.ozel_casus",
+		"auto.buildingpanel.agr_suvari",
+		"auto.buildingpanel.kusatma_bina_ykc",
+		"auto.buildingpanel.piyade",
+		"auto.buildingpanel.okcu",
+		"buildingpanel.tamam",
+	]
+	var garrison_tr_leaks := ["Piyade", "Menzilli", "Süvari", "Kuşatma", "Tamam", "Mevcut asker", "Okçu", "Casus", "Private /", "Privat /", "Privé /"]
+	var g_issues: Array[String] = []
+	for gk in garrison_keys:
+		var val := TranslationServer.translate(gk)
+		g_issues.append_array(_scan_text_clean(val, locale, gk))
+		if locale != "tr":
+			for bad_tok in garrison_tr_leaks:
+				if val.find(bad_tok) >= 0:
+					g_issues.append("%s: untranslated/bad token '%s' in '%s'" % [gk, bad_tok, val])
+	_check(g_issues.is_empty(), "[%s] Barracks garrison categories & Done button localized cleanly (%s)" % [locale, str(g_issues)])
+
 
 func _run_all() -> void:
 	var loc_mgr := root.get_node_or_null("LocalizationManager")

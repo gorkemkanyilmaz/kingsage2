@@ -232,6 +232,7 @@ static NSString *TVKBase64AppStoreReceipt(void) {
 static TVKNativeAuthBridge *gBridge = nil;
 static TVKStoreKitBridge *gStoreKitBridge = nil;
 static const NSInteger kTVKKeyboardToolbarTag = 90214;
+static const NSInteger kTVKKeyboardDoneButtonTag = 90215;
 
 static NSString *TVKBase64URLEncode(NSData *data) {
     if (data.length == 0) {
@@ -333,6 +334,87 @@ static NSString *TVKExtractEmailFromJWT(NSString *jwt) {
     });
 }
 
+- (NSString *)resolvedGameLocaleCode {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSMutableArray<NSString *> *cfgCandidates = [NSMutableArray array];
+    for (NSString *dir in TVKCandidateUserDirs(NO, nil)) {
+        [cfgCandidates addObject:[dir stringByAppendingPathComponent:@"localization.cfg"]];
+    }
+    NSString *appSup = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
+    if (appSup.length > 0) {
+        NSString *userdataRoot = [appSup stringByAppendingPathComponent:@"Godot/app_userdata"];
+        NSArray<NSString *> *subs = [fm contentsOfDirectoryAtPath:userdataRoot error:nil];
+        for (NSString *sub in subs) {
+            [cfgCandidates addObject:[[userdataRoot stringByAppendingPathComponent:sub] stringByAppendingPathComponent:@"localization.cfg"]];
+        }
+    }
+
+    NSString *bestCfgPath = nil;
+    NSDate *bestDate = nil;
+    for (NSString *path in cfgCandidates) {
+        if ([fm fileExistsAtPath:path]) {
+            NSDictionary *attrs = [fm attributesOfItemAtPath:path error:nil];
+            NSDate *mtime = attrs[NSFileModificationDate];
+            if (bestCfgPath == nil || (mtime != nil && (bestDate == nil || [mtime compare:bestDate] == NSOrderedDescending))) {
+                bestCfgPath = path;
+                bestDate = mtime;
+            }
+        }
+    }
+
+    if (bestCfgPath != nil) {
+        NSString *cfg = [NSString stringWithContentsOfFile:bestCfgPath encoding:NSUTF8StringEncoding error:nil];
+        if (cfg.length > 0) {
+            for (NSString *rawLine in [cfg componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
+                NSString *line = [rawLine stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+                if ([line hasPrefix:@"locale="] || [line hasPrefix:@"locale ="]) {
+                    NSRange eq = [line rangeOfString:@"="];
+                    if (eq.location != NSNotFound) {
+                        NSString *val = [[line substringFromIndex:eq.location + 1]
+                            stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" \t\"'"]];
+                        val = [val lowercaseString];
+                        if (val.length >= 2) {
+                            return [val substringToIndex:2];
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    NSString *sysLocale = [[[NSLocale preferredLanguages] firstObject] lowercaseString] ?: @"en";
+    return sysLocale.length >= 2 ? [sysLocale substringToIndex:2] : @"en";
+}
+
+- (NSString *)localizedDoneTitle {
+    NSString *code = [self resolvedGameLocaleCode];
+    if ([code hasPrefix:@"tr"]) {
+        return @"Tamam";
+    }
+    if ([code hasPrefix:@"de"]) {
+        return @"Fertig";
+    }
+    if ([code hasPrefix:@"fr"]) {
+        return @"Termin\u00e9";
+    }
+    return @"Done";
+}
+
+- (void)refreshToolbarTitle:(UIView *)accessoryView {
+    if (![accessoryView isKindOfClass:[UIToolbar class]]) {
+        return;
+    }
+    NSString *title = [self localizedDoneTitle];
+    UIToolbar *tb = (UIToolbar *)accessoryView;
+    for (UIBarButtonItem *item in tb.items) {
+        if (item.tag == kTVKKeyboardDoneButtonTag) {
+            if (![item.title isEqualToString:title]) {
+                item.title = title;
+            }
+        }
+    }
+}
+
 - (UIToolbar *)buildDoneToolbar {
     CGRect scr = [UIScreen mainScreen].bounds;
     UIToolbar *tb = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, MAX(320.0, scr.size.width), 44.0)];
@@ -345,10 +427,11 @@ static NSString *TVKExtractEmailFromJWT(NSString *jwt) {
     UIBarButtonItem *flex = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
                                                                           target:nil
                                                                           action:nil];
-    UIBarButtonItem *doneBtn = [[UIBarButtonItem alloc] initWithTitle:@"Tamam"
+    UIBarButtonItem *doneBtn = [[UIBarButtonItem alloc] initWithTitle:[self localizedDoneTitle]
                                                                 style:UIBarButtonItemStyleDone
                                                                target:self
                                                                action:@selector(dismissKeyboard:)];
+    doneBtn.tag = kTVKKeyboardDoneButtonTag;
     NSDictionary *attrs = @{
         NSFontAttributeName: [UIFont boldSystemFontOfSize:17.0],
         NSForegroundColorAttributeName: [UIColor colorWithRed:0.98 green:0.86 blue:0.44 alpha:1.0]
@@ -381,12 +464,16 @@ static NSString *TVKExtractEmailFromJWT(NSString *jwt) {
                 if (tf.inputAccessoryView == nil || tf.inputAccessoryView.tag != kTVKKeyboardToolbarTag) {
                     tf.inputAccessoryView = [self buildDoneToolbar];
                     [tf reloadInputViews];
+                } else {
+                    [self refreshToolbarTitle:tf.inputAccessoryView];
                 }
             } else if ([v isKindOfClass:[UITextView class]]) {
                 UITextView *tv = (UITextView *)v;
                 if (tv.inputAccessoryView == nil || tv.inputAccessoryView.tag != kTVKKeyboardToolbarTag) {
                     tv.inputAccessoryView = [self buildDoneToolbar];
                     [tv reloadInputViews];
+                } else {
+                    [self refreshToolbarTitle:tv.inputAccessoryView];
                 }
             }
         } @catch (NSException *ex) {

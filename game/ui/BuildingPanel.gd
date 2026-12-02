@@ -31,16 +31,16 @@ var _train_counts: Dictionary = {}
 
 const BARRACKS_UNITS := ["farmer", "spear", "sword", "axe", "spy", "bow", "light", "heavy", "ram", "kata"]
 const UNIT_CLASS_NAMES := {
-	"farmer": "Piyade",
-	"spear": "Piyade",
-	"sword": "Piyade",
-	"axe": "Piyade",
-	"bow": "Okçu",
-	"spy": "Özel / Casus",
-	"light": "Hafif Süvari",
-	"heavy": "Ağır Süvari",
-	"ram": "Kuşatma (Sur Yıkıcı)",
-	"kata": "Kuşatma (Bina Yıkıcı)"
+	"farmer": "auto.buildingpanel.piyade",
+	"spear": "auto.buildingpanel.piyade",
+	"sword": "auto.buildingpanel.piyade",
+	"axe": "auto.buildingpanel.piyade",
+	"bow": "auto.buildingpanel.okcu",
+	"spy": "auto.buildingpanel.ozel_casus",
+	"light": "auto.buildingpanel.hafif_suvari",
+	"heavy": "auto.buildingpanel.agr_suvari",
+	"ram": "auto.buildingpanel.kusatma_sur_ykc",
+	"kata": "auto.buildingpanel.kusatma_bina_ykc"
 }
 const UNIT_ICONS := {
 	"farmer": "⚔️",
@@ -393,6 +393,8 @@ func _commit_focused_train_input(override_txt: String = "__FROM_LINE__", release
 
 func _update_kb_preview(override_txt: String = "__FROM_LINE__") -> void:
 	_ensure_kb_preview_bar()
+	if _kb_preview_done_btn != null and is_instance_valid(_kb_preview_done_btn):
+		_kb_preview_done_btn.text = tr("buildingpanel.tamam")
 	if _kb_preview_bar == null or _kb_preview_label == null:
 		return
 	if _focused_train_unit.is_empty() or _focused_train_line == null or not is_instance_valid(_focused_train_line):
@@ -2391,7 +2393,7 @@ func _populate_research_list() -> void:
 		for u_key in BARRACKS_UNITS:
 			var u_name: String = GameDataScript.get_singleton().get_unit_name(u_key)
 			var u_icon: String = UNIT_ICONS.get(u_key, "⚔️")
-			var u_class: String = tr(str(UNIT_CLASS_NAMES.get(u_key, "Piyade")))
+			var u_class: String = tr(str(UNIT_CLASS_NAMES.get(u_key, "auto.buildingpanel.piyade")))
 			var req_barracks := RulesEngineScript.research_requirement(u_key)
 			var r_cost := RulesEngineScript.research_cost(u_key)
 
@@ -2875,7 +2877,7 @@ func _populate_train_list() -> void:
 	for u_key in BARRACKS_UNITS:
 		var u_name: String = GameDataScript.get_singleton().get_unit_name(u_key)
 		var u_icon: String = UNIT_ICONS.get(u_key, "⚔️")
-		var u_class: String = tr(str(UNIT_CLASS_NAMES.get(u_key, "Piyade")))
+		var u_class: String = tr(str(UNIT_CLASS_NAMES.get(u_key, "auto.buildingpanel.piyade")))
 		var is_researched := RulesEngineScript.is_researched(_village, u_key)
 		var req_barracks := RulesEngineScript.research_requirement(u_key)
 
@@ -3804,10 +3806,10 @@ func _update_special_building_actions(_cur_lvl: int) -> void:
 
 
 const GARRISON_CATEGORIES := [
-	{"id": "infantry", "title": "⚔️ Piyade Birlikleri", "color": Color(0.98, 0.82, 0.44), "keys": ["farmer", "spear", "sword", "axe"]},
-	{"id": "ranged_recon", "title": "🏹 Menzilli & Keşif", "color": Color(0.55, 0.90, 1.0), "keys": ["bow", "spy"]},
-	{"id": "cavalry", "title": "🐎 Süvari Birlikleri", "color": Color(0.98, 0.66, 0.42), "keys": ["light", "heavy"]},
-	{"id": "siege_special", "title": "🏛️ Kuşatma & Özel", "color": Color(0.86, 0.70, 1.0), "keys": ["ram", "kata", "snob"]},
+	{"id": "infantry", "title": "auto.buildingpanel.piyade_birlikleri", "color": Color(0.98, 0.82, 0.44), "keys": ["farmer", "spear", "sword", "axe"]},
+	{"id": "ranged_recon", "title": "auto.buildingpanel.menzilli_kesif", "color": Color(0.55, 0.90, 1.0), "keys": ["bow", "spy"]},
+	{"id": "cavalry", "title": "auto.buildingpanel.suvari_birlikleri", "color": Color(0.98, 0.66, 0.42), "keys": ["light", "heavy"]},
+	{"id": "siege_special", "title": "auto.buildingpanel.kusatma_ozel", "color": Color(0.86, 0.70, 1.0), "keys": ["ram", "kata", "snob"]},
 ]
 
 
@@ -4015,7 +4017,7 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 	own_hdr.add_theme_font_size_override("font_size", 22)
 	own_hdr.add_theme_color_override("font_color", Color(0.96, 0.94, 0.86))
 	list_vb.add_child(own_hdr)
-	_add_categorized_unit_cards(list_vb, own_units, "Mevcut asker yok", "Own")
+	_add_categorized_unit_cards(list_vb, own_units, tr("auto.buildingpanel.mevcut_asker_yok"), "Own")
 
 	# 2. Başka Köylerden Gelen Destek Birlikleri (Kart + Geri Gönder Butonu)
 	for s_idx in range(support_list.size()):
@@ -4028,7 +4030,7 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 		var sup_owner := tr(str(s_entry.get("owner", from_v.get("owner", "Müttefik")))).strip_edges()
 		if sup_owner.is_empty():
 			sup_owner = tr(str(from_v.get("owner", "Müttefik")))
-		var sup_vname := LocMgrScript.localize_village_name(str(s_entry.get("from_village_name", from_v.get("name", "Köy #%d" % from_vid))).strip_edges())
+		var sup_vname := LocMgrScript.localize_village_name(str(s_entry.get("from_village_name", from_v.get("name", tr("auto.buildingpanel.koy_d") % from_vid))).strip_edges())
 		var s_units: Dictionary = s_entry.get("units", {}) if typeof(s_entry.get("units")) == TYPE_DICTIONARY else {}
 		if _sum_units_map(s_units) <= 0:
 			continue
@@ -4085,8 +4087,8 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 	for out_idx in range(outgoing_supports.size()):
 		var out_item: Dictionary = outgoing_supports[out_idx]
 		var t_vid := int(out_item.get("target_village_id", 0))
-		var t_vname := str(out_item.get("target_village_name", "Köy"))
-		var t_owner := str(out_item.get("target_owner", "Oyuncu"))
+		var t_vname := LocMgrScript.localize_village_name(str(out_item.get("target_village_name", tr("auto.buildingpanel.koy_d") % t_vid)).strip_edges())
+		var t_owner := tr(str(out_item.get("target_owner", "Oyuncu"))).strip_edges()
 		var s_idx2 := int(out_item.get("support_index", -1))
 		var o_units: Dictionary = out_item.get("units", {}) if typeof(out_item.get("units")) == TYPE_DICTIONARY else {}
 		if _sum_units_map(o_units) <= 0:
@@ -4159,7 +4161,7 @@ func _build_barracks_garrison_and_support_view(state: Dictionary) -> void:
 		for uk in (cat["keys"] as Array):
 			csum += maxi(0, int(total_units.get(uk, 0)))
 		if csum > 0:
-			var short_name := str(cat["title"]).replace(" Birlikleri", "")
+			var short_name := tr(str(cat["title"])).replace(" Birlikleri", "").strip_edges()
 			cat_summary_parts.append("%s: %s" % [short_name, _format_number(csum)])
 	var grand_total := _sum_units_map(total_units)
 	var tot_lbl := Label.new()
