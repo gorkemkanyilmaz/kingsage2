@@ -28,12 +28,6 @@ const TexChestReward := preload("res://assets/sprites/hunt/hunt_chest_reward.png
 const TexDiamondIcon := preload("res://assets/sprites/ui/nano_banana/sharp_icon_diamond.png")
 const TexMarketIcon := preload("res://assets/sprites/ui/nano_banana/sharp_icon_market.png")
 const TexChapterThumb := preload("res://assets/sprites/village/village_landscape_clean.jpg")
-
-# Ana Oyun Orta Çağ UI Varlıkları (Taht ve Kılıç uyumu)
-const TexHudHeader := preload("res://assets/sprites/ui/nano_banana/hud_header_bar.png")
-const TexBtnCloseOrnate := preload("res://assets/sprites/ui/nano_banana/btn_close_ornate.png")
-const TexBtnRoyalMedieval := preload("res://assets/sprites/ui/nano_banana/sharp_ui_royal_btn_bg.png")
-const TexBtnEmeraldMedieval := preload("res://assets/sprites/ui/nano_banana/btn_upgrade_green.png")
 const TexPointerHand := preload("res://assets/sprites/ui/tutorial/pointer_hand.png")
 
 var _ui_built: bool = false
