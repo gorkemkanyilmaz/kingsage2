@@ -185,7 +185,7 @@ platform :ios do
         bundle_identifier: bundle_id
       )
       UI.message("Archiving #{project_arg} (#{scheme_name})...")
-      sh("xcodebuild archive -project '#{project_arg}' -scheme '#{scheme_name}' -configuration Release -destination 'generic/platform=iOS' -archivePath '#{archive_path}' DEVELOPMENT_TEAM='#{team_id}' CURRENT_PROJECT_VERSION='#{build_num}' MARKETING_VERSION='1.0.0' CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' PROVISIONING_PROFILE_SPECIFIER='#{profile_name}' PRODUCT_BUNDLE_IDENTIFIER='#{bundle_id}'")
+      sh("xcodebuild archive -project '#{project_arg}' -scheme '#{scheme_name}' -configuration Release -destination 'generic/platform=iOS' -archivePath '#{archive_path}' DEVELOPMENT_TEAM='#{team_id}' CURRENT_PROJECT_VERSION='#{build_num}' MARKETING_VERSION='1.1.0' CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' PROVISIONING_PROFILE_SPECIFIER='#{profile_name}' PRODUCT_BUNDLE_IDENTIFIER='#{bundle_id}'")
     end
 
     sh("mkdir -p '#{ipa_dir}'")
