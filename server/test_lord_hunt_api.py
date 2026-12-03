@@ -32,13 +32,19 @@ with get_db() as conn:
     cur.execute("DELETE FROM lord_hunt_runs WHERE user_id = ?", (uid,))
     cur.execute("DELETE FROM lord_hunt_profiles WHERE user_id = ?", (uid,))
 
-# 1. Baslangic enerjisi 100
+# 1. Baslangic enerjisi 100 & kilitli bolum 1
 st0 = client.get("/api/hunt/state", headers=hdrs)
-assert st0.status_code == 200 and st0.json()["energy"] == 100
-print("OK: Baslangic enerjisi 100")
+assert st0.status_code == 200 and st0.json()["energy"] == 100 and st0.json()["unlocked_map"] == 1
+print("OK: Baslangic enerjisi 100, acik harita=1")
+
+# 1b. Kilitli haritaya giris HTTP 400 vermeli ve enerji dusmemeli
+lock_start = client.post("/api/hunt/start", json={"run_id": f"api_locked_{uid}", "map_index": 2}, headers=hdrs)
+assert lock_start.status_code == 400 and lock_start.json().get("detail") == "map_locked"
+assert client.get("/api/hunt/state", headers=hdrs).json()["energy"] == 100
+print("OK: Kilitli Bolum 2 engellendi ve enerji tuketilmedi")
 
 # 2. Maceraya giris -> 20 enerji duser (100 -> 80)
-start1 = client.post("/api/hunt/start", json={"run_id": f"api_run_1_{uid}"}, headers=hdrs)
+start1 = client.post("/api/hunt/start", json={"run_id": f"api_run_1_{uid}", "map_index": 1}, headers=hdrs)
 assert start1.status_code == 200 and start1.json()["energy"] == 80
 rid1 = start1.json()["run_id"]
 print("OK: Macera baslangici 20 enerji tuketti (100 -> 80)")
@@ -86,5 +92,54 @@ with get_db() as conn:
 ref_low = client.post("/api/hunt/refill_energy", headers=hdrs)
 assert ref_low.status_code == 400
 print("OK: Dolu enerjide ve yetersiz elmasta HTTP 400 engeli calisiyor")
+
+# 9. Bolum 1 zaferi (rooms_cleared=5) -> Bolum 2 kilidinin acilmasi
+with get_db() as conn:
+    cur = conn.cursor()
+    cur.execute("UPDATE lord_hunt_profiles SET energy = 100 WHERE user_id = ?", (uid,))
+start_v = client.post("/api/hunt/start", json={"run_id": f"api_win1_{uid}", "map_index": 1}, headers=hdrs)
+assert start_v.status_code == 200
+claim_v = client.post("/api/hunt/claim", json={"run_id": start_v.json()["run_id"], "outcome": "victory", "rooms_cleared": 5, "pending_gems": 25, "map_index": 1}, headers=hdrs)
+assert claim_v.status_code == 200 and claim_v.json()["unlocked_map"] == 2 and claim_v.json()["unlocked_new_map"] == 2
+start_m2 = client.post("/api/hunt/start", json={"run_id": f"api_run2_{uid}", "map_index": 2}, headers=hdrs)
+assert start_m2.status_code == 200 and start_m2.json()["map_index"] == 2
+print("OK: Bolum 1 zaferi ile Bolum 2 kilidi acildi ve giris basarili!")
+
+# 10. RevenueCat Webhook dogrulama (401 engeli, TEST, NON_RENEWING_PURCHASE elmas yükleme & idempotency)
+wh_unauth = client.post("/api/store/revenuecat_webhook", json={"event": {"type": "TEST"}})
+assert wh_unauth.status_code == 401
+wh_hdrs = {"Authorization": "Bearer tvk_rc_wh_2026_tahtkilic_secure"}
+wh_test = client.post("/api/store/revenuecat_webhook", json={"event": {"type": "TEST"}}, headers=wh_hdrs)
+assert wh_test.status_code == 200 and wh_test.json()["ignored"] is True
+rc_tx_id = f"rc_tx_{uid}_50"
+wh_buy = client.post(
+    "/api/store/revenuecat_webhook",
+    json={
+        "event": {
+            "type": "NON_RENEWING_PURCHASE",
+            "id": rc_tx_id,
+            "transaction_id": rc_tx_id,
+            "app_user_id": uid,
+            "product_id": "com.tahtkilic.kingsage2.diamonds_50",
+        }
+    },
+    headers=wh_hdrs,
+)
+assert wh_buy.status_code == 200 and wh_buy.json().get("credited") is True and wh_buy.json().get("added") == 50
+wh_dup = client.post(
+    "/api/store/revenuecat_webhook",
+    json={
+        "event": {
+            "type": "NON_RENEWING_PURCHASE",
+            "id": rc_tx_id,
+            "transaction_id": rc_tx_id,
+            "app_user_id": uid,
+            "product_id": "com.tahtkilic.kingsage2.diamonds_50",
+        }
+    },
+    headers=wh_hdrs,
+)
+assert wh_dup.status_code == 200 and wh_dup.json().get("duplicate") is True
+print("OK: RevenueCat Webhook 401, TEST, NON_RENEWING_PURCHASE (+50 elmas) ve idempotency calisiyor!")
 
 print("TUM SUNUCU LORD'UN AVI TESTLERI BASARILI!")

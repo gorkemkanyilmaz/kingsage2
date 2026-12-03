@@ -13,22 +13,23 @@ const ROOM_TRANSITION_COST := 0
 const REGEN_AMOUNT := 20
 const REGEN_INTERVAL_SEC := 3600
 const TOTAL_ROOMS := 5
+const TOTAL_MAPS := 10
 
 const CRAFT_GEM_COST := 10
 const CRAFT_SUCCESS_RATE := 50
 
 const ROOM_REWARD_DEFS := {
-	1: {"guaranteed": 2, "extra_min": 0, "extra_max": 1},
-	2: {"guaranteed": 3, "extra_min": 0, "extra_max": 1},
-	3: {"guaranteed": 4, "extra_min": 0, "extra_max": 2},
-	4: {"guaranteed": 5, "extra_min": 0, "extra_max": 2},
-	5: {"guaranteed": 8, "extra_min": 0, "extra_max": 4},
+	1: {"guaranteed": 1, "extra_min": 0, "extra_max": 0},
+	2: {"guaranteed": 1, "extra_min": 0, "extra_max": 1},
+	3: {"guaranteed": 2, "extra_min": 0, "extra_max": 1},
+	4: {"guaranteed": 2, "extra_min": 0, "extra_max": 1},
+	5: {"guaranteed": 4, "extra_min": 0, "extra_max": 2},
 }
 
 const ENEMY_GEM_DROP := {
-	"normal": {"chance": 0.10, "min": 1, "max": 1},
-	"elite": {"chance": 0.50, "min": 1, "max": 1},
-	"boss": {"chance": 1.00, "min": 2, "max": 4},
+	"normal": {"chance": 0.05, "min": 1, "max": 1},
+	"elite": {"chance": 0.25, "min": 1, "max": 1},
+	"boss": {"chance": 1.00, "min": 1, "max": 2},
 }
 
 const ARENA_WIDTH := 920.0
@@ -45,7 +46,7 @@ const ENEMY_DEFS := {
 		"damage": 17.0,
 		"move_speed": 208.0,
 		"detect_range": 950.0,
-		"attack_range": 62.0,
+		"attack_range": 78.0,
 		"windup": 0.34,
 		"cooldown": 0.85,
 		"radius": 24.0,
@@ -61,7 +62,7 @@ const ENEMY_DEFS := {
 		"damage": 20.0,
 		"move_speed": 172.0,
 		"detect_range": 950.0,
-		"attack_range": 66.0,
+		"attack_range": 82.0,
 		"windup": 0.42,
 		"cooldown": 1.00,
 		"radius": 25.0,
@@ -77,7 +78,7 @@ const ENEMY_DEFS := {
 		"damage": 28.0,
 		"move_speed": 96.0,
 		"detect_range": 950.0,
-		"attack_range": 78.0,
+		"attack_range": 88.0,
 		"windup": 0.65,
 		"cooldown": 1.55,
 		"armor": 0.25,
@@ -283,7 +284,7 @@ const ENEMY_DEFS := {
 		"damage": 24.0,
 		"move_speed": 90.0,
 		"detect_range": 950.0,
-		"attack_range": 74.0,
+		"attack_range": 86.0,
 		"windup": 0.58,
 		"cooldown": 1.45,
 		"front_block_dot": 0.35,
@@ -311,6 +312,520 @@ const ENEMY_DEFS := {
 		"is_elite": true,
 		"is_boss": true,
 		"xp_score": 200,
+	},
+	# --- Archero Stilinde Yeni Düşman Sınıfları (Bölücü, Uçan, Lazer, Bumerang Tırpan, Buz Bombacısı) ---
+	"bone_splitter": {
+		"name_key": "hunt.enemy.bone_splitter",
+		"category": "melee",
+		"behavior": "splitter_melee",
+		"split_into": "mini_skeleton",
+		"split_count": 2,
+		"hp": 195.0,
+		"damage": 21.0,
+		"move_speed": 168.0,
+		"detect_range": 960.0,
+		"attack_range": 82.0,
+		"windup": 0.44,
+		"cooldown": 1.10,
+		"radius": 27.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 18,
+	},
+	"mini_skeleton": {
+		"name_key": "hunt.enemy.mini_skeleton",
+		"category": "melee",
+		"behavior": "raider_chase",
+		"hp": 72.0,
+		"damage": 13.0,
+		"move_speed": 238.0,
+		"detect_range": 960.0,
+		"attack_range": 72.0,
+		"windup": 0.30,
+		"cooldown": 0.85,
+		"radius": 18.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 6,
+	},
+	"crypt_wraith": {
+		"name_key": "hunt.enemy.crypt_wraith",
+		"category": "ranged",
+		"behavior": "flying_shooter",
+		"flying": true,
+		"hp": 140.0,
+		"damage": 19.0,
+		"move_speed": 152.0,
+		"detect_range": 980.0,
+		"attack_range": 540.0,
+		"preferred_min_dist": 210.0,
+		"windup": 0.56,
+		"cooldown": 1.85,
+		"proj_speed": 365.0,
+		"proj_kind": "dark_orb",
+		"radius": 24.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 20,
+	},
+	"laser_wraith": {
+		"name_key": "hunt.enemy.laser_wraith",
+		"category": "special",
+		"behavior": "laser_beam",
+		"flying": true,
+		"hp": 170.0,
+		"damage": 26.0,
+		"move_speed": 116.0,
+		"detect_range": 1000.0,
+		"attack_range": 740.0,
+		"preferred_min_dist": 290.0,
+		"windup": 0.88,
+		"cooldown": 2.45,
+		"radius": 25.0,
+		"is_elite": true,
+		"is_boss": false,
+		"xp_score": 26,
+	},
+	"scythe_mage": {
+		"name_key": "hunt.enemy.scythe_mage",
+		"category": "ranged",
+		"behavior": "bouncing_scythe",
+		"hp": 150.0,
+		"damage": 23.0,
+		"move_speed": 112.0,
+		"detect_range": 980.0,
+		"attack_range": 620.0,
+		"preferred_min_dist": 260.0,
+		"windup": 0.64,
+		"cooldown": 2.15,
+		"proj_speed": 380.0,
+		"proj_bounces": 2,
+		"proj_kind": "scythe",
+		"radius": 25.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 22,
+	},
+	"frost_bomber": {
+		"name_key": "hunt.enemy.frost_bomber",
+		"category": "special",
+		"behavior": "frost_split_bomb",
+		"hp": 160.0,
+		"damage": 24.0,
+		"move_speed": 124.0,
+		"detect_range": 980.0,
+		"attack_range": 540.0,
+		"preferred_min_dist": 240.0,
+		"aoe_radius": 108.0,
+		"windup": 0.62,
+		"bomb_fuse": 1.25,
+		"cooldown": 2.55,
+		"radius": 24.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 24,
+	},
+	# --- 10 Bölüm Sonu Benzersiz Boss'ları ---
+	"boss_skeleton_commander": {
+		"name_key": "hunt.enemy.boss_skeleton_commander",
+		"category": "boss",
+		"behavior": "boss_skeleton_commander",
+		"hp": 1650.0,
+		"damage": 30.0,
+		"move_speed": 132.0,
+		"detect_range": 1200.0,
+		"attack_range": 460.0,
+		"melee_range": 96.0,
+		"aoe_radius": 165.0,
+		"windup": 0.72,
+		"cooldown": 1.75,
+		"dash_speed": 560.0,
+		"dash_duration": 0.30,
+		"proj_speed": 350.0,
+		"radius": 44.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 180,
+	},
+	"boss_bone_broodlord": {
+		"name_key": "hunt.enemy.boss_bone_broodlord",
+		"category": "boss",
+		"behavior": "boss_bone_broodlord",
+		"hp": 1950.0,
+		"damage": 34.0,
+		"move_speed": 128.0,
+		"detect_range": 1200.0,
+		"attack_range": 500.0,
+		"melee_range": 96.0,
+		"aoe_radius": 170.0,
+		"windup": 0.70,
+		"cooldown": 1.70,
+		"proj_speed": 355.0,
+		"radius": 45.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 210,
+	},
+	"boss_crimson_warchief": {
+		"name_key": "hunt.enemy.boss_crimson_warchief",
+		"category": "boss",
+		"behavior": "boss_crimson_warchief",
+		"hp": 2250.0,
+		"damage": 38.0,
+		"move_speed": 152.0,
+		"detect_range": 1200.0,
+		"attack_range": 480.0,
+		"melee_range": 106.0,
+		"aoe_radius": 190.0,
+		"windup": 0.66,
+		"cooldown": 1.55,
+		"dash_speed": 630.0,
+		"dash_duration": 0.32,
+		"proj_speed": 370.0,
+		"radius": 47.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 240,
+	},
+	"boss_scythe_archmage": {
+		"name_key": "hunt.enemy.boss_scythe_archmage",
+		"category": "boss",
+		"behavior": "boss_scythe_archmage",
+		"hp": 2450.0,
+		"damage": 40.0,
+		"move_speed": 124.0,
+		"detect_range": 1200.0,
+		"attack_range": 620.0,
+		"melee_range": 92.0,
+		"aoe_radius": 165.0,
+		"windup": 0.72,
+		"cooldown": 1.65,
+		"proj_speed": 395.0,
+		"radius": 45.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 260,
+	},
+	"boss_iron_bastion": {
+		"name_key": "hunt.enemy.boss_iron_bastion",
+		"category": "boss",
+		"behavior": "boss_iron_bastion",
+		"hp": 2850.0,
+		"damage": 42.0,
+		"move_speed": 126.0,
+		"detect_range": 1200.0,
+		"attack_range": 450.0,
+		"melee_range": 108.0,
+		"aoe_radius": 195.0,
+		"armor": 0.18,
+		"windup": 0.74,
+		"cooldown": 1.60,
+		"dash_speed": 590.0,
+		"dash_duration": 0.32,
+		"proj_speed": 370.0,
+		"radius": 49.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 290,
+	},
+	"boss_dread_necromancer": {
+		"name_key": "hunt.enemy.boss_dread_necromancer",
+		"category": "boss",
+		"behavior": "boss_dread_necromancer",
+		"hp": 3100.0,
+		"damage": 44.0,
+		"move_speed": 122.0,
+		"detect_range": 1200.0,
+		"attack_range": 620.0,
+		"melee_range": 94.0,
+		"aoe_radius": 175.0,
+		"windup": 0.68,
+		"cooldown": 1.60,
+		"proj_speed": 385.0,
+		"radius": 46.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 320,
+	},
+	"boss_shadow_sovereign": {
+		"name_key": "hunt.enemy.boss_shadow_sovereign",
+		"category": "boss",
+		"behavior": "boss_shadow_sovereign",
+		"hp": 3350.0,
+		"damage": 47.0,
+		"move_speed": 168.0,
+		"detect_range": 1200.0,
+		"attack_range": 520.0,
+		"melee_range": 98.0,
+		"aoe_radius": 160.0,
+		"windup": 0.60,
+		"cooldown": 1.45,
+		"dash_speed": 650.0,
+		"dash_duration": 0.28,
+		"proj_speed": 430.0,
+		"radius": 45.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 350,
+	},
+	"boss_inferno_lord": {
+		"name_key": "hunt.enemy.boss_inferno_lord",
+		"category": "boss",
+		"behavior": "boss_inferno_lord",
+		"hp": 3700.0,
+		"damage": 50.0,
+		"move_speed": 134.0,
+		"detect_range": 1200.0,
+		"attack_range": 580.0,
+		"melee_range": 100.0,
+		"aoe_radius": 185.0,
+		"zone_dps": 28.0,
+		"zone_radius": 112.0,
+		"zone_duration": 4.8,
+		"windup": 0.66,
+		"cooldown": 1.50,
+		"proj_speed": 400.0,
+		"radius": 47.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 380,
+	},
+	"boss_frost_knight": {
+		"name_key": "hunt.enemy.boss_frost_knight",
+		"category": "boss",
+		"behavior": "boss_frost_knight",
+		"hp": 4100.0,
+		"damage": 52.0,
+		"move_speed": 144.0,
+		"detect_range": 1200.0,
+		"attack_range": 540.0,
+		"melee_range": 106.0,
+		"aoe_radius": 180.0,
+		"armor": 0.16,
+		"windup": 0.64,
+		"cooldown": 1.48,
+		"dash_speed": 620.0,
+		"dash_duration": 0.30,
+		"proj_speed": 405.0,
+		"radius": 48.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 420,
+	},
+	"boss_dark_emperor": {
+		"name_key": "hunt.enemy.boss_dark_emperor",
+		"category": "boss",
+		"behavior": "boss_dark_emperor",
+		"hp": 4650.0,
+		"damage": 56.0,
+		"move_speed": 152.0,
+		"detect_range": 1200.0,
+		"attack_range": 620.0,
+		"melee_range": 110.0,
+		"aoe_radius": 200.0,
+		"armor": 0.15,
+		"windup": 0.62,
+		"cooldown": 1.40,
+		"dash_speed": 640.0,
+		"dash_duration": 0.30,
+		"proj_speed": 420.0,
+		"radius": 50.0,
+		"is_elite": true,
+		"is_boss": true,
+		"xp_score": 500,
+	},
+}
+
+const MAP_DEFS := {
+	1: {
+		"map": 1,
+		"name_key": "hunt.map.1.name",
+		"theme": "courtyard",
+		"floor_a": Color(0.24, 0.21, 0.19),
+		"floor_b": Color(0.18, 0.16, 0.15),
+		"accent": Color(0.84, 0.64, 0.26),
+		"ambient": Color(0.68, 0.65, 0.72),
+		"bg_color": Color(0.05, 0.04, 0.06),
+		"banner_color": "red",
+		"hp_mult": 1.00,
+		"dmg_mult": 1.00,
+		"speed_mult": 1.00,
+		"gem_mult": 1.00,
+		"boss_type": "boss_skeleton_commander",
+		"pool_basic": ["goblin_raider", "skeleton_warrior", "wolf"],
+		"pool_ranged": ["goblin_archer", "skeleton_spearman"],
+		"pool_special": ["barbarian_berserker", "armored_knight"],
+	},
+	2: {
+		"map": 2,
+		"name_key": "hunt.map.2.name",
+		"theme": "crypt",
+		"floor_a": Color(0.16, 0.22, 0.19),
+		"floor_b": Color(0.12, 0.16, 0.14),
+		"accent": Color(0.34, 0.74, 0.48),
+		"ambient": Color(0.54, 0.68, 0.62),
+		"bg_color": Color(0.03, 0.06, 0.05),
+		"banner_color": "green",
+		"hp_mult": 1.24,
+		"dmg_mult": 1.12,
+		"speed_mult": 1.03,
+		"gem_mult": 1.20,
+		"boss_type": "boss_bone_broodlord",
+		"pool_basic": ["skeleton_warrior", "bone_splitter", "wolf"],
+		"pool_ranged": ["goblin_archer", "crypt_wraith"],
+		"pool_special": ["bomber_goblin", "barbarian_berserker"],
+	},
+	3: {
+		"map": 3,
+		"name_key": "hunt.map.3.name",
+		"theme": "dungeon",
+		"floor_a": Color(0.20, 0.17, 0.26),
+		"floor_b": Color(0.14, 0.12, 0.20),
+		"accent": Color(0.72, 0.46, 0.92),
+		"ambient": Color(0.58, 0.56, 0.74),
+		"bg_color": Color(0.04, 0.03, 0.07),
+		"banner_color": "blue",
+		"hp_mult": 1.50,
+		"dmg_mult": 1.25,
+		"speed_mult": 1.05,
+		"gem_mult": 1.35,
+		"boss_type": "boss_crimson_warchief",
+		"pool_basic": ["barbarian_berserker", "bone_splitter", "skeleton_warrior"],
+		"pool_ranged": ["dark_mage", "crypt_wraith", "skeleton_spearman"],
+		"pool_special": ["armored_guard", "bomber_goblin"],
+	},
+	4: {
+		"map": 4,
+		"name_key": "hunt.map.4.name",
+		"theme": "crystal",
+		"floor_a": Color(0.15, 0.22, 0.28),
+		"floor_b": Color(0.11, 0.16, 0.22),
+		"accent": Color(0.32, 0.84, 0.96),
+		"ambient": Color(0.55, 0.70, 0.82),
+		"bg_color": Color(0.03, 0.05, 0.09),
+		"banner_color": "blue",
+		"hp_mult": 1.78,
+		"dmg_mult": 1.38,
+		"speed_mult": 1.07,
+		"gem_mult": 1.55,
+		"boss_type": "boss_scythe_archmage",
+		"pool_basic": ["armored_knight", "bone_splitter", "wolf"],
+		"pool_ranged": ["scythe_mage", "crypt_wraith"],
+		"pool_special": ["laser_wraith", "armored_guard"],
+	},
+	5: {
+		"map": 5,
+		"name_key": "hunt.map.5.name",
+		"theme": "castle",
+		"floor_a": Color(0.24, 0.19, 0.17),
+		"floor_b": Color(0.18, 0.14, 0.13),
+		"accent": Color(0.95, 0.76, 0.30),
+		"ambient": Color(0.68, 0.62, 0.58),
+		"bg_color": Color(0.05, 0.04, 0.05),
+		"banner_color": "yellow",
+		"hp_mult": 2.08,
+		"dmg_mult": 1.52,
+		"speed_mult": 1.10,
+		"gem_mult": 1.75,
+		"boss_type": "boss_iron_bastion",
+		"pool_basic": ["armored_knight", "barbarian_berserker", "skeleton_warrior"],
+		"pool_ranged": ["scythe_mage", "dark_mage"],
+		"pool_special": ["armored_guard", "troll", "shadow_assassin"],
+	},
+	6: {
+		"map": 6,
+		"name_key": "hunt.map.6.name",
+		"theme": "bone_cave",
+		"floor_a": Color(0.20, 0.21, 0.18),
+		"floor_b": Color(0.15, 0.15, 0.13),
+		"accent": Color(0.42, 0.92, 0.58),
+		"ambient": Color(0.58, 0.66, 0.58),
+		"bg_color": Color(0.03, 0.05, 0.04),
+		"banner_color": "green",
+		"hp_mult": 2.38,
+		"dmg_mult": 1.66,
+		"speed_mult": 1.12,
+		"gem_mult": 1.95,
+		"boss_type": "boss_dread_necromancer",
+		"pool_basic": ["bone_splitter", "skeleton_warrior", "wolf"],
+		"pool_ranged": ["necromancer", "crypt_wraith", "scythe_mage"],
+		"pool_special": ["laser_wraith", "troll"],
+	},
+	7: {
+		"map": 7,
+		"name_key": "hunt.map.7.name",
+		"theme": "shadow_ruins",
+		"floor_a": Color(0.15, 0.12, 0.22),
+		"floor_b": Color(0.11, 0.09, 0.17),
+		"accent": Color(0.74, 0.44, 1.00),
+		"ambient": Color(0.54, 0.48, 0.72),
+		"bg_color": Color(0.03, 0.02, 0.06),
+		"banner_color": "blue",
+		"hp_mult": 2.68,
+		"dmg_mult": 1.82,
+		"speed_mult": 1.15,
+		"gem_mult": 2.15,
+		"boss_type": "boss_shadow_sovereign",
+		"pool_basic": ["shadow_assassin", "bone_splitter", "barbarian_berserker"],
+		"pool_ranged": ["crypt_wraith", "dark_mage", "scythe_mage"],
+		"pool_special": ["laser_wraith", "shadow_assassin", "armored_guard"],
+	},
+	8: {
+		"map": 8,
+		"name_key": "hunt.map.8.name",
+		"theme": "inferno_bastion",
+		"floor_a": Color(0.25, 0.13, 0.13),
+		"floor_b": Color(0.18, 0.09, 0.10),
+		"accent": Color(1.00, 0.46, 0.22),
+		"ambient": Color(0.72, 0.54, 0.50),
+		"bg_color": Color(0.07, 0.02, 0.02),
+		"banner_color": "red",
+		"hp_mult": 3.00,
+		"dmg_mult": 1.98,
+		"speed_mult": 1.17,
+		"gem_mult": 2.35,
+		"boss_type": "boss_inferno_lord",
+		"pool_basic": ["barbarian_berserker", "armored_knight", "wolf"],
+		"pool_ranged": ["flame_mage", "scythe_mage"],
+		"pool_special": ["bomber_goblin", "troll", "laser_wraith"],
+	},
+	9: {
+		"map": 9,
+		"name_key": "hunt.map.9.name",
+		"theme": "frozen_peak",
+		"floor_a": Color(0.17, 0.24, 0.30),
+		"floor_b": Color(0.13, 0.18, 0.24),
+		"accent": Color(0.46, 0.90, 1.00),
+		"ambient": Color(0.60, 0.72, 0.86),
+		"bg_color": Color(0.03, 0.06, 0.10),
+		"banner_color": "blue",
+		"hp_mult": 3.35,
+		"dmg_mult": 2.16,
+		"speed_mult": 1.19,
+		"gem_mult": 2.55,
+		"boss_type": "boss_frost_knight",
+		"pool_basic": ["armored_guard", "bone_splitter", "wolf"],
+		"pool_ranged": ["frost_bomber", "crypt_wraith", "scythe_mage"],
+		"pool_special": ["laser_wraith", "shadow_assassin", "troll"],
+	},
+	10: {
+		"map": 10,
+		"name_key": "hunt.map.10.name",
+		"theme": "throne_doom",
+		"floor_a": Color(0.16, 0.11, 0.17),
+		"floor_b": Color(0.11, 0.08, 0.12),
+		"accent": Color(0.98, 0.74, 0.26),
+		"ambient": Color(0.64, 0.52, 0.66),
+		"bg_color": Color(0.04, 0.02, 0.05),
+		"banner_color": "red",
+		"hp_mult": 3.70,
+		"dmg_mult": 2.35,
+		"speed_mult": 1.22,
+		"gem_mult": 2.80,
+		"boss_type": "boss_dark_emperor",
+		"pool_basic": ["armored_guard", "barbarian_berserker", "bone_splitter"],
+		"pool_ranged": ["scythe_mage", "frost_bomber", "necromancer"],
+		"pool_special": ["laser_wraith", "shadow_assassin", "troll", "flame_mage"],
 	},
 }
 
@@ -701,35 +1216,226 @@ static func compute_hunt_combat_stats(lord_state: Dictionary) -> Dictionary:
 	}
 
 
-static func roll_room_gems(room_num: int, rng: RandomNumberGenerator) -> int:
+static func get_map_def(map_index: int) -> Dictionary:
+	var idx := clampi(map_index, 1, TOTAL_MAPS)
+	return (MAP_DEFS.get(idx, MAP_DEFS[1]) as Dictionary)
+
+
+static func _make_obs(rect: Rect2, kind: String) -> Dictionary:
+	var is_hazard := kind == "spike_trap"
+	var blocks_walk := not is_hazard
+	var blocks_proj := (kind != "barrier" and kind != "pit" and not is_hazard)
+	return {
+		"rect": rect,
+		"kind": kind,
+		"blocks_walk": blocks_walk,
+		"blocks_proj": blocks_proj,
+		"is_hazard": is_hazard,
+	}
+
+
+static func _obstacle_layout_for(map_index: int, room_index: int) -> Array[Dictionary]:
+	# Archero tarzı 10 farklı engel/tuzak şablonu (Katı sütun/sandık/fıçı + ok geçiren alçak siper/hendek + dikenli tuzaklar)
+	var preset := ((map_index - 1) * 3 + (room_index - 1)) % 10
+	if room_index == TOTAL_ROOMS:
+		# Oda 5 (Boss Arenası): kenarlarda siper sütunları ve fıçılar, merkez boss savaşı için açık alan
+		var boss_obs: Array[Dictionary] = [
+			_make_obs(Rect2(148, 410, 86, 86), "pillar"),
+			_make_obs(Rect2(686, 410, 86, 86), "pillar"),
+			_make_obs(Rect2(148, 800, 86, 86), "pillar"),
+			_make_obs(Rect2(686, 800, 86, 86), "pillar"),
+			_make_obs(Rect2(118, 600, 74, 74), "barrels"),
+			_make_obs(Rect2(728, 600, 74, 74), "crates"),
+		]
+		if map_index >= 3:
+			boss_obs.append(_make_obs(Rect2(415, 625, 90, 90), "spike_trap"))
+		return boss_obs
+
+	match preset:
+		0:
+			return [
+				_make_obs(Rect2(195, 455, 90, 90), "pillar"),
+				_make_obs(Rect2(635, 455, 90, 90), "pillar"),
+				_make_obs(Rect2(140, 760, 82, 82), "crates"),
+				_make_obs(Rect2(698, 760, 82, 82), "barrels"),
+			]
+		1:
+			return [
+				_make_obs(Rect2(180, 390, 88, 88), "pillar"),
+				_make_obs(Rect2(652, 390, 88, 88), "pillar"),
+				_make_obs(Rect2(416, 610, 88, 88), "crates"),
+				_make_obs(Rect2(240, 790, 120, 62), "barrier"),
+				_make_obs(Rect2(560, 790, 120, 62), "barrier"),
+			]
+		2:
+			return [
+				_make_obs(Rect2(235, 380, 92, 92), "pillar"),
+				_make_obs(Rect2(593, 380, 92, 92), "pillar"),
+				_make_obs(Rect2(235, 740, 92, 92), "barrels"),
+				_make_obs(Rect2(593, 740, 92, 92), "crates"),
+				_make_obs(Rect2(415, 555, 90, 90), "spike_trap"),
+			]
+		3:
+			return [
+				_make_obs(Rect2(150, 520, 130, 66), "rubble"),
+				_make_obs(Rect2(640, 520, 130, 66), "rubble"),
+				_make_obs(Rect2(395, 410, 130, 64), "pit"),
+				_make_obs(Rect2(415, 735, 90, 90), "pillar"),
+			]
+		4:
+			return [
+				_make_obs(Rect2(170, 360, 86, 86), "crates"),
+				_make_obs(Rect2(664, 360, 86, 86), "crates"),
+				_make_obs(Rect2(395, 580, 130, 66), "barrier"),
+				_make_obs(Rect2(205, 760, 90, 90), "spike_trap"),
+				_make_obs(Rect2(625, 760, 90, 90), "spike_trap"),
+			]
+		5:
+			return [
+				_make_obs(Rect2(265, 450, 92, 92), "pillar"),
+				_make_obs(Rect2(563, 450, 92, 92), "pillar"),
+				_make_obs(Rect2(125, 620, 86, 86), "barrels"),
+				_make_obs(Rect2(709, 620, 86, 86), "barrels"),
+				_make_obs(Rect2(415, 780, 90, 90), "crates"),
+			]
+		6:
+			return [
+				_make_obs(Rect2(150, 405, 130, 64), "pit"),
+				_make_obs(Rect2(640, 405, 130, 64), "pit"),
+				_make_obs(Rect2(415, 535, 90, 90), "pillar"),
+				_make_obs(Rect2(220, 745, 90, 90), "spike_trap"),
+				_make_obs(Rect2(610, 745, 90, 90), "spike_trap"),
+			]
+		7:
+			return [
+				_make_obs(Rect2(185, 355, 88, 88), "pillar"),
+				_make_obs(Rect2(647, 355, 88, 88), "pillar"),
+				_make_obs(Rect2(395, 540, 130, 64), "rubble"),
+				_make_obs(Rect2(185, 770, 88, 88), "barrels"),
+				_make_obs(Rect2(647, 770, 88, 88), "crates"),
+			]
+		8:
+			return [
+				_make_obs(Rect2(130, 495, 86, 86), "barrels"),
+				_make_obs(Rect2(704, 495, 86, 86), "barrels"),
+				_make_obs(Rect2(315, 415, 90, 90), "spike_trap"),
+				_make_obs(Rect2(515, 415, 90, 90), "spike_trap"),
+				_make_obs(Rect2(395, 700, 130, 64), "barrier"),
+			]
+		_:
+			return [
+				_make_obs(Rect2(205, 420, 90, 90), "pillar"),
+				_make_obs(Rect2(625, 420, 90, 90), "pillar"),
+				_make_obs(Rect2(140, 725, 120, 64), "pit"),
+				_make_obs(Rect2(660, 725, 120, 64), "pit"),
+				_make_obs(Rect2(415, 575, 90, 90), "spike_trap"),
+			]
+
+
+static func build_room_layout(map_index: int, room_index: int) -> Dictionary:
+	var m_idx := clampi(map_index, 1, TOTAL_MAPS)
+	var r_idx := clampi(room_index, 1, TOTAL_ROOMS)
+	var mdef := get_map_def(m_idx)
+	var obstacles: Array[Dictionary] = _obstacle_layout_for(m_idx, r_idx)
+	var pillars: Array = []
+	for ob in obstacles:
+		if bool(ob.get("blocks_walk", true)):
+			pillars.append(ob["rect"])
+
+	var basic: Array = mdef.get("pool_basic", ["goblin_raider"]) as Array
+	var ranged: Array = mdef.get("pool_ranged", ["goblin_archer"]) as Array
+	var special: Array = mdef.get("pool_special", ["barbarian_berserker"]) as Array
+	var boss_type := str(mdef.get("boss_type", "boss_skeleton_commander"))
+
+	var spawn_xs_5 := [175.0, 320.0, 460.0, 600.0, 745.0]
+	var waves: Array = []
+	var wave_count := 3
+	for wi in range(wave_count):
+		var w_list: Array = []
+		if r_idx == TOTAL_ROOMS and wi == wave_count - 1:
+			# Bölüm Sonu Boss Dalgası!
+			w_list.append({"type": boss_type, "pos": Vector2(460.0, 240.0)})
+			var esc_a := str(basic[(m_idx + 0) % basic.size()])
+			var esc_b := str(ranged[(m_idx + 1) % ranged.size()])
+			w_list.append({"type": esc_a, "pos": Vector2(210.0, 290.0)})
+			w_list.append({"type": esc_b, "pos": Vector2(710.0, 290.0)})
+		else:
+			var count := mini(7, 4 + int((r_idx + wi) / 2) + (1 if m_idx >= 5 and wi >= 1 else 0))
+			for ei in range(count):
+				var etype := ""
+				if ei == count - 1 and (wi >= 1 or r_idx >= 3 or m_idx >= 4):
+					etype = str(special[(m_idx + r_idx + wi + ei) % special.size()])
+				elif ei % 3 == 2:
+					etype = str(ranged[(m_idx + r_idx + wi + ei) % ranged.size()])
+				else:
+					etype = str(basic[(m_idx + r_idx + wi + ei) % basic.size()])
+				var sx: float = float(spawn_xs_5[ei % spawn_xs_5.size()])
+				if ei >= spawn_xs_5.size():
+					sx += -55.0 if ei % 2 == 0 else 55.0
+				sx = clampf(sx, 120.0, ARENA_WIDTH - 120.0)
+				var sy: float = 155.0 + float((ei % 3)) * 62.0 + float(wi % 2) * 24.0
+				w_list.append({"type": etype, "pos": Vector2(sx, sy)})
+		waves.append(w_list)
+
+	return {
+		"map_index": m_idx,
+		"room": r_idx,
+		"name_key": "hunt.room.%d.name" % r_idx,
+		"map_name_key": str(mdef.get("name_key", "hunt.map.1.name")),
+		"theme": str(mdef.get("theme", "courtyard")),
+		"floor_a": mdef.get("floor_a", Color(0.20, 0.18, 0.16)),
+		"floor_b": mdef.get("floor_b", Color(0.15, 0.13, 0.12)),
+		"accent": mdef.get("accent", Color(0.84, 0.64, 0.26)),
+		"ambient": mdef.get("ambient", Color(0.66, 0.64, 0.70)),
+		"bg_color": mdef.get("bg_color", Color(0.04, 0.035, 0.06)),
+		"banner_color": str(mdef.get("banner_color", "red")),
+		"hp_mult": float(mdef.get("hp_mult", 1.0)),
+		"dmg_mult": float(mdef.get("dmg_mult", 1.0)),
+		"speed_mult": float(mdef.get("speed_mult", 1.0)),
+		"gem_mult": float(mdef.get("gem_mult", 1.0)),
+		"boss_type": boss_type,
+		"obstacles": obstacles,
+		"pillars": pillars,
+		"waves": waves,
+	}
+
+
+static func roll_room_gems(room_num: int, rng: RandomNumberGenerator, map_index: int = 1) -> int:
 	var cfg: Dictionary = ROOM_REWARD_DEFS.get(clampi(room_num, 1, TOTAL_ROOMS), {"guaranteed": 2, "extra_min": 0, "extra_max": 1})
 	var guar := int(cfg.get("guaranteed", 2))
 	var emin := int(cfg.get("extra_min", 0))
 	var emax := int(cfg.get("extra_max", 0))
 	var extra := rng.randi_range(emin, emax) if emax > emin else emin
-	return guar + extra
+	var raw := guar + extra
+	var m_mult := float(get_map_def(map_index).get("gem_mult", 1.0))
+	return maxi(raw, int(round(float(raw) * m_mult)))
 
 
 static func roll_enemy_gem_drop(enemy_type: String, rng: RandomNumberGenerator) -> int:
 	var edef: Dictionary = ENEMY_DEFS.get(enemy_type, {})
 	if bool(edef.get("is_boss", false)):
-		return rng.randi_range(2, 4)
+		var bcfg: Dictionary = ENEMY_GEM_DROP["boss"] as Dictionary
+		return rng.randi_range(int(bcfg.get("min", 1)), int(bcfg.get("max", 2)))
 	if bool(edef.get("is_elite", false)):
-		return 1 if rng.randf() < 0.50 else 0
-	return 1 if rng.randf() < 0.10 else 0
+		var ecfg: Dictionary = ENEMY_GEM_DROP["elite"] as Dictionary
+		return int(ecfg.get("min", 1)) if rng.randf() < float(ecfg.get("chance", 0.25)) else 0
+	var ncfg: Dictionary = ENEMY_GEM_DROP["normal"] as Dictionary
+	return int(ncfg.get("min", 1)) if rng.randf() < float(ncfg.get("chance", 0.05)) else 0
 
 
-static func max_possible_gems_for_rooms(rooms_cleared: int, extra_safety: int = 30) -> int:
+static func max_possible_gems_for_rooms(rooms_cleared: int, extra_safety: int = 30, map_index: int = 1) -> int:
 	var r := clampi(rooms_cleared, 0, TOTAL_ROOMS)
+	var m_mult := float(get_map_def(map_index).get("gem_mult", 1.0))
 	var total := 0
 	for i in range(1, r + 1):
 		var cfg: Dictionary = ROOM_REWARD_DEFS.get(i, {})
-		total += int(cfg.get("guaranteed", 2)) + int(cfg.get("extra_max", 2))
+		var rmax := int(cfg.get("guaranteed", 2)) + int(cfg.get("extra_max", 2))
+		total += maxi(rmax, int(ceil(float(rmax) * m_mult)))
 	return total + extra_safety
 
 
-static func calculate_claim_award(outcome: String, pending_gems: int, rooms_cleared: int) -> int:
-	var capped := clampi(pending_gems, 0, max_possible_gems_for_rooms(rooms_cleared))
+static func calculate_claim_award(outcome: String, pending_gems: int, rooms_cleared: int, map_index: int = 1) -> int:
+	var capped := clampi(pending_gems, 0, max_possible_gems_for_rooms(rooms_cleared, 30, map_index))
 	if outcome == "victory" or outcome == "early_exit":
 		return capped
 	if outcome == "death":

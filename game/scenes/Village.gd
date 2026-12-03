@@ -1988,6 +1988,7 @@ func _style_lord_hunt_btn() -> void:
 	hb.add_child(tx_vb)
 
 	var ttl := Label.new()
+	ttl.name = "HuntTitleLbl"
 	ttl.text = tr("hunt.title")
 	ttl.clip_text = true
 	ttl.add_theme_font_override("font", FontCinzelBold)
@@ -2108,6 +2109,11 @@ func _refresh_lord_hud() -> void:
 	if lm == null:
 		return
 	if _hunt_energy_lbl != null and lm.has_method("get_hunt_status"):
+		var hunt_btn_cur := get_node_or_null("BtnLordHunt")
+		if hunt_btn_cur != null:
+			var h_ttl := hunt_btn_cur.find_child("HuntTitleLbl", true, false) as Label
+			if h_ttl != null:
+				h_ttl.text = tr("hunt.title")
 		var hs: Dictionary = lm.call("get_hunt_status") as Dictionary
 		_hunt_energy_lbl.text = "⚡ %d/%d" % [int(hs.get("energy", 100)), int(hs.get("max_energy", 100))]
 	var injured := bool(lm.call("is_injured"))

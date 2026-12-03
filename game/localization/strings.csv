@@ -2152,11 +2152,11 @@ hunt.skill.holy_aura.desc,Lord'un etrafındaki düşmanlara kutsal hasar verir.,
 hunt.skill.spirit_summon.name,Ruh Çağrısı,Spirit Summon,Geistbeschwörung,Invocation d'esprit
 hunt.skill.spirit_summon.desc,Lord ile birlikte savaşan koruyucu ruh çağırır.,Summons a guardian spirit firing alongside you.,Beschwört einen Schutzgeist an deiner Seite.,Invoque un esprit gardien à vos côtés.
 hunt.result.victory_title,BOSS YENİLDİ — ZAFER!,BOSS DEFEATED — VICTORY!,BOSS BESIEGT — SIEG!,BOSS VAINCU — VICTOIRE !
-hunt.result.victory_desc,"Karanlık Şövalye alt edildi! Kazandığın tüm Değerli Taşlar (%100) ana envanterine aktarıldı.","The Dark Knight has fallen! All collected Gems (100%) were transferred to your inventory.","Der Dunkle Ritter ist gefallen! Alle gesammelten Edelsteine (100%) wurden übertragen.","Le Chevalier noir est vaincu ! Toutes vos Gemmes (100%) ont été ajoutées à votre inventaire."
+hunt.result.victory_desc,"Bölüm bossu alt edildi! Kazandığın tüm Değerli Taşlar (%100) ana envanterine aktarıldı.","Chapter boss defeated! All collected Gems (100%) were transferred to your inventory.","Kapitelboss besiegt! Alle gesammelten Edelsteine (100%) wurden übertragen.","Le boss du chapitre est vaincu ! Toutes vos gemmes (100%) ont été ajoutées à votre inventaire."
 hunt.result.early_exit_title,GÜVENLİ ÇIKIŞ,SAFE EARLY EXIT,SICHERER AUSSTIEG,SORTIE SÉCURISÉE
-hunt.result.early_exit_desc,"%d oda temizlendi. Toplanan taşların %%100'ü güvenle envanterine aktarıldı.","%d rooms cleared. %%100 of collected Gems were safely added to your inventory.","%d Räume abgeschlossen. %%100 der Edelsteine sicher erhalten.","%d salles terminées. %%100 des Gemmes ajoutées en sécurité."
+hunt.result.early_exit_desc,"%d oda temizlendi. Toplanan taşların %%100'ü güvenle envanterine aktarıldı.","%d rooms cleared. 100%% of collected Gems were safely added to your inventory.","%d Räume abgeschlossen. 100%% der Edelsteine sicher erhalten.","%d salles terminées. 100%% des gemmes ajoutées en sécurité."
 hunt.result.death_title,MACERA SONA ERDİ,ADVENTURE ENDED,ABENTEUER BEENDET,AVENTURE TERMINÉE
-hunt.result.death_desc,"Lord düştü. Biriken %d taşın %%50'si kurtarılarak envantere aktarıldı.","Your Lord fell. %%50 of your %d pending Gems were salvaged to inventory.","Euer Lord fiel. %%50 von %d Edelsteinen wurden gerettet.","Votre Seigneur est tombé. %%50 de vos %d gemmes ont été sauvées."
+hunt.result.death_desc,"Lord düştü. Biriken %d taşın %%50'si kurtarılarak envantere aktarıldı.","Your Lord fell. 50%% of your %d pending Gems were salvaged to inventory.","Euer Lord fiel. 50%% von %d Edelsteinen wurden gerettet.","Votre Seigneur est tombé. 50%% de vos %d gemmes ont été sauvées."
 hunt.result.total_gems,Toplam Değerli Taş: %d,Total Valuable Gems: %d,Gesamte Edelsteine: %d,Total Gemmes précieuses : %d
 hunt.result.return_lobby,Lobiye Dön,Return to Lobby,Zurück zur Lobby,Retour au salon
 hunt.forge.title,TAŞ BİRLEŞTİRME OCAĞI,GEM FUSION FORGE,EDELSTEINSCHMIEDE,FORGE DE GEMMES
@@ -2178,11 +2178,11 @@ hunt.confirm_exit.title,MACERADAN AYRIL?,LEAVE ADVENTURE?,ABENTEUER VERLASSEN?,Q
 hunt.confirm_exit.desc,"Savaş devam ederken çıkarsan mevcut odadaki ilerlemen sonlanır. Toplanan taşlar yine korunur.","Leaving mid-battle ends this run. Collected gems are still saved.","Wenn du jetzt gehst, endet der Lauf. Gesammelte Edelsteine bleiben erhalten.","Quitter maintenant met fin à la partie. Vos gemmes restent acquises."
 hunt.hud.wave,Dalga %d / %d,Wave %d / %d,Welle %d / %d,Vague %d / %d
 hunt.clear.title,ODA %d TEMİZLENDİ!,ROOM %d CLEARED!,RAUM %d GESÄUBERT!,SALLE %d TERMINÉE !
-hunt.clear.room_earned,Bu Odada Kazanılan: +%d Değerli Taş,Earned in This Room: +%d Gems,In diesem Raum verdient: +%d Juwelen,Gagné dans cette salle : +%d Gemmes
-hunt.clear.total_pending,Toplam Biriken Taş: %d,Total Collected Gems: %d,Gesammelte Juwelen gesamt: %d,Total de gemmes récoltées : %d
-hunt.clear.risk_warning,Ölürsen bu bölümde kazandığın taşların %50'sini kaybedersin! Güvenli çıkmak için tüm taşları alıp ayrılabilir veya daha fazla taş için savaşmaya devam edebilirsin.,"If you fall, you lose 50% of the gems earned in this run! Take all gems now or push forward for greater riches.","Wenn Ihr fallt, verliert Ihr 50% der gesammelten Juwelen! Nehmt alles sicher mit oder kämpft für mehr weiter.","Si vous tombez, vous perdez 50% des gemmes gagnées ! Partez avec tout le butin ou continuez pour plus de richesses."
+hunt.clear.room_earned,Bu Odada Kazanılan: +%d Değerli Taş,Earned in This Room: +%d Gems,In diesem Raum verdient: +%d Edelsteine,Gagné dans cette salle : +%d Gemmes
+hunt.clear.total_pending,Toplam Biriken Taş: %d,Total Collected Gems: %d,Gesammelte Edelsteine gesamt: %d,Total de gemmes récoltées : %d
+hunt.clear.risk_warning,Ölürsen bu bölümde kazandığın taşların %50'sini kaybedersin! Güvenli çıkmak için tüm taşları alıp ayrılabilir veya daha fazla taş için savaşmaya devam edebilirsin.,"If you fall, you lose 50% of the gems earned in this run! Take all gems now or push forward for greater riches.","Wenn Ihr fallt, verliert Ihr 50% der gesammelten Edelsteine! Nehmt alles sicher mit oder kämpft für mehr weiter.","Si vous tombez, vous perdez 50% des gemmes gagnées ! Partez avec tout le butin ou continuez pour plus de richesses."
 hunt.clear.continue_btn,DEVAM ET (%d. ODA),CONTINUE (ROOM %d),WEITER (RAUM %d),CONTINUER (SALLE %d)
-hunt.clear.take_all_btn,TÜM TAŞLARI AL VE ÇIK (100%),TAKE ALL GEMS & EXIT (100%),ALLE JUWELEN NEHMEN & RAUS (100%),PRENDRE TOUT & QUITTER (100%)
+hunt.clear.take_all_btn,TÜM TAŞLARI AL VE ÇIK (100%),TAKE ALL GEMS & EXIT (100%),ALLE EDELSTEINE NEHMEN & RAUS (100%),PRENDRE TOUT & QUITTER (100%)
 hunt.skill.subtitle,Lordun için bir güç seç,Choose a power for your Lord,Wähle eine Macht für deinen Lord,Choisissez un pouvoir pour votre Seigneur
 hunt.lobby.equipped_title,KUŞANILAN EKİPMAN,EQUIPPED GEAR,ANGELEGTE AUSRÜSTUNG,ÉQUIPEMENT PORTÉ
 hunt.lobby.stats_title,SAVAŞ GÜCÜ,COMBAT STATS,KAMPFWERTE,STATS DE COMBAT
@@ -2197,3 +2197,58 @@ hunt.refill.confirm_btn,ENERJİYİ %100 YAP (💎 25),REFILL 100% ENERGY (💎 2
 hunt.refill.success,Enerji %100 yenilendi! (100/100),Energy refilled to 100%! (100/100),Energie auf 100% aufgefüllt! (100/100),Énergie rechargée à 100% ! (100/100)
 hunt.err.insufficient_diamonds,"Yetersiz elmas! Gereken: %d, Mevcut: %d","Not enough diamonds! Required: %d, Current: %d","Nicht genug Diamanten! Benötigt: %d, Aktuell: %d","Pas assez de diamants ! Requis : %d, Actuel : %d"
 hunt.lobby.inventory_btn,ENVANTER,INVENTORY,INVENTAR,INVENTAIRE
+hunt.map.1.name,Taş Kale Avlusu,Stone Courtyard,Steinhof,Cour de Pierre
+hunt.map.2.name,Zehirli Mahzen,Toxic Crypt,Giftgruft,Crypte Toxique
+hunt.map.3.name,Terk Edilmiş Zindan,Abandoned Dungeon,Verlassenes Verlies,Donjon Abandonné
+hunt.map.4.name,Kristal Madenler,Crystal Mines,Kristallminen,Mines de Cristal
+hunt.map.5.name,Kayıp Kale,Lost Castle,Verlorene Burg,Château Perdu
+hunt.map.6.name,Kemik Mağarası,Cave of Bones,Knochenhöhle,Caverne d'Os
+hunt.map.7.name,Gölge Harabeleri,Barrens of Shadow,Schattenruinen,Ruines de l'Ombre
+hunt.map.8.name,Cehennem Burcu,Crimson Bastion,Flammenbastion,Bastion Ardent
+hunt.map.9.name,Buzul Zirvesi,Frozen Pinnacle,Eisgipfel,Sommet Gelé
+hunt.map.10.name,Kıyamet Tahtı,Throne of Doom,Thron des Unheils,Trône du Destin
+hunt.enemy.bone_splitter,Kemik Bölücü,Bone Splitter,Knochenspalter,Fendeur d'Os
+hunt.enemy.mini_skeleton,Mini İskelet,Mini Skeleton,Miniskelett,Mini Squelette
+hunt.enemy.crypt_wraith,Mahzen Tayfı,Crypt Wraith,Gruftgespenst,Spectre des Cryptes
+hunt.enemy.laser_wraith,Işın Tayfı,Laser Wraith,Strahlengespenst,Spectre Laser
+hunt.enemy.scythe_mage,Tırpanlı Büyücü,Scythe Mage,Sensenmagier,Mage à Faux
+hunt.enemy.frost_bomber,Buz Bombacısı,Frost Bomber,Frostbomber,Bombardier de Givre
+hunt.enemy.boss_skeleton_commander,İskelet Komutan,Skeleton Commander,Skelettkommandant,Commandant Squelette
+hunt.enemy.boss_bone_broodlord,Kemik Sürü Lordu,Bone Broodlord,Knochenbrutlord,Seigneur d'Essaim
+hunt.enemy.boss_crimson_warchief,Kızıl Barbar Şefi,Crimson Warchief,Purpur-Kriegshäuptling,Chef Pourpre
+hunt.enemy.boss_scythe_archmage,Tırpanlı Başbüyücü,Scythe Archmage,Sensen-Erzmagier,Archimage des Faux
+hunt.enemy.boss_iron_bastion,Demir Kale Muhafızı,Iron Bastion Knight,Eisenbastionsritter,Chevalier du Bastion
+hunt.enemy.boss_dread_necromancer,Korkunç Nekromant,Dread Necromancer,Schreckensnekromant,Nécromancien Sombre
+hunt.enemy.boss_shadow_sovereign,Gölge Hükümdarı,Shadow Sovereign,Schattenherrscher,Souverain des Ombres
+hunt.enemy.boss_inferno_lord,Cehennem Alev Lordu,Inferno Lord,Inferno-Lord,Seigneur Infernal
+hunt.enemy.boss_frost_knight,Buzul Şövalyesi,Frost Knight,Frostritter,Chevalier de Givre
+hunt.enemy.boss_dark_emperor,Karanlık İmparator,Dark Emperor,Dunkler Imperator,Empereur Noir
+hunt.map.header_fmt,BÖLÜM %d/%d · %s,CHAPTER %d/%d · %s,KAPITEL %d/%d · %s,CHAPITRE %d/%d · %s
+hunt.map.boss_fmt,Boss: %s · 💎 x%.1f · Zorluk x%.1f,Boss: %s · 💎 x%.1f · Diff x%.1f,Boss: %s · 💎 x%.1f · Schw. x%.1f,Boss : %s · 💎 x%.1f · Diff. x%.1f
+hunt.map.locked_req,🔒 KİLİTLİ — Önce Bölüm %d'i Tamamla,🔒 LOCKED — Clear Chapter %d First,🔒 GESPERRT — Erst Kapitel %d meistern,🔒 VERROUILLÉ — Terminez le Chapitre %d
+hunt.map.cleared_badge,★ TAMAMLANDI,★ CLEARED,★ GEMEISTERT,★ TERMINÉ
+hunt.map.unlocked_banner,🎉 YENİ HARİTA AÇILDI: BÖLÜM %d!,🎉 NEW CHAPTER UNLOCKED: %d!,🎉 NEUES KAPITEL FREI: %d!,🎉 NOUVEAU CHAPITRE DÉBLOQUÉ : %d !
+hunt.err.map_locked,Bu bölüm kilitli! Önce Bölüm %d'i tamamla.,Chapter locked! Clear Chapter %d first.,Gesperrt! Schließe erst Kapitel %d ab.,Chapitre verrouillé ! Terminez le chapitre %d.
+hunt.hud.map_room_fmt,Bölüm %d · Oda %d/%d,Ch. %d · Room %d/%d,Kap. %d · Raum %d/%d,Ch. %d · Salle %d/%d
+hunt.tut.step_fmt,EĞİTİM %d/2,TUTORIAL %d/2,ANLEITUNG %d/2,TUTORIEL %d/2
+hunt.tut.step1_title,HAREKET ET VE KAÇIN,MOVE & DODGE,BEWEGEN & AUSWEICHEN,DÉPLACEZ-VOUS
+hunt.tut.step1_desc,Joysticki sürükle: Hareket ederken düşman saldırılarından ve engellerden kaç!,Drag the joystick to move and dodge enemy attacks!,"Ziehe den Joystick, um Gegnern auszuweichen!",Glissez le joystick pour esquiver les ennemis !
+hunt.tut.step2_title,DUR VE OTOMATİK ATEŞ ET,STOP TO AUTO-SHOOT,STOPPEN ZUM FEUERN,ARRÊTEZ-VOUS POUR TIRER
+hunt.tut.step2_desc,Parmağını bıraktığında Lordun durur ve en yakın düşmana otomatik ok atar!,Release to stand still — your Lord automatically shoots the nearest enemy!,Bleib stehen — dein Lord schießt automatisch auf den nächsten Feind!,Relâchez pour tirer automatiquement sur l'ennemi le plus proche !
+hunt.tut.skip,Atla,Skip,Überspr.,Passer
+hunt.tut.done_toast,HARİKA! AV BAŞLADI!,GREAT! LET THE HUNT BEGIN!,KLASSE! DIE JAGD BEGINNT!,PARFAIT ! QUE LA CHASSE COMMENCE !
+hunt.lobby.market_btn,Pazar,Shop,Markt,Boutique
+hunt.lobby.diamonds_label,Elmas,Diamonds,Diamanten,Diamants
+hunt.lobby.enter_cta,ODAYA GİR,ENTER CHAMBER,KAMMER BETRETEN,ENTRER
+hunt.lobby.energy_cost_fmt,%d ENERJİ,%d ENERGY,%d ENERGIE,%d ÉNERGIE
+hunt.lobby.forge_short_btn,Taş Birleştir (10 -> %50),Fuse Gems (10 -> 50%),Schmelzen (10 -> 50%),Fusionner (10 -> 50%)
+hunt.lobby.diff_fmt,Zorluk: %s,Difficulty: %s,Schwierigkeit: %s,Difficulté : %s
+hunt.diff.easy,Kolay,Easy,Leicht,Facile
+hunt.diff.normal,Orta,Normal,Mittel,Moyen
+hunt.diff.hard,Zor,Hard,Schwer,Difficile
+hunt.diff.extreme,Efsanevi,Extreme,Extrem,Extrême
+hunt.lobby.boss_chip_fmt,Boss: %s · x%.1f,Boss: %s · x%.1f,Boss: %s · x%.1f,Boss : %s · x%.1f
+hunt.lobby.play_now,Oyna,Play,Spielen,Jouer
+Mini Oyun Ödülü,Mini Oyun Ödülü,Mini-Game Reward,Minispiel-Belohnung,Récompense de mini-jeu
+Mini Oyun Aksesuarı!,Mini Oyun Aksesuarı!,Mini-Game Accessory!,Minispiel-Schmuck!,Bijou de mini-jeu !
+[%s] %s (+%d) Lord envanterine eklendi!,[%s] %s (+%d) Lord envanterine eklendi!,Added [%s] %s (+%d) to Lord inventory!,[%s] %s (+%d) dem Lord-Inventar hinzugefügt!,[%s] %s (+%d) ajouté à l'inventaire !

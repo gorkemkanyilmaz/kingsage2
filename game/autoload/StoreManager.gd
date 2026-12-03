@@ -271,10 +271,56 @@ func _ready() -> void:
 	var lm := _autoload("LocalizationManager")
 	if lm != null and lm.has_signal("locale_changed") and not lm.locale_changed.is_connected(_on_locale_changed_currency):
 		lm.locale_changed.connect(_on_locale_changed_currency)
+	var auth := _autoload("AuthManager")
+	if auth != null and auth.has_signal("auth_state_changed") and not auth.auth_state_changed.is_connected(_on_auth_state_changed_rc):
+		auth.auth_state_changed.connect(_on_auth_state_changed_rc)
 	refresh_preferred_currency()
 	_sync_cached_wallet()
 	if OS.get_name() == "iOS" and DisplayServer.get_name() != "headless":
 		call_deferred("fetch_ios_products")
+		call_deferred("sync_revenuecat_user")
+
+
+func get_revenuecat_app_user_id() -> String:
+	var auth := _autoload("AuthManager")
+	if auth != null:
+		var uid := str(auth.get("user_id")).strip_edges()
+		if not uid.is_empty():
+			return uid
+	var gs := _game_state()
+	if gs != null and typeof(gs.get("player")) == TYPE_DICTIONARY:
+		var p := gs.get("player") as Dictionary
+		var pid := str(p.get("id", "")).strip_edges()
+		if not pid.is_empty():
+			return pid
+	if auth != null:
+		var dname := str(auth.get("display_name")).strip_edges()
+		if not dname.is_empty():
+			return dname
+	if gs != null and typeof(gs.get("player")) == TYPE_DICTIONARY:
+		var p2 := gs.get("player") as Dictionary
+		var pname := str(p2.get("name", "")).strip_edges()
+		if not pname.is_empty():
+			return pname
+	return "tvk_anon"
+
+
+func _on_auth_state_changed_rc(_is_logged_in: bool, _profile: Dictionary) -> void:
+	sync_revenuecat_user()
+
+
+func sync_revenuecat_user() -> void:
+	if OS.get_name() != "iOS" or DisplayServer.get_name() == "headless":
+		return
+	var uid := get_revenuecat_app_user_id()
+	if uid.is_empty() or uid == "tvk_anon":
+		return
+	var req_payload := {
+		"action": "identify",
+		"req_id": "rc_id_%d" % int(Time.get_unix_time_from_system()),
+		"app_user_id": uid,
+	}
+	_write_iap_ipc_file(IAP_REQ_USER_PATH, "native_iap_req.json", req_payload)
 
 
 static func resolve_currency_for_locale(os_locale: String, game_locale: String = "") -> String:
@@ -1265,6 +1311,7 @@ func _start_ios_iap_request(action: String, pack: Dictionary, callback: Callable
 	var req_payload := {
 		"action": action,
 		"req_id": req_id,
+		"app_user_id": get_revenuecat_app_user_id(),
 	}
 	if not product_id.is_empty():
 		req_payload["product_id"] = product_id
@@ -1303,11 +1350,14 @@ func _start_ios_iap_request(action: String, pack: Dictionary, callback: Callable
 				_sandbox_tx_seq += 1
 				tx_id = "ios_%s_%d_%d" % [str(pack.get("id", "")), int(Time.get_unix_time_from_system()), _sandbox_tx_seq]
 			var receipt := str(data.get("receipt_data", data.get("jws_representation", "")))
+			var rc_verified := bool(data.get("revenuecat_verified", false))
+			var rc_uid := str(data.get("revenuecat_app_user_id", get_revenuecat_app_user_id())).strip_edges()
+			var plat := "ios_revenuecat" if rc_verified else "ios_storekit"
 			var resolved_pid := str(data.get("product_id", product_id))
 			var resolved_pack := get_pack_def(resolved_pid)
 			if resolved_pack.is_empty():
 				resolved_pack = pack
-			_verify_and_credit_iap(resolved_pack, tx_id, receipt, "ios_storekit", callback)
+			_verify_and_credit_iap(resolved_pack, tx_id, receipt, plat, callback, rc_verified, rc_uid)
 		else:
 			var err_msg := TranslationServer.translate(str(data.get("error", "Satın alma iptal edildi.")))
 			purchase_completed.emit(false, product_id, 0, err_msg)
@@ -1392,7 +1442,7 @@ func _credit_iap_locally(pack: Dictionary, tx_id: String, message: String, callb
 	_invoke_purchase_callback(callback, true, product_id, add_amt, message)
 
 
-func _verify_and_credit_iap(pack: Dictionary, tx_id: String, receipt: String, platform_name: String, callback: Callable) -> void:
+func _verify_and_credit_iap(pack: Dictionary, tx_id: String, receipt: String, platform_name: String, callback: Callable, rc_verified: bool = false, rc_uid: String = "") -> void:
 	var product_id := str(pack.get("product_id", ""))
 	var pack_id := str(pack.get("id", ""))
 	var add_amt := int(pack.get("diamonds", 0))
@@ -1413,6 +1463,8 @@ func _verify_and_credit_iap(pack: Dictionary, tx_id: String, receipt: String, pl
 		"transaction_id": tx_id,
 		"platform": platform_name,
 		"receipt_data": receipt,
+		"revenuecat_verified": rc_verified,
+		"revenuecat_app_user_id": rc_uid,
 	}, func(success: bool, res_json: Dictionary):
 		if success and bool(res_json.get("ok", false)):
 			var server_diamonds := int(res_json.get("diamonds", -1))

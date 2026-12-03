@@ -27,6 +27,8 @@ var rng := RandomNumberGenerator.new()
 var run_active: bool = false
 var combat_paused: bool = false
 var run_id: String = ""
+var map_index: int = 1
+var map_def: Dictionary = {}
 var room_index: int = 1
 var rooms_cleared: int = 0
 var pending_gems: int = 0
@@ -35,6 +37,19 @@ var current_wave_idx: int = 0
 var room_clear_emitted: bool = false
 var gate_is_open: bool = false
 var _cached_pillars: Array = []
+var _walk_rects: Array = []
+var _proj_rects: Array = []
+var _spike_traps: Array = []
+var _spike_cycle_t: float = 0.0
+var _spike_active: bool = false
+var _spike_hurt_cd: float = 0.0
+
+const NAV_CELL := 30.0
+const NAV_COLS := 31
+const NAV_ROWS := 41
+var _nav_blocked: PackedByteArray = PackedByteArray()
+var _flow_dist: PackedInt32Array = PackedInt32Array()
+var _flow_goal_cell: Vector2i = Vector2i(-1, -1)
 
 # Lord çalışma zamanı durumu
 var base_stats: Dictionary = {}
@@ -89,13 +104,15 @@ func _ensure_children() -> void:
 	world_root.add_child(lord_rig)
 
 
-func start_run(p_run_id: String, combat_stats: Dictionary, seed_val: int = 0) -> void:
+func start_run(p_run_id: String, combat_stats: Dictionary, seed_val: int = 0, p_map_index: int = 1) -> void:
 	_ensure_children()
 	if seed_val != 0:
 		rng.seed = seed_val
 	else:
 		rng.randomize()
 	run_id = p_run_id
+	map_index = clampi(p_map_index, 1, LordHuntModelScript.TOTAL_MAPS)
+	map_def = LordHuntModelScript.get_map_def(map_index)
 	base_stats = combat_stats.duplicate(true)
 	skills.clear()
 	room_index = 1
@@ -165,7 +182,7 @@ func _load_room(idx: int) -> void:
 	room_index = clampi(idx, 1, LordHuntModelScript.TOTAL_ROOMS)
 	_clear_enemies()
 	vfx.clear_all()
-	arena_renderer.configure_room(room_index)
+	arena_renderer.configure_room(room_index, map_index)
 
 	lord_pos = Vector2(LordHuntModelScript.ARENA_WIDTH * 0.5, LordHuntModelScript.ARENA_HEIGHT - 120.0)
 	lord_facing = Vector2.UP
@@ -181,7 +198,33 @@ func _load_room(idx: int) -> void:
 	current_wave_idx = 0
 	room_clear_emitted = false
 	gate_is_open = false
+	_spike_cycle_t = 0.0
+	_spike_active = false
+	_spike_hurt_cd = 0.0
+
 	_cached_pillars = arena_renderer.get_pillars()
+	_walk_rects.clear()
+	_proj_rects.clear()
+	_spike_traps.clear()
+	var obs_arr: Array = arena_renderer.call("get_obstacles") as Array if arena_renderer.has_method("get_obstacles") else []
+	if obs_arr.is_empty():
+		for r in _cached_pillars:
+			_walk_rects.append(r)
+			_proj_rects.append(r)
+	else:
+		for ob_raw in obs_arr:
+			if typeof(ob_raw) != TYPE_DICTIONARY:
+				continue
+			var ob: Dictionary = ob_raw as Dictionary
+			var r: Rect2 = ob.get("rect", Rect2())
+			if bool(ob.get("blocks_walk", true)):
+				_walk_rects.append(r)
+			if bool(ob.get("blocks_proj", true)):
+				_proj_rects.append(r)
+			if bool(ob.get("is_hazard", false)):
+				_spike_traps.append(r)
+	_rebuild_nav_grid()
+	_update_flow_field(true)
 
 	# Oda geçişinde koruyucu kalkan ve kolye iyileşmesini yenile
 	var sh_lvl := int(skills.get("protective_shield", 0))
@@ -200,7 +243,7 @@ func _load_room(idx: int) -> void:
 
 
 func _spawn_wave(wave_idx: int) -> void:
-	var rdef: Dictionary = LordHuntModelScript.ROOM_DEFS.get(room_index, {})
+	var rdef: Dictionary = arena_renderer.room_def if (arena_renderer != null and typeof(arena_renderer.get("room_def")) == TYPE_DICTIONARY and not (arena_renderer.get("room_def") as Dictionary).is_empty()) else LordHuntModelScript.build_room_layout(map_index, room_index)
 	var waves: Array = rdef.get("waves", []) as Array
 	if wave_idx < 0 or wave_idx >= waves.size():
 		return
@@ -220,12 +263,18 @@ func _spawn_wave(wave_idx: int) -> void:
 
 func spawn_enemy(etype: String, pos: Vector2, is_summon: bool = false) -> Dictionary:
 	var edef: Dictionary = LordHuntModelScript.ENEMY_DEFS.get(etype, LordHuntModelScript.ENEMY_DEFS["goblin_raider"])
-	var scale_hp := 0.58 if is_summon else 1.0
+	var is_flying := bool(edef.get("flying", false))
+	var hp_m := float(map_def.get("hp_mult", 1.0))
+	var dmg_m := float(map_def.get("dmg_mult", 1.0))
+	var spd_m := float(map_def.get("speed_mult", 1.0))
+	var scale_hp := (0.58 if is_summon else 1.0) * hp_m
 	var max_hp := float(edef.get("hp", 120.0)) * scale_hp
+	var rad := float(edef.get("radius", 24.0))
+	var safe_pos := pos if is_flying else _resolve_arena_and_pillars(pos, rad)
 	var rig: Node3D = RigScript.new()
 	rig.name = "EnemyRig_%s_%d" % [etype, enemies.size()]
 	rig.configure_enemy(etype, bool(edef.get("is_elite", false)), bool(edef.get("is_boss", false)))
-	rig.position = RendererScript.arena_to_world(pos)
+	rig.position = RendererScript.arena_to_world(safe_pos)
 	world_root.add_child(rig)
 
 	var en := {
@@ -233,9 +282,13 @@ func spawn_enemy(etype: String, pos: Vector2, is_summon: bool = false) -> Dictio
 		"type": etype,
 		"def": edef,
 		"rig": rig,
-		"pos": pos,
-		"facing": (lord_pos - pos).normalized() if (lord_pos - pos).length() > 1.0 else Vector2.DOWN,
-		"radius": float(edef.get("radius", 24.0)),
+		"pos": safe_pos,
+		"knock_vel": Vector2.ZERO,
+		"flying": is_flying,
+		"dmg_mult": dmg_m,
+		"spd_mult": spd_m,
+		"facing": (lord_pos - safe_pos).normalized() if (lord_pos - safe_pos).length() > 1.0 else Vector2.DOWN,
+		"radius": rad,
 		"hp": max_hp,
 		"max_hp": max_hp,
 		"state": "idle",  # idle | windup | dash | leap | dead
@@ -248,7 +301,7 @@ func spawn_enemy(etype: String, pos: Vector2, is_summon: bool = false) -> Dictio
 		"flank_sign": 1.0 if (enemies.size() % 2 == 0) else -1.0,
 		"dash_dir": Vector2.DOWN,
 		"pending_action": "",
-		"pending_target": pos,
+		"pending_target": safe_pos,
 		"reposition_t": 0.0,
 		"burn_t": 0.0,
 		"burn_dps": 0.0,
@@ -257,6 +310,13 @@ func spawn_enemy(etype: String, pos: Vector2, is_summon: bool = false) -> Dictio
 		"frost_t": 0.0,
 		"phase": 1,
 		"boss_pattern_idx": 0,
+		"contact_cd": 0.0,
+		"charges_left": 0,
+		"spiral_left": 0,
+		"spiral_t": 0.0,
+		"spiral_angle": 0.0,
+		"slide_sign": 0.0,
+		"slide_t": 0.0,
 		"is_summon": is_summon,
 		"summoner_id": 0,
 	}
@@ -497,6 +557,8 @@ func step_simulation(delta: float) -> void:
 	_step_enemies(delta)
 	_step_projectiles(delta)
 	_step_bombs_and_zones(delta)
+	_step_hazards(delta)
+	_update_flow_field(false)
 	vfx.step(delta)
 
 	# Açık kapı geçiş kontrolü (0 enerji maliyeti!)
@@ -532,6 +594,8 @@ func _find_best_target() -> Dictionary:
 func _fire_lord_volley(dir: Vector2) -> void:
 	lord_rig.set_anim("attack", true)
 	lord_shots_fired += 1
+	var mf_col := Color(1.0, 0.48, 0.18) if int(skills.get("fire_arrow", 0)) > 0 else (Color(0.42, 0.92, 1.0) if int(skills.get("frost_arrow", 0)) > 0 else Color(1.0, 0.88, 0.40))
+	vfx.add_muzzle_flash(lord_pos + dir.normalized() * 24.0, mf_col)
 
 	var dmg := _effective_damage()
 	var dbl := int(skills.get("double_arrow", 0))
@@ -580,7 +644,7 @@ func _spawn_player_projectile(pos: Vector2, dir: Vector2, dmg: float, pierce: in
 	})
 
 
-func _spawn_enemy_projectile(pos: Vector2, dir: Vector2, speed: float, dmg: float, kind: String, homing: bool = false) -> void:
+func _spawn_enemy_projectile(pos: Vector2, dir: Vector2, speed: float, dmg: float, kind: String, homing: bool = false, bounces: int = 0) -> void:
 	vfx.projectiles.append({
 		"pos": pos,
 		"vel": dir.normalized() * speed,
@@ -589,7 +653,8 @@ func _spawn_enemy_projectile(pos: Vector2, dir: Vector2, speed: float, dmg: floa
 		"enemy": true,
 		"kind": kind,
 		"homing": homing,
-		"ttl": 3.5,
+		"bounce": bounces,
+		"ttl": 3.8 if bounces > 0 else 3.5,
 	})
 
 
@@ -637,13 +702,33 @@ func _step_enemies(delta: float) -> void:
 			vfx.add_floating_text(ep, tr("hunt.vfx.boss_phase2"), Color(1.0, 0.28, 0.24), 1.35)
 			boss_phase_changed.emit(2)
 
-		var spd := float(edef.get("move_speed", 120.0)) * slow_mult
+		var spd := float(edef.get("move_speed", 120.0)) * float(en.get("spd_mult", 1.0)) * slow_mult
 		if etype == "barbarian_berserker" and float(en["hp"]) <= float(en["max_hp"]) * 0.50:
 			spd *= 1.32
 		if bool(edef.get("is_boss", false)) and int(en["phase"]) == 2:
 			spd *= 1.25
 
+		var is_fly := bool(en.get("flying", false))
+		var kv: Vector2 = en.get("knock_vel", Vector2.ZERO) as Vector2
+		if kv.length() > 1.0:
+			if kv.length() > 35.0:
+				spd *= 0.15
+			ep = _resolve_enemy_pos(ep + kv * delta, float(en["radius"]), is_fly)
+			en["pos"] = ep
+			en["knock_vel"] = kv.move_toward(Vector2.ZERO, 1350.0 * delta)
+
 		en["cooldown_t"] = maxf(0.0, float(en["cooldown_t"]) - delta)
+		en["contact_cd"] = maxf(0.0, float(en.get("contact_cd", 0.0)) - delta)
+		en["slide_t"] = maxf(0.0, float(en.get("slide_t", 0.0)) - delta)
+
+		# Temas hasarı / yakın menzil reflekssel kılıç darbesi
+		var e_dmg_scaled := float(edef.get("damage", 18.0)) * float(en.get("dmg_mult", 1.0))
+		if str(edef.get("category", "melee")) in ["melee", "boss"] or beh == "shield_guard":
+			if not bool(en.get("is_stealthed", false)) and dist <= float(en["radius"]) + lord_radius + 4.0 and float(en["contact_cd"]) <= 0.0:
+				en["contact_cd"] = 0.90
+				rig.set_anim("attack", true)
+				vfx.add_slash_arc(ep, dir_to_lord.angle(), float(en["radius"]) + 38.0, Color(1.0, 0.34, 0.24))
+				_damage_lord(e_dmg_scaled * 0.70)
 
 		# Gölge Suikastçı görünmezlik sayacı
 		if bool(en.get("is_stealthed", false)):
@@ -662,8 +747,8 @@ func _step_enemies(delta: float) -> void:
 		else:
 			rig.stealth_alpha = 1.0
 
-		# Nekromant çağrı yeteneği
-		if beh == "necromancer_summon" and str(en["state"]) == "idle":
+		# Nekromant / Kuluçka Boss çağrı yeteneği
+		if (beh == "necromancer_summon" or beh == "boss_bone_broodlord" or beh == "boss_dread_necromancer") and str(en["state"]) == "idle":
 			en["summon_t"] = float(en["summon_t"]) - delta
 			if float(en["summon_t"]) <= 0.0:
 				en["summon_t"] = float(edef.get("summon_interval", 6.5))
@@ -675,26 +760,50 @@ func _step_enemies(delta: float) -> void:
 					var sp_off := Vector2(rng.randf_range(-80.0, 80.0), rng.randf_range(40.0, 90.0))
 					var s_pos := _resolve_arena_and_pillars(ep + sp_off, 24.0)
 					vfx.add_burst(s_pos, 52.0, Color(0.32, 0.96, 0.62), 0.45)
-					spawn_enemy("skeleton_warrior", s_pos, true)
+					var s_type := "mini_skeleton" if beh == "boss_bone_broodlord" else ("bone_splitter" if beh == "boss_dread_necromancer" else "skeleton_warrior")
+					spawn_enemy(s_type, s_pos, true)
 					vfx.add_floating_text(ep, tr("hunt.vfx.summon"), Color(0.34, 0.98, 0.64), 0.95)
 
 		var st_name := str(en["state"])
-		if st_name == "dash" or st_name == "leap":
+		if st_name == "spiral":
+			en["spiral_t"] = float(en["spiral_t"]) - delta
+			if float(en["spiral_t"]) <= 0.0:
+				en["spiral_t"] = 0.085
+				var sa := float(en["spiral_angle"])
+				en["spiral_angle"] = sa + deg_to_rad(32.0)
+				var sd := Vector2.RIGHT.rotated(sa)
+				_spawn_enemy_projectile(ep + sd * 28.0, sd, float(edef.get("proj_speed", 370.0)), e_dmg_scaled * 0.85, "fire_orb" if etype == "boss_inferno_lord" else "dark_orb", false, 0)
+				_spawn_enemy_projectile(ep - sd * 28.0, -sd, float(edef.get("proj_speed", 370.0)), e_dmg_scaled * 0.85, "fire_orb" if etype == "boss_inferno_lord" else "dark_orb", false, 0)
+				en["spiral_left"] = int(en["spiral_left"]) - 1
+				if int(en["spiral_left"]) <= 0:
+					en["state"] = "idle"
+					en["cooldown_t"] = float(edef.get("cooldown", 1.5))
+
+		elif st_name == "dash" or st_name == "leap":
 			en["state_t"] = float(en["state_t"]) - delta
 			var d_spd := float(edef.get("dash_speed", edef.get("leap_speed", 520.0)))
 			ep += (en["dash_dir"] as Vector2) * d_spd * delta
-			ep = _resolve_arena_and_pillars(ep, float(en["radius"]))
+			ep = _resolve_enemy_pos(ep, float(en["radius"]), is_fly)
 			en["pos"] = ep
 			rig.set_anim("walk")
-			if ep.distance_to(lord_pos) <= float(en["radius"]) + lord_radius + 10.0:
-				_damage_lord(float(edef.get("damage", 22.0)) * (1.25 if bool(edef.get("is_boss", false)) else 1.0))
+			if ep.distance_to(lord_pos) <= float(en["radius"]) + lord_radius + 14.0:
+				_damage_lord(e_dmg_scaled * (1.25 if bool(edef.get("is_boss", false)) else 1.0))
+				vfx.add_slash_arc(ep, (en["dash_dir"] as Vector2).angle(), float(en["radius"]) + 42.0, Color(1.0, 0.36, 0.22))
+				en["charges_left"] = 0
 				en["state"] = "idle"
 				en["cooldown_t"] = float(edef.get("cooldown", 1.8))
 			elif float(en["state_t"]) <= 0.0:
-				en["state"] = "idle"
-				if beh == "wolf_pounce":
-					en["reposition_t"] = 0.75
-				en["cooldown_t"] = float(edef.get("cooldown", 1.6))
+				if int(en.get("charges_left", 0)) > 0:
+					en["charges_left"] = int(en["charges_left"]) - 1
+					vfx.add_burst(ep, 95.0, Color(1.0, 0.44, 0.22), 0.30)
+					en["dash_dir"] = (lord_pos - ep).normalized() if (lord_pos - ep).length() > 1.0 else Vector2.DOWN
+					en["facing"] = en["dash_dir"]
+					en["state_t"] = float(edef.get("dash_duration", 0.28))
+				else:
+					en["state"] = "idle"
+					if beh == "wolf_pounce":
+						en["reposition_t"] = 0.75
+					en["cooldown_t"] = float(edef.get("cooldown", 1.6))
 
 		elif st_name == "windup":
 			en["state_t"] = float(en["state_t"]) + delta
@@ -705,18 +814,30 @@ func _step_enemies(delta: float) -> void:
 			elif etype == "barbarian_berserker" and float(en["hp"]) <= float(en["max_hp"]) * 0.50:
 				wup *= 0.78
 			rig.windup_ratio = clampf(float(en["state_t"]) / maxf(0.1, wup), 0.0, 1.0)
+			if act == "melee" and rig.windup_ratio < 0.65:
+				en["dash_dir"] = dir_to_lord
+				en["facing"] = dir_to_lord
 
 			# Uyarı görselleri (Adil Kaçınma Sistemi!)
 			if act == "slam":
 				var aoe_r := float(edef.get("aoe_radius", 145.0))
 				vfx.telegraphs.append({"kind": "circle", "pos": en["pending_target"], "radius": aoe_r, "progress": rig.windup_ratio})
-			elif act == "dash" or act == "leap":
+			elif act == "melee":
+				var mr := float(edef.get("melee_range", edef.get("attack_range", 78.0)))
+				vfx.telegraphs.append({"kind": "melee_arc", "pos": ep + (en["dash_dir"] as Vector2) * 24.0, "radius": mr * 0.72, "progress": rig.windup_ratio})
+			elif act == "dash" or act == "leap" or act == "triple_charge":
 				var dlen := 290.0 if bool(edef.get("is_boss", false)) else 220.0
 				vfx.telegraphs.append({"kind": "line", "from": ep, "to": ep + (en["dash_dir"] as Vector2) * dlen, "width": 38.0 if bool(edef.get("is_boss", false)) else 26.0, "progress": rig.windup_ratio})
 			elif act == "shoot_aim":
 				vfx.telegraphs.append({"kind": "line", "from": ep, "to": ep + (en["dash_dir"] as Vector2) * 520.0, "width": 5.0, "progress": rig.windup_ratio})
-			elif act == "flame_zone":
-				vfx.telegraphs.append({"kind": "circle", "pos": en["pending_target"], "radius": float(edef.get("zone_radius", 98.0)), "progress": rig.windup_ratio})
+			elif act == "laser":
+				vfx.telegraphs.append({"kind": "line", "from": ep, "to": ep + (en["dash_dir"] as Vector2) * 1050.0, "width": 20.0, "progress": rig.windup_ratio})
+			elif act == "cross_laser":
+				for ci in range(4):
+					var cdir := Vector2.RIGHT.rotated(float(ci) * PI * 0.5)
+					vfx.telegraphs.append({"kind": "line", "from": ep, "to": ep + cdir * 1050.0, "width": 18.0, "progress": rig.windup_ratio})
+			elif act == "flame_zone" or act == "meteor_rain":
+				vfx.telegraphs.append({"kind": "circle", "pos": en["pending_target"], "radius": float(edef.get("zone_radius", 105.0)), "progress": rig.windup_ratio})
 
 			if float(en["state_t"]) >= wup:
 				rig.windup_ratio = 0.0
@@ -724,56 +845,62 @@ func _step_enemies(delta: float) -> void:
 
 		else:
 			rig.windup_ratio = 0.0
-			# Hareket & Saldırı kararı
+			var erad := float(en["radius"])
+			# Hareket & Engel Etrafından Dolaşma (Flow-Field + Akıllı Duvar Kayması)
 			if float(en["reposition_t"]) > 0.0:
 				en["reposition_t"] = float(en["reposition_t"]) - delta
-				ep -= dir_to_lord * spd * 0.9 * delta
-				ep = _resolve_arena_and_pillars(ep, float(en["radius"]))
-				en["pos"] = ep
+				_move_enemy_smart(en, -dir_to_lord, spd * 0.9, delta, is_fly)
+				ep = en["pos"] as Vector2
 				rig.set_anim("walk")
 			else:
 				en["facing"] = dir_to_lord
-				var atk_r := float(edef.get("attack_range", 70.0))
+				var atk_r := float(edef.get("attack_range", 78.0))
 				var min_d := float(edef.get("preferred_min_dist", 0.0))
-				if beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_goblin", "flame_mage"]:
+				var blocked_los := (not is_fly) and _segment_hits_pillar(ep, lord_pos)
+				var blocked_walk := (not is_fly) and _segment_hits_walk_rect(ep, lord_pos, erad + 6.0)
+				if beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb"]:
 					if dist < min_d:
-						ep -= dir_to_lord * spd * delta
-						ep = _resolve_arena_and_pillars(ep, float(en["radius"]))
-						en["pos"] = ep
+						_move_enemy_smart(en, -dir_to_lord, spd, delta, is_fly)
+						ep = en["pos"] as Vector2
 						rig.set_anim("walk")
-					elif dist > atk_r:
-						ep += dir_to_lord * spd * delta
-						ep = _resolve_arena_and_pillars(ep, float(en["radius"]))
-						en["pos"] = ep
+					elif dist > atk_r or blocked_los:
+						var nav_r := _get_nav_dir(ep, lord_pos, is_fly, erad)
+						en["facing"] = nav_r
+						_move_enemy_smart(en, nav_r, spd, delta, is_fly)
+						ep = en["pos"] as Vector2
 						rig.set_anim("walk")
 					else:
 						rig.set_anim("idle")
-				elif beh == "assassin_blink" and float(en["cooldown_t"]) <= 0.0 and dist > 110.0 and dist < 380.0:
+				elif (beh == "assassin_blink" or beh == "boss_shadow_sovereign") and float(en["cooldown_t"]) <= 0.0 and dist > 110.0 and dist < 440.0 and not blocked_walk:
 					en["stealth_t"] = float(en["stealth_t"]) - delta
 					if float(en["stealth_t"]) <= 0.0:
 						en["stealth_t"] = float(edef.get("stealth_cooldown", 5.0))
 						en["is_stealthed"] = true
-						en["stealth_dur"] = 0.72
+						en["stealth_dur"] = 0.68
 						vfx.add_burst(ep, 38.0, Color(0.55, 0.25, 0.95), 0.25)
 					else:
-						ep += dir_to_lord * spd * delta
-						ep = _resolve_arena_and_pillars(ep, float(en["radius"]))
-						en["pos"] = ep
+						var nav_a := _get_nav_dir(ep, lord_pos, is_fly, erad)
+						en["facing"] = nav_a
+						_move_enemy_smart(en, nav_a, spd, delta, is_fly)
+						ep = en["pos"] as Vector2
 						rig.set_anim("walk")
-				elif dist > atk_r:
-					var move_dir := dir_to_lord
-					if beh == "flank_melee" or beh == "wolf_pounce":
+				elif dist > atk_r or (blocked_walk and not bool(edef.get("is_boss", false))):
+					var move_dir := _get_nav_dir(ep, lord_pos, is_fly, erad)
+					if not blocked_walk and dist > atk_r + 30.0 and (beh == "flank_melee" or beh == "wolf_pounce" or beh == "splitter_melee"):
 						var flank_p := Vector2(-dir_to_lord.y, dir_to_lord.x) * float(en["flank_sign"])
-						move_dir = (dir_to_lord + flank_p * 0.42).normalized()
-					ep += move_dir * spd * delta
-					ep = _resolve_arena_and_pillars(ep, float(en["radius"]))
-					en["pos"] = ep
+						var fl_dir := (move_dir + flank_p * 0.34).normalized()
+						if not _segment_hits_walk_rect(ep, ep + fl_dir * 64.0, erad + 6.0):
+							move_dir = fl_dir
+					en["facing"] = move_dir
+					_move_enemy_smart(en, move_dir, spd, delta, is_fly)
+					ep = en["pos"] as Vector2
 					rig.set_anim("walk")
 				else:
 					rig.set_anim("idle")
 
 				# Hazırsa hazırlık (windup) başlat
-				if float(en["cooldown_t"]) <= 0.0 and dist <= atk_r + 12.0 and not bool(en.get("is_stealthed", false)):
+				var shot_clear := (not blocked_los) if (beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb"] or bool(edef.get("is_boss", false))) else (not blocked_walk)
+				if float(en["cooldown_t"]) <= 0.0 and dist <= atk_r + 16.0 and shot_clear and not bool(en.get("is_stealthed", false)):
 					_begin_enemy_windup(en, edef, dir_to_lord, dist)
 
 		var ep_sync := en["pos"] as Vector2
@@ -801,30 +928,69 @@ func _begin_enemy_windup(en: Dictionary, edef: Dictionary, dir_to_lord: Vector2,
 		"bomber_lob":
 			en["pending_action"] = "bomb"
 			en["pending_target"] = lord_pos
+		"frost_split_bomb":
+			en["pending_action"] = "frost_bomb"
+			en["pending_target"] = lord_pos
 		"flame_zone":
 			en["pending_action"] = "flame_zone"
 			en["pending_target"] = lord_pos
 		"kite_archer", "spearman_throw":
 			en["pending_action"] = "shoot_aim"
-		"mage_homing", "necromancer_summon":
+		"laser_beam":
+			en["pending_action"] = "laser"
+		"bouncing_scythe":
+			en["pending_action"] = "scythe"
+		"mage_homing", "necromancer_summon", "flying_shooter":
 			en["pending_action"] = "cast_orb"
 		"barbarian_berserker":
 			en["pending_action"] = "dash" if dist > 95.0 else "melee"
 		"wolf_pounce":
 			en["pending_action"] = "leap" if dist > 82.0 else "melee"
-		"boss_dark_knight":
-			var pat := int(en["boss_pattern_idx"]) % 4
-			en["boss_pattern_idx"] = pat + 1
-			if dist <= float(edef.get("melee_range", 105.0)) and pat == 0:
-				en["pending_action"] = "slam"
-				en["pending_target"] = en["pos"]
-			elif pat == 1:
-				en["pending_action"] = "dash"
-			elif pat == 2:
-				en["pending_action"] = "boss_wave"
-			else:
-				en["pending_action"] = "slam" if dist < 210.0 else "boss_wave"
-				en["pending_target"] = en["pos"]
+		"boss_skeleton_commander":
+			var p1 := int(en["boss_pattern_idx"]) % 4
+			en["boss_pattern_idx"] = p1 + 1
+			en["pending_action"] = ["radial_nova", "dash", "slam", "boss_wave"][p1]
+			if en["pending_action"] == "slam": en["pending_target"] = en["pos"]
+		"boss_bone_broodlord":
+			var p2 := int(en["boss_pattern_idx"]) % 4
+			en["boss_pattern_idx"] = p2 + 1
+			en["pending_action"] = ["summon_pack", "radial_nova", "slam", "spiral_barrage"][p2]
+			if en["pending_action"] == "slam": en["pending_target"] = en["pos"]
+		"boss_crimson_warchief":
+			var p3 := int(en["boss_pattern_idx"]) % 4
+			en["boss_pattern_idx"] = p3 + 1
+			en["pending_action"] = ["triple_charge", "axe_fan", "slam", "radial_nova"][p3]
+			if en["pending_action"] == "slam": en["pending_target"] = en["pos"]
+		"boss_scythe_archmage":
+			var p4 := int(en["boss_pattern_idx"]) % 4
+			en["boss_pattern_idx"] = p4 + 1
+			en["pending_action"] = ["bouncing_ring", "cross_laser", "spiral_barrage", "laser"][p4]
+		"boss_iron_bastion":
+			var p5 := int(en["boss_pattern_idx"]) % 4
+			en["boss_pattern_idx"] = p5 + 1
+			en["pending_action"] = ["triple_charge", "slam", "radial_nova", "boss_wave"][p5]
+			if en["pending_action"] == "slam": en["pending_target"] = en["pos"]
+		"boss_dread_necromancer":
+			var p6 := int(en["boss_pattern_idx"]) % 4
+			en["boss_pattern_idx"] = p6 + 1
+			en["pending_action"] = ["summon_pack", "cross_laser", "spiral_barrage", "bouncing_ring"][p6]
+		"boss_shadow_sovereign":
+			var p7 := int(en["boss_pattern_idx"]) % 4
+			en["boss_pattern_idx"] = p7 + 1
+			en["pending_action"] = ["shadow_ambush", "triple_charge", "radial_nova", "scythe_fan"][p7]
+		"boss_inferno_lord":
+			var p8 := int(en["boss_pattern_idx"]) % 4
+			en["boss_pattern_idx"] = p8 + 1
+			en["pending_action"] = ["meteor_rain", "flame_zone", "spiral_barrage", "cross_laser"][p8]
+		"boss_frost_knight":
+			var p9 := int(en["boss_pattern_idx"]) % 4
+			en["boss_pattern_idx"] = p9 + 1
+			en["pending_action"] = ["frost_barrage", "triple_charge", "radial_nova", "slam"][p9]
+			if en["pending_action"] == "slam": en["pending_target"] = en["pos"]
+		"boss_dark_emperor", "boss_dark_knight":
+			var p10 := int(en["boss_pattern_idx"]) % 5
+			en["boss_pattern_idx"] = p10 + 1
+			en["pending_action"] = ["cross_laser", "bouncing_ring", "meteor_rain", "spiral_barrage", "triple_charge"][p10]
 		_:
 			en["pending_action"] = "melee"
 
@@ -833,9 +999,10 @@ func _execute_enemy_action(en: Dictionary, edef: Dictionary) -> void:
 	var rig: Node3D = en["rig"]
 	var ep: Vector2 = en["pos"]
 	var act: String = str(en["pending_action"])
-	var dmg: float = float(edef.get("damage", 16.0))
+	var dmg: float = float(edef.get("damage", 16.0)) * float(en.get("dmg_mult", 1.0))
 	var cd: float = float(edef.get("cooldown", 1.5))
-	if int(en["phase"]) == 2:
+	var is_p2 := int(en["phase"]) == 2
+	if is_p2:
 		cd *= 0.68
 	elif str(en["type"]) == "barbarian_berserker" and float(en["hp"]) <= float(en["max_hp"]) * 0.50:
 		cd *= 0.68
@@ -845,9 +1012,12 @@ func _execute_enemy_action(en: Dictionary, edef: Dictionary) -> void:
 
 	match act:
 		"melee":
-			var reach := float(edef.get("melee_range", edef.get("attack_range", 74.0))) + 22.0
+			var lunge_dir := (en["dash_dir"] as Vector2).normalized()
+			ep = _resolve_enemy_pos(ep + lunge_dir * 16.0, float(en["radius"]), bool(en.get("flying", false)))
+			en["pos"] = ep
+			var reach := float(edef.get("melee_range", edef.get("attack_range", 80.0))) + 28.0
 			var d_vec := lord_pos - ep
-			vfx.add_slash_arc(ep, (en["facing"] as Vector2).angle(), reach * 0.72, Color(0.98, 0.42, 0.32))
+			vfx.add_slash_arc(ep, lunge_dir.angle(), reach * 0.72, Color(1.0, 0.36, 0.24))
 			if d_vec.length() <= reach:
 				_damage_lord(dmg)
 			en["state"] = "idle"
@@ -856,7 +1026,116 @@ func _execute_enemy_action(en: Dictionary, edef: Dictionary) -> void:
 		"dash", "leap":
 			en["state"] = "dash" if act == "dash" else "leap"
 			en["state_t"] = float(edef.get("dash_duration", edef.get("leap_duration", 0.28)))
+			en["charges_left"] = 0
 			rig.set_anim("special", true)
+
+		"triple_charge":
+			en["state"] = "dash"
+			en["state_t"] = float(edef.get("dash_duration", 0.28))
+			en["charges_left"] = 2 if is_p2 else 1
+			rig.set_anim("special", true)
+
+		"radial_nova":
+			var n_cnt := 12 if is_p2 else 8
+			for ni in range(n_cnt):
+				var nd := Vector2.RIGHT.rotated(float(ni) * (TAU / float(n_cnt)))
+				_spawn_enemy_projectile(ep + nd * 28.0, nd, float(edef.get("proj_speed", 360.0)), dmg * 0.85, "fire_orb" if etype_is_fire(en) else "dark_orb", false, 0)
+			vfx.add_burst(ep, 90.0, Color(0.95, 0.42, 0.26), 0.32)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"spiral_barrage":
+			en["state"] = "spiral"
+			en["spiral_left"] = 7 if is_p2 else 5
+			en["spiral_t"] = 0.0
+			en["spiral_angle"] = (lord_pos - ep).angle()
+			rig.set_anim("special", true)
+
+		"meteor_rain":
+			var m_cnt := 5 if is_p2 else 3
+			for mi in range(m_cnt):
+				var m_off := Vector2.ZERO if mi == 0 else Vector2(rng.randf_range(-165.0, 165.0), rng.randf_range(-165.0, 165.0))
+				var m_tgt := _resolve_arena_and_pillars(lord_pos + m_off, 24.0)
+				vfx.bombs.append({
+					"start": ep,
+					"target": m_tgt,
+					"t": -float(mi) * 0.14,
+					"fuse": 1.15,
+					"radius": 108.0,
+					"damage": dmg * 0.95,
+					"split_frost": false,
+				})
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"frost_barrage":
+			var fb_cnt := 3 if is_p2 else 2
+			for fi in range(fb_cnt):
+				var f_off := Vector2.ZERO if fi == 0 else Vector2(rng.randf_range(-150.0, 150.0), rng.randf_range(-150.0, 150.0))
+				vfx.bombs.append({
+					"start": ep,
+					"target": _resolve_arena_and_pillars(lord_pos + f_off, 24.0),
+					"t": -float(fi) * 0.16,
+					"fuse": 1.15,
+					"radius": 108.0,
+					"damage": dmg * 0.90,
+					"split_frost": true,
+				})
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"cross_laser":
+			var dirs := 8 if is_p2 else 4
+			for ci in range(dirs):
+				var ld := Vector2.RIGHT.rotated(float(ci) * (TAU / float(dirs)))
+				var le := ep + ld * 1050.0
+				vfx.add_beam(ep, le, 28.0, Color(1.0, 0.24, 0.44))
+				if _point_segment_dist(lord_pos, ep, le) <= lord_radius + 14.0:
+					_damage_lord(dmg * 1.05)
+			vfx.add_shake(8.0)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"bouncing_ring":
+			var b_cnt := 6 if is_p2 else 4
+			for bi in range(b_cnt):
+				var bd := (lord_pos - ep).normalized().rotated(float(bi) * (TAU / float(b_cnt)))
+				_spawn_enemy_projectile(ep + bd * 26.0, bd, float(edef.get("proj_speed", 385.0)), dmg * 0.85, "scythe", false, 2)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"axe_fan":
+			var base_ax := (lord_pos - ep).normalized()
+			var ac := 5 if is_p2 else 3
+			var ah := (ac - 1) * 0.5
+			for ai in range(ac):
+				var ad := base_ax.rotated((float(ai) - ah) * deg_to_rad(18.0))
+				_spawn_enemy_projectile(ep + ad * 28.0, ad, float(edef.get("proj_speed", 400.0)), dmg * 0.88, "axe", false, 0)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"shadow_ambush":
+			var behind := _resolve_arena_and_pillars(lord_pos - lord_facing * 72.0, float(en["radius"]))
+			en["pos"] = behind
+			ep = behind
+			vfx.add_burst(ep, 64.0, Color(0.68, 0.32, 1.0), 0.28)
+			vfx.add_slash_arc(ep, (lord_pos - ep).angle(), 90.0, Color(0.76, 0.36, 1.0))
+			for di in range(8 if is_p2 else 6):
+				var dd := Vector2.RIGHT.rotated(float(di) * (TAU / float(8 if is_p2 else 6)))
+				_spawn_enemy_projectile(ep + dd * 24.0, dd, 430.0, dmg * 0.82, "dagger", false, 0)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"summon_pack":
+			var s_kind := "mini_skeleton" if str(en["type"]) == "boss_bone_broodlord" else "skeleton_warrior"
+			for si in range(2):
+				var sp_p := _resolve_arena_and_pillars(ep + Vector2(-75.0 + float(si) * 150.0, 55.0), 24.0)
+				spawn_enemy(s_kind, sp_p, true)
+			var base_ob := (lord_pos - ep).normalized()
+			for oi in [-0.28, 0.0, 0.28]:
+				_spawn_enemy_projectile(ep + base_ob * 26.0, base_ob.rotated(oi), 330.0, dmg * 0.85, "necro_bolt", true, 0)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
 
 		"slam":
 			var aoe_r := float(edef.get("aoe_radius", 145.0))
@@ -870,18 +1149,45 @@ func _execute_enemy_action(en: Dictionary, edef: Dictionary) -> void:
 
 		"shoot_aim":
 			var pdir: Vector2 = (en["dash_dir"] as Vector2).normalized()
-			_spawn_enemy_projectile(ep + pdir * 20.0, pdir, float(edef.get("proj_speed", 420.0)), dmg, str(edef.get("proj_kind", "arrow")), false)
+			vfx.add_muzzle_flash(ep + pdir * 22.0, Color(1.0, 0.36, 0.28))
+			_spawn_enemy_projectile(ep + pdir * 20.0, pdir, float(edef.get("proj_speed", 420.0)), dmg, str(edef.get("proj_kind", "arrow")), false, 0)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"scythe":
+			var sdir: Vector2 = (lord_pos - ep).normalized()
+			_spawn_enemy_projectile(ep + sdir * 22.0, sdir, float(edef.get("proj_speed", 380.0)), dmg, "scythe", false, int(edef.get("proj_bounces", 2)))
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"scythe_fan":
+			var base_sdir := (lord_pos - ep).normalized()
+			var cnt := 3 if int(en["phase"]) == 1 else 5
+			var hf := (cnt - 1) * 0.5
+			for si in range(cnt):
+				var sang := (float(si) - hf) * deg_to_rad(22.0)
+				_spawn_enemy_projectile(ep + base_sdir * 26.0, base_sdir.rotated(sang), float(edef.get("proj_speed", 390.0)), dmg * 0.88, "scythe", false, 1)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"laser":
+			var ldir: Vector2 = (en["dash_dir"] as Vector2).normalized()
+			var l_end := ep + ldir * 1050.0
+			vfx.add_beam(ep, l_end, 30.0, Color(1.0, 0.24, 0.44))
+			vfx.add_shake(6.0)
+			if _point_segment_dist(lord_pos, ep, l_end) <= lord_radius + 14.0:
+				_damage_lord(dmg * 1.10)
 			en["state"] = "idle"
 			en["cooldown_t"] = cd
 
 		"cast_orb":
 			var odir: Vector2 = (lord_pos - ep).normalized()
-			var homing := str(en["type"]) == "dark_mage"
-			_spawn_enemy_projectile(ep + odir * 20.0, odir, float(edef.get("proj_speed", 320.0)), dmg, str(edef.get("proj_kind", "dark_orb")), homing)
+			var homing := str(en["type"]) == "dark_mage" or str(en["type"]) == "boss_dread_necromancer"
+			_spawn_enemy_projectile(ep + odir * 20.0, odir, float(edef.get("proj_speed", 320.0)), dmg, str(edef.get("proj_kind", "dark_orb")), homing, 0)
 			en["state"] = "idle"
 			en["cooldown_t"] = cd
 
-		"bomb":
+		"bomb", "frost_bomb":
 			vfx.bombs.append({
 				"start": ep,
 				"target": en["pending_target"] as Vector2,
@@ -889,6 +1195,7 @@ func _execute_enemy_action(en: Dictionary, edef: Dictionary) -> void:
 				"fuse": float(edef.get("bomb_fuse", 1.25)),
 				"radius": float(edef.get("aoe_radius", 115.0)),
 				"damage": dmg,
+				"split_frost": act == "frost_bomb",
 			})
 			en["state"] = "idle"
 			en["cooldown_t"] = cd
@@ -897,7 +1204,7 @@ func _execute_enemy_action(en: Dictionary, edef: Dictionary) -> void:
 			vfx.zones.append({
 				"pos": en["pending_target"] as Vector2,
 				"radius": float(edef.get("zone_radius", 98.0)),
-				"dps": float(edef.get("zone_dps", 18.0)),
+				"dps": float(edef.get("zone_dps", 18.0)) * float(en.get("dmg_mult", 1.0)),
 				"ttl": float(edef.get("zone_duration", 4.2)),
 				"tick_t": 0.0,
 				"color": Color(1.0, 0.42, 0.14),
@@ -911,7 +1218,7 @@ func _execute_enemy_action(en: Dictionary, edef: Dictionary) -> void:
 			var half := (fan_cnt - 1) * 0.5
 			for wi in range(fan_cnt):
 				var ang := (float(wi) - half) * deg_to_rad(20.0)
-				_spawn_enemy_projectile(ep + base_dir * 32.0, base_dir.rotated(ang), float(edef.get("proj_speed", 370.0)), dmg * 0.92, "boss_wave", false)
+				_spawn_enemy_projectile(ep + base_dir * 32.0, base_dir.rotated(ang), float(edef.get("proj_speed", 370.0)), dmg * 0.92, "boss_wave", false, 0)
 			vfx.add_shake(7.0)
 			en["state"] = "idle"
 			en["cooldown_t"] = cd
@@ -934,14 +1241,15 @@ func _step_projectiles(delta: float) -> void:
 		var next_pos := (pr["pos"] as Vector2) + (pr["vel"] as Vector2) * delta
 		pr["pos"] = next_pos
 
-		# Duvar / Sütun çarpışması
+		# Duvar / Katı Sütun çarpışması (hem oyuncu oku hem düşman bumerang tırpanı sekebilir!)
 		var hit_wall := _is_out_of_bounds_or_pillar(next_pos, 4.0)
 		if hit_wall != Vector2.ZERO:
 			var bnc := int(pr.get("bounce", 0))
-			if not bool(pr.get("enemy", false)) and bnc > 0:
+			if bnc > 0:
 				pr["bounce"] = bnc - 1
 				pr["vel"] = (pr["vel"] as Vector2).bounce(hit_wall)
 				pr["pos"] = (pr["pos"] as Vector2) + (pr["vel"] as Vector2).normalized() * 10.0
+				vfx.add_burst(next_pos, 16.0, Color(0.84, 0.56, 1.0) if bool(pr.get("enemy", false)) else Color(1.0, 0.88, 0.45), 0.14)
 				continue
 			vfx.add_burst(next_pos, 18.0, Color(0.75, 0.72, 0.68), 0.16)
 			vfx.projectiles.remove_at(i)
@@ -1048,10 +1356,18 @@ func _damage_enemy(en: Dictionary, dmg: float, is_crit: bool, text_col: Color, k
 	if str(en["state"]) == "dead":
 		return
 	var rig: Node3D = en["rig"]
+	var edef: Dictionary = en["def"] as Dictionary
 	en["hp"] = float(en["hp"]) - dmg
-	rig.hit_flash = 0.85
-	if knock_dir.length() > 0.1 and not bool((en["def"] as Dictionary).get("is_boss", false)):
-		en["pos"] = _resolve_arena_and_pillars((en["pos"] as Vector2) + knock_dir * 8.0, float(en["radius"]))
+	if rig.has_method("trigger_hit_flash"):
+		rig.call("trigger_hit_flash", is_crit)
+	else:
+		rig.hit_flash = 0.85
+	vfx.add_hit_spark(en["pos"] as Vector2, knock_dir, text_col, 7 if is_crit else 4)
+	if knock_dir.length() > 0.1:
+		var is_b := bool(edef.get("is_boss", false))
+		var is_e := bool(edef.get("is_elite", false))
+		var impulse := 55.0 if is_b else (140.0 if is_e else 265.0)
+		en["knock_vel"] = knock_dir.normalized() * impulse
 	var lbl := "%s!" % str(int(round(dmg))) if is_crit else str(int(round(dmg)))
 	vfx.add_floating_text(en["pos"] as Vector2, lbl, text_col, 1.28 if is_crit else 0.95)
 	if float(en["hp"]) <= 0.0:
@@ -1063,12 +1379,22 @@ func _kill_enemy(en: Dictionary) -> void:
 		return
 	en["state"] = "dead"
 	var rig: Node3D = en["rig"]
+	var edef: Dictionary = en["def"] as Dictionary
 	var ep: Vector2 = en["pos"]
 	var etype: String = str(en["type"])
 	rig.visible = false
 	total_kills += 1
 
-	vfx.add_burst(ep, 48.0 if not bool((en["def"] as Dictionary).get("is_boss", false)) else 140.0, Color(0.98, 0.72, 0.28), 0.36)
+	vfx.add_burst(ep, 48.0 if not bool(edef.get("is_boss", false)) else 140.0, Color(0.98, 0.72, 0.28), 0.36)
+
+	# Bölünen Archero düşmanları (Kemik Bölücü -> 2 Mini İskelet!)
+	var split_into := str(edef.get("split_into", ""))
+	if not split_into.is_empty() and not bool(en.get("is_summon", false)):
+		var s_cnt := maxi(2, int(edef.get("split_count", 2)))
+		vfx.add_burst(ep, 64.0, Color(1.0, 0.72, 0.24), 0.32)
+		for si in range(s_cnt):
+			var off := Vector2(-28.0 + float(si) * 56.0, rng.randf_range(-16.0, 16.0))
+			spawn_enemy(split_into, ep + off, true)
 
 	# Düşman taş düşme oranı (Normal %10, Elit %50, Boss kesin 2-4 taş)
 	var drop := LordHuntModelScript.roll_enemy_gem_drop(etype, rng)
@@ -1094,7 +1420,7 @@ func _check_room_progression() -> void:
 	for en in enemies:
 		if str(en["state"]) != "dead":
 			return
-	var rdef: Dictionary = LordHuntModelScript.ROOM_DEFS.get(room_index, {})
+	var rdef: Dictionary = arena_renderer.room_def if (arena_renderer != null and typeof(arena_renderer.get("room_def")) == TYPE_DICTIONARY and not (arena_renderer.get("room_def") as Dictionary).is_empty()) else LordHuntModelScript.build_room_layout(map_index, room_index)
 	var waves: Array = rdef.get("waves", []) as Array
 	if current_wave_idx + 1 < waves.size():
 		_spawn_wave(current_wave_idx + 1)
@@ -1108,7 +1434,7 @@ func _on_all_enemies_defeated() -> void:
 		return
 	room_clear_emitted = true
 	rooms_cleared = maxi(rooms_cleared, room_index)
-	var r_gems := LordHuntModelScript.roll_room_gems(room_index, rng)
+	var r_gems := LordHuntModelScript.roll_room_gems(room_index, rng, map_index)
 	pending_gems += r_gems
 	vfx.add_floating_text(lord_pos + Vector2(0, -24), "+%d" % r_gems, Color(1.0, 0.78, 0.34), 1.25)
 
@@ -1175,10 +1501,14 @@ func _step_bombs_and_zones(delta: float) -> void:
 		if float(bm["t"]) >= float(bm["fuse"]):
 			var tp: Vector2 = bm["target"]
 			var rad: float = float(bm["radius"])
-			vfx.add_burst(tp, rad, Color(1.0, 0.42, 0.16), 0.42)
+			var is_frost := bool(bm.get("split_frost", false))
+			vfx.add_burst(tp, rad, Color(0.42, 0.90, 1.0) if is_frost else Color(1.0, 0.42, 0.16), 0.42)
 			vfx.add_shake(9.0)
 			if tp.distance_to(lord_pos) <= rad + lord_radius * 0.5:
 				_damage_lord(float(bm["damage"]))
+			if is_frost:
+				for dir4 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+					_spawn_enemy_projectile(tp, dir4, 390.0, float(bm["damage"]) * 0.72, "frost_shard", false, 0)
 			vfx.bombs.remove_at(i)
 
 	for i in range(vfx.zones.size() - 1, -1, -1):
@@ -1193,12 +1523,328 @@ func _step_bombs_and_zones(delta: float) -> void:
 			vfx.zones.remove_at(i)
 
 
+func _step_hazards(delta: float) -> void:
+	if _spike_hurt_cd > 0.0:
+		_spike_hurt_cd = maxf(0.0, _spike_hurt_cd - delta)
+	if _spike_traps.is_empty():
+		return
+	_spike_cycle_t = fmod(_spike_cycle_t + delta, 3.6)
+	var phase_name := "safe"
+	var prog := 0.0
+	if _spike_cycle_t >= 2.4:
+		phase_name = "active"
+		prog = (_spike_cycle_t - 2.4) / 1.2
+		_spike_active = true
+	elif _spike_cycle_t >= 1.75:
+		phase_name = "warn"
+		prog = (_spike_cycle_t - 1.75) / 0.65
+		_spike_active = false
+	else:
+		_spike_active = false
+	if arena_renderer != null and arena_renderer.has_method("set_spike_state"):
+		arena_renderer.call("set_spike_state", phase_name, prog)
+	if _spike_active and _spike_hurt_cd <= 0.0 and not lord_dead:
+		for tr_raw in _spike_traps:
+			if tr_raw is Rect2 and (tr_raw as Rect2).grow(-10.0).has_point(lord_pos):
+				_spike_hurt_cd = 0.78
+				_damage_lord(18.0 * float(map_def.get("dmg_mult", 1.0)))
+				break
+
+
+func etype_is_fire(en: Dictionary) -> bool:
+	var t := str(en.get("type", ""))
+	return t == "boss_inferno_lord" or t == "flame_mage"
+
+
+func _fill_nav_grid(pad: float) -> int:
+	var blk_cnt := 0
+	for r in range(NAV_ROWS):
+		for c in range(NAV_COLS):
+			var idx := r * NAV_COLS + c
+			var center := Vector2((float(c) + 0.5) * NAV_CELL, (float(r) + 0.5) * NAV_CELL)
+			var blk := 0
+			for wr_raw in _walk_rects:
+				if wr_raw is Rect2 and (wr_raw as Rect2).grow(pad).has_point(center):
+					blk = 1
+					break
+			_nav_blocked[idx] = blk
+			blk_cnt += blk
+	return blk_cnt
+
+
+func _rebuild_nav_grid() -> void:
+	_nav_blocked.resize(NAV_COLS * NAV_ROWS)
+	_flow_dist.resize(NAV_COLS * NAV_ROWS)
+	_flow_goal_cell = Vector2i(-1, -1)
+	var blk_cnt := _fill_nav_grid(26.0)
+	if blk_cnt > int(float(NAV_COLS * NAV_ROWS) * 0.90):
+		_fill_nav_grid(18.0)
+
+
+func _pos_to_cell(p: Vector2) -> Vector2i:
+	return Vector2i(
+		clampi(int(p.x / NAV_CELL), 0, NAV_COLS - 1),
+		clampi(int(p.y / NAV_CELL), 0, NAV_ROWS - 1)
+	)
+
+
+func _update_flow_field(force: bool = false) -> void:
+	if _nav_blocked.size() != NAV_COLS * NAV_ROWS:
+		_rebuild_nav_grid()
+	var g := _pos_to_cell(lord_pos)
+	if not force and g == _flow_goal_cell:
+		return
+	_flow_goal_cell = g
+	var tot := NAV_COLS * NAV_ROWS
+	for i in range(tot):
+		_flow_dist[i] = 999999
+
+	# Eğer Lord bir duvar kenarı hücresindeyse en yakın açık hücreyi hedef al (1..4 halka taraması)
+	var start_idx := g.y * NAV_COLS + g.x
+	if _nav_blocked[start_idx] == 1:
+		var found_g := false
+		for ring in range(1, 5):
+			var best_d2 := INF
+			var best_g := g
+			for dy in range(-ring, ring + 1):
+				for dx in range(-ring, ring + 1):
+					if absi(dx) != ring and absi(dy) != ring:
+						continue
+					var nc := Vector2i(g.x + dx, g.y + dy)
+					if nc.x < 0 or nc.x >= NAV_COLS or nc.y < 0 or nc.y >= NAV_ROWS:
+						continue
+					if _nav_blocked[nc.y * NAV_COLS + nc.x] == 0:
+						var cc := Vector2((float(nc.x) + 0.5) * NAV_CELL, (float(nc.y) + 0.5) * NAV_CELL)
+						var d2 := cc.distance_squared_to(lord_pos)
+						if d2 < best_d2:
+							best_d2 = d2
+							best_g = nc
+							found_g = true
+			if found_g:
+				g = best_g
+				start_idx = g.y * NAV_COLS + g.x
+				break
+
+	var queue: Array[int] = [start_idx]
+	_flow_dist[start_idx] = 0
+	var head := 0
+	var nbrs := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	while head < queue.size():
+		var cur := queue[head]
+		head += 1
+		var cx := cur % NAV_COLS
+		var cy := int(cur / NAV_COLS)
+		var ndist := _flow_dist[cur] + 1
+		for off in nbrs:
+			var nx: int = cx + off.x
+			var ny: int = cy + off.y
+			if nx < 0 or nx >= NAV_COLS or ny < 0 or ny >= NAV_ROWS:
+				continue
+			var nidx := ny * NAV_COLS + nx
+			if _nav_blocked[nidx] == 1 or _flow_dist[nidx] <= ndist:
+				continue
+			_flow_dist[nidx] = ndist
+			queue.append(nidx)
+
+
+func _segment_intersects_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
+	var d := b - a
+	var tmin := 0.0
+	var tmax := 1.0
+	if absf(d.x) < 0.0001:
+		if a.x < r.position.x or a.x > r.end.x:
+			return false
+	else:
+		var inv_x := 1.0 / d.x
+		var tx1 := (r.position.x - a.x) * inv_x
+		var tx2 := (r.end.x - a.x) * inv_x
+		if tx1 > tx2:
+			var tmp_x := tx1; tx1 = tx2; tx2 = tmp_x
+		tmin = maxf(tmin, tx1)
+		tmax = minf(tmax, tx2)
+		if tmin > tmax:
+			return false
+	if absf(d.y) < 0.0001:
+		if a.y < r.position.y or a.y > r.end.y:
+			return false
+	else:
+		var inv_y := 1.0 / d.y
+		var ty1 := (r.position.y - a.y) * inv_y
+		var ty2 := (r.end.y - a.y) * inv_y
+		if ty1 > ty2:
+			var tmp_y := ty1; ty1 = ty2; ty2 = tmp_y
+		tmin = maxf(tmin, ty1)
+		tmax = minf(tmax, ty2)
+		if tmin > tmax:
+			return false
+	return tmin <= tmax
+
+
+func _segment_hits_walk_rect(a: Vector2, b: Vector2, pad: float = 26.0) -> bool:
+	var rects := _walk_rects if not _walk_rects.is_empty() else _cached_pillars
+	for pr_raw in rects:
+		if not (pr_raw is Rect2):
+			continue
+		var r: Rect2 = (pr_raw as Rect2).grow(pad)
+		if _segment_intersects_rect(a, b, r):
+			return true
+	return false
+
+
+func _best_flow_neighbor(cell: Vector2i, scan_radius: int = 1) -> Vector2i:
+	var cur_idx := cell.y * NAV_COLS + cell.x
+	var cur_d := _flow_dist[cur_idx] if cur_idx >= 0 and cur_idx < _flow_dist.size() else 999999
+	var best_cell := cell
+	var best_d := 999999 if scan_radius > 1 else cur_d
+	var best_d2 := INF
+	for dy in range(-scan_radius, scan_radius + 1):
+		for dx in range(-scan_radius, scan_radius + 1):
+			if dx == 0 and dy == 0:
+				continue
+			var nx: int = cell.x + dx
+			var ny: int = cell.y + dy
+			if nx < 0 or nx >= NAV_COLS or ny < 0 or ny >= NAV_ROWS:
+				continue
+			if _nav_blocked[ny * NAV_COLS + nx] == 1:
+				continue
+			# Köşelere çapraz takılmayı önle
+			if scan_radius == 1 and dx != 0 and dy != 0:
+				if _nav_blocked[cell.y * NAV_COLS + nx] == 1 or _nav_blocked[ny * NAV_COLS + cell.x] == 1:
+					continue
+			var nd := _flow_dist[ny * NAV_COLS + nx]
+			if nd >= 999999:
+				continue
+			var d2 := float(dx * dx + dy * dy)
+			if nd < best_d or (nd == best_d and d2 < best_d2):
+				best_d = nd
+				best_d2 = d2
+				best_cell = Vector2i(nx, ny)
+	return best_cell
+
+
+func _get_nav_dir(from_pos: Vector2, target_pos: Vector2, is_flying: bool, rad: float = 24.0) -> Vector2:
+	var raw := target_pos - from_pos
+	if raw.length() <= 1.0:
+		return Vector2.DOWN
+	if is_flying or not _segment_hits_walk_rect(from_pos, target_pos, rad + 8.0):
+		return raw.normalized()
+
+	var cell := _pos_to_cell(from_pos)
+	var cidx := cell.y * NAV_COLS + cell.x
+	var best_cell := cell
+	if cidx < 0 or cidx >= _nav_blocked.size() or _nav_blocked[cidx] == 1 or _flow_dist[cidx] >= 999999:
+		best_cell = _best_flow_neighbor(cell, 2)
+	else:
+		best_cell = _best_flow_neighbor(cell, 1)
+		if best_cell == cell:
+			best_cell = _best_flow_neighbor(cell, 2)
+
+	if best_cell == cell:
+		return raw.normalized()
+
+	# Köşeleri yumuşak dönmek için 1 adım ileri hücresi açık görüşteyse doğrudan ona yönel
+	var next_cell := _best_flow_neighbor(best_cell, 1)
+	var target_cell := best_cell
+	if next_cell != best_cell:
+		var wp2 := Vector2((float(next_cell.x) + 0.5) * NAV_CELL, (float(next_cell.y) + 0.5) * NAV_CELL)
+		if not _segment_hits_walk_rect(from_pos, wp2, rad + 4.0):
+			target_cell = next_cell
+
+	var wp := Vector2((float(target_cell.x) + 0.5) * NAV_CELL, (float(target_cell.y) + 0.5) * NAV_CELL)
+	var dir := wp - from_pos
+	return dir.normalized() if dir.length() > 1.0 else raw.normalized()
+
+
+func _move_enemy_smart(en: Dictionary, move_dir: Vector2, spd: float, delta: float, is_fly: bool) -> void:
+	var ep := en["pos"] as Vector2
+	var rad := float(en.get("radius", 24.0))
+	var want_step := spd * delta
+	if want_step <= 0.01:
+		return
+	var dir_n := move_dir.normalized() if move_dir.length() > 0.01 else Vector2.DOWN
+	if is_fly:
+		en["pos"] = _resolve_enemy_pos(ep + dir_n * want_step, rad, true)
+		return
+
+	var cand := _resolve_enemy_pos(ep + dir_n * want_step, rad, false)
+	var moved := (cand - ep).length()
+	if moved >= want_step * 0.62:
+		en["pos"] = cand
+		return
+
+	# Engel yüzeyi veya köşesine sürtünme varsa sol/sağ akış kanadından kayarak kurtul
+	var perp_l := Vector2(-dir_n.y, dir_n.x)
+	var perp_r := -perp_l
+	var c_cell := _pos_to_cell(ep)
+	var cur_fd := _flow_dist[c_cell.y * NAV_COLS + c_cell.x] if c_cell.y * NAV_COLS + c_cell.x < _flow_dist.size() else 999999
+	var prev_sign := float(en.get("slide_sign", 0.0))
+	var slide_active := float(en.get("slide_t", 0.0)) > 0.0
+
+	var probes := [
+		[1.0, (perp_l * 0.88 + dir_n * 0.25).normalized()],
+		[1.0, perp_l],
+		[-1.0, (perp_r * 0.88 + dir_n * 0.25).normalized()],
+		[-1.0, perp_r],
+		[1.0, (perp_l * 0.90 - dir_n * 0.25).normalized()],
+		[-1.0, (perp_r * 0.90 - dir_n * 0.25).normalized()],
+	]
+	var best_pos := cand
+	var best_score := -INF
+	var best_sign := prev_sign
+	var found_slide := false
+	for pr in probes:
+		var sgn := float(pr[0])
+		var tdir := pr[1] as Vector2
+		var p2 := _resolve_enemy_pos(ep + tdir * want_step, rad, false)
+		var sl := (p2 - ep).length()
+		if sl < want_step * 0.30:
+			continue
+		var nc := _pos_to_cell(p2 + tdir * 18.0)
+		var nidx := nc.y * NAV_COLS + nc.x
+		var nfd := _flow_dist[nidx] if nidx >= 0 and nidx < _flow_dist.size() else 999999
+		var score := sl + float(cur_fd - nfd) * 14.0
+		if slide_active and absf(prev_sign) > 0.5 and sgn == prev_sign:
+			score += 9.0
+		if score > best_score:
+			best_score = score
+			best_pos = p2
+			best_sign = sgn
+			found_slide = true
+
+	en["pos"] = best_pos
+	if found_slide:
+		en["slide_sign"] = best_sign
+		en["slide_t"] = 0.45
+		var sdir := (best_pos - ep)
+		if sdir.length() > 0.4:
+			en["facing"] = sdir.normalized()
+
+
+func _point_segment_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var len_sq := ab.length_squared()
+	if len_sq <= 0.0001:
+		return p.distance_to(a)
+	var t := clampf((p - a).dot(ab) / len_sq, 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+func _resolve_enemy_pos(pos: Vector2, rad: float, is_flying: bool) -> Vector2:
+	if is_flying:
+		return Vector2(
+			clampf(pos.x, rad + 6.0, LordHuntModelScript.ARENA_WIDTH - rad - 6.0),
+			clampf(pos.y, rad + 6.0, LordHuntModelScript.ARENA_HEIGHT - rad - 6.0)
+		)
+	return _resolve_arena_and_pillars(pos, rad)
+
+
 func _resolve_arena_and_pillars(pos: Vector2, rad: float) -> Vector2:
 	var p := Vector2(
 		clampf(pos.x, rad + 6.0, LordHuntModelScript.ARENA_WIDTH - rad - 6.0),
 		clampf(pos.y, rad + 6.0, LordHuntModelScript.ARENA_HEIGHT - rad - 6.0)
 	)
-	for pr_raw in _cached_pillars:
+	var rects := _walk_rects if not _walk_rects.is_empty() else _cached_pillars
+	for pr_raw in rects:
 		if not (pr_raw is Rect2):
 			continue
 		var r: Rect2 = pr_raw
@@ -1218,7 +1864,8 @@ func _is_out_of_bounds_or_pillar(pos: Vector2, rad: float) -> Vector2:
 		return Vector2.LEFT if pos.x >= LordHuntModelScript.ARENA_WIDTH - rad else Vector2.RIGHT
 	if pos.y <= rad or pos.y >= LordHuntModelScript.ARENA_HEIGHT - rad:
 		return Vector2.UP if pos.y >= LordHuntModelScript.ARENA_HEIGHT - rad else Vector2.DOWN
-	for pr_raw in _cached_pillars:
+	var rects := _proj_rects if not _proj_rects.is_empty() else _cached_pillars
+	for pr_raw in rects:
 		if not (pr_raw is Rect2):
 			continue
 		var r: Rect2 = pr_raw
@@ -1232,7 +1879,8 @@ func _is_out_of_bounds_or_pillar(pos: Vector2, rad: float) -> Vector2:
 
 
 func _segment_hits_pillar(a: Vector2, b: Vector2) -> bool:
-	for pr_raw in _cached_pillars:
+	var rects := _proj_rects if not _proj_rects.is_empty() else _cached_pillars
+	for pr_raw in rects:
 		if not (pr_raw is Rect2):
 			continue
 		var r: Rect2 = pr_raw
@@ -1248,6 +1896,7 @@ func _emit_hud() -> void:
 	var boss_hp := 0.0
 	var boss_max := 0.0
 	var boss_phase := 1
+	var boss_name_key := str((LordHuntModelScript.ENEMY_DEFS.get(str(map_def.get("boss_type", "dark_knight")), {}) as Dictionary).get("name_key", "hunt.enemy.dark_knight"))
 	var alive_cnt := 0
 	for en in enemies:
 		if str(en["state"]) != "dead":
@@ -1256,9 +1905,12 @@ func _emit_hud() -> void:
 				boss_hp = float(en["hp"])
 				boss_max = float(en["max_hp"])
 				boss_phase = int(en["phase"])
-	var rdef_h: Dictionary = LordHuntModelScript.ROOM_DEFS.get(room_index, {})
+				boss_name_key = str((en["def"] as Dictionary).get("name_key", boss_name_key))
+	var rdef_h: Dictionary = arena_renderer.room_def if (arena_renderer != null and typeof(arena_renderer.get("room_def")) == TYPE_DICTIONARY and not (arena_renderer.get("room_def") as Dictionary).is_empty()) else LordHuntModelScript.build_room_layout(map_index, room_index)
 	var waves_h: Array = rdef_h.get("waves", []) as Array
 	hud_updated.emit({
+		"map_index": map_index,
+		"map_name_key": str(map_def.get("name_key", "hunt.map.1.name")),
 		"room_index": room_index,
 		"rooms_cleared": rooms_cleared,
 		"total_rooms": LordHuntModelScript.TOTAL_ROOMS,
@@ -1274,6 +1926,7 @@ func _emit_hud() -> void:
 		"boss_hp": int(round(boss_hp)),
 		"boss_max_hp": int(round(boss_max)),
 		"boss_phase": boss_phase,
+		"boss_name_key": boss_name_key,
 		"shake_offset": Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * (vfx.shake_strength if vfx != null else 0.0),
 	})
 

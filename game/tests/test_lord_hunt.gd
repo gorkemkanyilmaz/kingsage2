@@ -241,7 +241,7 @@ func _run_all() -> void:
 	# Oda temizliği -> kapı açılışı -> sonraki odaya 0 enerji ile geçiş!
 	arena.gate_is_open = false
 	arena.force_clear_room_for_test()
-	_check(arena.rooms_cleared == 1 and arena.pending_gems >= 2, "4b. Oda 1 temizlenince pending_gems eklendi (%d)" % arena.pending_gems)
+	_check(arena.rooms_cleared == 1 and arena.pending_gems >= 1, "4b. Oda 1 temizlenince pending_gems eklendi (%d)" % arena.pending_gems)
 	arena.apply_skill_choice("triple_arrow")
 	_check(arena.gate_is_open, "4c. Yetenek seçilince kuzey kapısı açıldı")
 
@@ -250,8 +250,8 @@ func _run_all() -> void:
 	var energy_after_room2: int = int((lm.call("get_hunt_status", t0 + 3600) as Dictionary).get("energy", -1))
 	_check(moved_room2 and arena.room_index == 2 and energy_before_room2 == energy_after_room2, "3 & 17. Oda 2'ye geçişte enerji tüketilmedi (0 enerji)")
 
-	# 5. Tüm 14 düşman + Boss tanımı ve Zırhlı Muhafız ön kalkan blok + Boss 2. aşama testi
-	_check(LordHuntModelScript.ENEMY_DEFS.size() == 15, "5. 14 düşman + 1 Boss = 15 benzersiz düşman sınıfı tanımlı")
+	# 5. Tüm düşman sınıfları + 10 Bölüm Boss tanımı ve Zırhlı Muhafız ön kalkan blok + Boss 2. aşama testi
+	_check(LordHuntModelScript.ENEMY_DEFS.size() >= 31, "5. 20 düşman + 11 Boss (31+) benzersiz sınıf tanımlı (adet=%d)" % LordHuntModelScript.ENEMY_DEFS.size())
 	arena._clear_enemies()
 	var guard_en: Dictionary = arena.spawn_enemy("armored_guard", Vector2(460, 400), false)
 	guard_en["facing"] = Vector2.DOWN
@@ -353,3 +353,306 @@ func _run_all() -> void:
 			hunt_i18n_ok = false
 	loc.call("set_locale", "tr", false)
 	_check(hunt_i18n_ok, "17b. TR/EN/DE/FR Lord'un Avı tüm başlık ve butonları çevrildi")
+
+	# 18. 10 Harita dizilimi, artan zorluk/ödül çarpanları ve her haritada engel/boss doğrulaması
+	var maps_ok := LordHuntModelScript.MAP_DEFS.size() == 10
+	var prev_hp_m := 0.0
+	var seen_bosses := {}
+	for m_i in range(1, 11):
+		var md := LordHuntModelScript.get_map_def(m_i)
+		var map_hp_m := float(md.get("hp_mult", 0.0))
+		var b_t := str(md.get("boss_type", ""))
+		if map_hp_m <= prev_hp_m or b_t.is_empty() or not LordHuntModelScript.ENEMY_DEFS.has(b_t) or seen_bosses.has(b_t):
+			maps_ok = false
+		prev_hp_m = map_hp_m
+		seen_bosses[b_t] = true
+		var rl := LordHuntModelScript.build_room_layout(m_i, 1)
+		if (rl.get("obstacles", []) as Array).is_empty():
+			maps_ok = false
+	_check(maps_ok, "18. 10 farklı harita artan zorlukta, benzersiz bosslu ve 3D engellerle tanımlı")
+
+	# 19. Sıralı harita kilit açma (Bölüm 1 zaferi -> Bölüm 2 açılır, kilitli harita enerji harcatmaz)
+	ld_clean = lm.call("ensure_lord_state")
+	ld_clean["hunt_unlocked_map"] = 1
+	ld_clean["hunt_selected_map"] = 1
+	ld_clean["hunt_energy"] = 100
+	var try_locked: Dictionary = lm.call("start_hunt_run", t0 + 9000, "run_locked_2", 2)
+	_check(
+		not bool(try_locked.get("ok", true)) and bool(try_locked.get("locked_map", false)) and int(lm.call("get_hunt_status", t0 + 9000).get("energy", -1)) == 100,
+		"19a. Kilitli Bölüm 2'ye giriş engellendi ve 0 enerji harcandı"
+	)
+	var s_m1: Dictionary = lm.call("start_hunt_run", t0 + 9000, "run_unlock_m1", 1)
+	var c_m1: Dictionary = lm.call("claim_hunt_run", str(s_m1.get("run_id", "")), "victory", 5, 20, 1)
+	var st_after_m1: Dictionary = lm.call("get_hunt_status", t0 + 9000)
+	var s_m2: Dictionary = lm.call("start_hunt_run", t0 + 9100, "run_enter_m2", 2)
+	_check(
+		int(c_m1.get("unlocked_new_map", 0)) == 2 and int(st_after_m1.get("unlocked_map", 0)) == 2 and bool(s_m2.get("ok", false)),
+		"19b. Bölüm 1 tamamlanınca Bölüm 2 kilidi açıldı ve giriş başarılı"
+	)
+
+	# 20. Archero mekanikleri: KayKit AnimationPlayer, vuruş parlaması, geri sekme, bölünen düşman, uçan düşman & engel farkı, seken tırpan
+	var a2 := HuntArenaCtrlScript.new()
+	root.add_child(a2)
+	await process_frame
+	a2.start_run("run_archero_v3", stats_geared, 777, 4)
+	var lord_ap: AnimationPlayer = a2.lord_rig.call("get_anim_player") as AnimationPlayer
+	_check(lord_ap != null and lord_ap.has_animation("Idle") and lord_ap.has_animation("Running_A"), "20a. KayKit 3D karakter iskeleti ve AnimationPlayer gerçek animasyonlarla yüklendi")
+
+	# Geri sekme + hit_flash
+	a2._clear_enemies()
+	var split_en: Dictionary = a2.spawn_enemy("bone_splitter", Vector2(460, 320), false)
+	var pre_y: float = float((split_en["pos"] as Vector2).y)
+	a2._on_player_projectile_hit_enemy({"damage": 25.0, "vel": Vector2.UP * 500.0}, split_en)
+	var flash_now: float = float(split_en["rig"].get("hit_flash"))
+	for _kf in range(6):
+		a2.step_simulation(0.03)
+	var post_y: float = float((split_en["pos"] as Vector2).y)
+	_check(flash_now > 0.05 and post_y < pre_y - 2.0, "20b. Vuruş anında beyaz hit_flash (%.2f) ve yumuşak geri sekme (dy=%.1f) çalışıyor" % [flash_now, post_y - pre_y])
+
+	# Bölünen kemik düşmanı ölünce 2 mini iskelet çıkmalı
+	a2._kill_enemy(split_en)
+	var mini_cnt := 0
+	for en_c in a2.enemies:
+		if str(en_c["state"]) != "dead" and str(en_c["type"]) == "mini_skeleton":
+			mini_cnt += 1
+	_check(mini_cnt == 2, "20c. Kemik Bölücü ölünce 2 adet Mini İskelet doğurdu (adet=%d)" % mini_cnt)
+
+	# Seken tırpan düşman mermisi
+	a2._clear_enemies()
+	var sc_en: Dictionary = a2.spawn_enemy("scythe_mage", Vector2(460, 260), false)
+	sc_en["pending_action"] = "scythe"
+	a2._execute_enemy_action(sc_en, LordHuntModelScript.ENEMY_DEFS["scythe_mage"])
+	var has_bouncing_scythe := false
+	for pr_e in a2.vfx.projectiles:
+		if bool(pr_e.get("enemy", false)) and str(pr_e.get("kind", "")) == "scythe" and int(pr_e.get("bounce", 0)) > 0:
+			has_bouncing_scythe = true
+	_check(has_bouncing_scythe, "20d. Tırpanlı Büyücü duvardan seken tırpan mermisi fırlattı")
+
+	# Alçak siper (barrier) yürümeyi durdurur ama oku GEÇİRİR
+	a2._walk_rects = [Rect2(400, 500, 120, 60)]
+	a2._proj_rects = []
+	var blocked_pos: Vector2 = a2._resolve_arena_and_pillars(Vector2(460, 530), 24.0)
+	var proj_hit: Vector2 = a2._is_out_of_bounds_or_pillar(Vector2(460, 530), 4.0)
+	_check(not Rect2(400, 500, 120, 60).has_point(blocked_pos) and proj_hit == Vector2.ZERO, "20e. Alçak siper yürümeyi durdurdu ancak okun üzerinden geçmesine izin verdi")
+
+	a2.stop_run()
+	a2.queue_free()
+	await process_frame
+
+	# 21. Tüm 10 Harita ve 10 Boss TR/EN/DE/FR çeviri kontrolü
+	var m_i18n_ok := true
+	for lc2 in ["tr", "en", "de", "fr"]:
+		loc.call("set_locale", lc2, false)
+		for mi2 in range(1, 11):
+			var mk := "hunt.map.%d.name" % mi2
+			if TranslationServer.translate(mk) == mk:
+				m_i18n_ok = false
+			var bk := str((LordHuntModelScript.ENEMY_DEFS[LordHuntModelScript.get_map_def(mi2)["boss_type"]] as Dictionary)["name_key"])
+			if TranslationServer.translate(bk) == bk:
+				m_i18n_ok = false
+	loc.call("set_locale", "tr", false)
+	_check(m_i18n_ok, "21. Tüm 10 harita ve 10 boss ismi 4 dilde eksiksiz çevrildi")
+
+	# 22. Engel etrafından BFS flow-field pathfinding (canavar duvarın arkasında takılı kalmamalı)
+	var a3 := HuntArenaCtrlScript.new()
+	root.add_child(a3)
+	await process_frame
+	a3.start_run("run_ai_v4", stats_geared, 4242, 1)
+	a3._clear_enemies()
+	a3.lord_pos = Vector2(460.0, 1080.0)
+	a3._walk_rects = [Rect2(200.0, 620.0, 520.0, 70.0)]
+	a3._proj_rects = [Rect2(200.0, 620.0, 520.0, 70.0)]
+	a3._rebuild_nav_grid()
+	a3._update_flow_field(true)
+	var skel: Dictionary = a3.spawn_enemy("skeleton_warrior", Vector2(460.0, 440.0), false)
+	var nav_d: Vector2 = a3._get_nav_dir(Vector2(460.0, 440.0), a3.lord_pos, false)
+	a3.lord_shot_timer = 99.0
+	a3.input_move_vec = Vector2.ZERO
+	for _np in range(55):
+		a3.step_simulation(0.05)
+	var skel_after: Vector2 = skel["pos"] as Vector2
+	var skel_ok := absf(nav_d.x) > 0.25 and (absf(skel_after.x - 460.0) > 65.0 or skel_after.y > 700.0)
+	# Büyük boyutlu troll + alçak siper/sandık düzeninde (Oda 2 düzeni) engellere takılmadan ilerleme
+	a3._clear_enemies()
+	a3._walk_rects = [Rect2(180.0, 390.0, 88.0, 88.0), Rect2(652.0, 390.0, 88.0, 88.0), Rect2(416.0, 610.0, 88.0, 88.0), Rect2(240.0, 790.0, 120.0, 62.0), Rect2(560.0, 790.0, 120.0, 62.0)]
+	a3._proj_rects = [Rect2(180.0, 390.0, 88.0, 88.0), Rect2(652.0, 390.0, 88.0, 88.0), Rect2(416.0, 610.0, 88.0, 88.0)]
+	a3._rebuild_nav_grid()
+	a3._update_flow_field(true)
+	var troll_en: Dictionary = a3.spawn_enemy("troll", Vector2(460.0, 480.0), false)
+	var start_d_troll := (troll_en["pos"] as Vector2).distance_to(a3.lord_pos)
+	for _nt in range(55):
+		a3.step_simulation(0.05)
+	var end_d_troll := (troll_en["pos"] as Vector2).distance_to(a3.lord_pos)
+	_check(skel_ok and end_d_troll < start_d_troll - 110.0, "22. İskelet ve dev Troll duvar/sandık/siper engellerinin etrafından kayarak Lord'a yaklaştı (skel=%s, troll_dh=%.1f)" % [str(skel_after), start_d_troll - end_d_troll])
+
+	# 23. İskelet silah BoneAttachment3D + melee saldırı slash_arcs ve gerçek hasar
+	a3._clear_enemies()
+	a3._walk_rects = []
+	a3._proj_rects = []
+	a3._rebuild_nav_grid()
+	var skel2: Dictionary = a3.spawn_enemy("skeleton_warrior", a3.lord_pos + Vector2(0.0, -54.0), false)
+	var skel_rig: Node = skel2.get("rig", null) as Node
+	var bone_att_cnt := skel_rig.find_children("*", "BoneAttachment3D", true, false).size() if skel_rig != null else 0
+	skel2["state"] = "chase"
+	skel2["cooldown_t"] = 0.0
+	a3.lord_invuln_t = 0.0
+	a3.base_stats["dodge_chance"] = 0.0
+	var hp_pre_melee := float(a3.lord_hp)
+	a3._begin_enemy_windup(skel2, LordHuntModelScript.ENEMY_DEFS["skeleton_warrior"], Vector2.DOWN, 54.0)
+	var saw_slash := false
+	for _ml in range(28):
+		a3.step_simulation(0.04)
+		if a3.vfx != null and a3.vfx.slash_arcs.size() > 0:
+			saw_slash = true
+	_check(bone_att_cnt >= 1 and saw_slash and a3.lord_hp < hp_pre_melee, "23. İskelet 3D silah taşıyor (%d) ve yakında Lord'a kesik efektiyle hasar verdi (HP %.0f->%.0f)" % [bone_att_cnt, hp_pre_melee, a3.lord_hp])
+
+	# 24. KayKit 3D ok/balta mesh'leri + uçuş izi (trails) + muzzle flash
+	var has_arrow_mesh: bool = a3.vfx._get_proj_mesh("arrow") != null
+	var has_axe_mesh: bool = a3.vfx._get_proj_mesh("axe_1handed") != null
+	a3._clear_enemies()
+	a3.spawn_enemy("goblin_raider", a3.lord_pos + Vector2(0.0, -280.0), false)
+	a3.input_move_vec = Vector2.ZERO
+	a3.lord_shot_timer = 0.0
+	for _pt in range(5):
+		a3.step_simulation(0.04)
+		a3.vfx.step(0.04)
+	_check(has_arrow_mesh and has_axe_mesh and a3.vfx.projectiles.size() >= 1 and a3.vfx.trails.size() >= 1, "24. KayKit 3D ok/balta mesh'leri yüklendi ve atışta uçuş izleri (trails=%d) oluştu" % a3.vfx.trails.size())
+
+	# 25. Çoklu Archero Boss skill rotasyonları
+	var boss_variety_ok := true
+	for b_type in ["boss_scythe_archmage", "boss_inferno_lord", "boss_dark_emperor", "boss_shadow_sovereign"]:
+		a3._clear_enemies()
+		var ben: Dictionary = a3.spawn_enemy(b_type, Vector2(460.0, 320.0), false)
+		var bdef: Dictionary = LordHuntModelScript.ENEMY_DEFS[b_type] as Dictionary
+		var seen_skills := {}
+		for _sk in range(6):
+			ben["state"] = "chase"
+			ben["cd"] = 0.0
+			a3._begin_enemy_windup(ben, bdef, Vector2.DOWN, 280.0)
+			seen_skills[str(ben.get("pending_action", ""))] = true
+			a3._execute_enemy_action(ben, bdef)
+			for _bs in range(6):
+				a3.step_simulation(0.04)
+		if seen_skills.size() < 2:
+			boss_variety_ok = false
+	_check(boss_variety_ok, "25. Bölüm Boss'ları çoklu özgün Archero skill rotasyonlarını (radial/laser/spiral/meteor/scythe) sorunsuz çalıştırdı")
+
+	a3.stop_run()
+	a3.queue_free()
+	await process_frame
+
+	# 26. İlk giriş 2 adımlı interaktif mini tutorial + kalıcılık + 4 dil çevirisi + Ortaçağ lobi replay butonu
+	lm.call("set_hunt_tutorial_done", false)
+	var ld_tut: Dictionary = lm.call("ensure_lord_state")
+	ld_tut["hunt_energy"] = 100
+	var modal2 := LordHuntModalScript.new()
+	root.add_child(modal2)
+	await process_frame
+	modal2.open_modal()
+	await process_frame
+	var replay_btn := modal2.find_child("BtnHuntTutorialReplay", true, false) as Button
+	var enter_b2 := modal2.find_child("BtnEnterHunt", true, false) as Button
+	if enter_b2 != null:
+		enter_b2.pressed.emit()
+		await process_frame
+	var tut_step1_ok := bool(modal2.get("_tut_active")) and int(modal2.get("_tut_step")) == 1
+	var ac2 = modal2.get("_arena_ctrl")
+	if ac2 != null:
+		ac2.set("input_move_vec", Vector2.RIGHT)
+		modal2.call("_advance_tutorial", 0.5)
+	var tut_step2_ok := bool(modal2.get("_tut_active")) and int(modal2.get("_tut_step")) == 2
+	if ac2 != null:
+		ac2.set("input_move_vec", Vector2.ZERO)
+		ac2.set("lord_shots_fired", int(ac2.get("lord_shots_fired")) + 2)
+		modal2.call("_advance_tutorial", 0.1)
+	var tut_done_ok := (not bool(modal2.get("_tut_active"))) and bool((lm.call("get_hunt_status") as Dictionary).get("tutorial_done", false))
+	var tut_i18n_ok := true
+	for lc3 in ["tr", "en", "de", "fr"]:
+		loc.call("set_locale", lc3, false)
+		for tk in ["hunt.tut.step_fmt", "hunt.tut.step1_title", "hunt.tut.step1_desc", "hunt.tut.step2_title", "hunt.tut.step2_desc", "hunt.tut.skip", "hunt.tut.done_toast"]:
+			if TranslationServer.translate(tk) == tk:
+				tut_i18n_ok = false
+	loc.call("set_locale", "tr", false)
+	_check(replay_btn != null and tut_step1_ok and tut_step2_ok and tut_done_ok and tut_i18n_ok, "26. 2 adımlı mini tutorial akışı, kalıcılık, tekrar butonu ve 4 dil çevirisi doğrulandı")
+	modal2.queue_free()
+	await process_frame
+
+	# 27. Lobi vitrininde Pantolon (+3) ve tüm 8 ekipman yuvasının (4+4) eksiksiz görünmesi
+	var ld_g: Dictionary = lm.call("ensure_lord_state")
+	var pants_it := LordModelScript.create_item("pants", "rare", 3, 9901, "Test", 1760000000)
+	var ring_it := LordModelScript.create_item("ring", "rare", 2, 9902, "Test", 1760000000)
+	(ld_g["inventory"] as Array).append(pants_it)
+	(ld_g["inventory"] as Array).append(ring_it)
+	(ld_g["equipped"] as Dictionary)["pants"] = pants_it["id"]
+	(ld_g["equipped"] as Dictionary)["ring_1"] = ring_it["id"]
+	var modal3 := LordHuntModalScript.new()
+	root.add_child(modal3)
+	await process_frame
+	modal3.open_modal()
+	await process_frame
+	var gear_slots_ok := true
+	for g_sk in ["helmet", "chest", "pants", "boots", "sword", "shield", "gloves", "accessories"]:
+		if modal3.find_child("GearSlot_" + g_sk, true, false) == null:
+			gear_slots_ok = false
+	var pants_slot := modal3.find_child("GearSlot_pants", true, false)
+	var pants_txt_ok := false
+	if pants_slot != null:
+		for ch_lbl in pants_slot.find_children("*", "Label", true, false):
+			if (ch_lbl as Label).text == "+3":
+				pants_txt_ok = true
+	_check(gear_slots_ok and pants_txt_ok, "27. Lobi vitrininde Pantolon (+3) dahil 8 ekipman yuvası (4+4) ve takı özeti görünüyor")
+	modal3.queue_free()
+	await process_frame
+
+	# 28. Yarıya indirilmiş oda ve düşman taş düşme ödülleri doğrulaması
+	var expected_base := {1: 1, 2: 1, 3: 2, 4: 2, 5: 4}
+	var halved_rooms_ok := true
+	for r_idx in expected_base.keys():
+		var rdef: Dictionary = LordHuntModelScript.ROOM_REWARD_DEFS.get(r_idx, {}) as Dictionary
+		if int(rdef.get("guaranteed", -1)) != int(expected_base[r_idx]):
+			halved_rooms_ok = false
+	var drops: Dictionary = LordHuntModelScript.ENEMY_GEM_DROP
+	var halved_drops_ok := (
+		absf(float((drops.get("normal", {}) as Dictionary).get("chance", 0.0)) - 0.05) < 0.001
+		and absf(float((drops.get("elite", {}) as Dictionary).get("chance", 0.0)) - 0.25) < 0.001
+		and absf(float((drops.get("boss", {}) as Dictionary).get("chance", 0.0)) - 1.00) < 0.001
+	)
+	_check(halved_rooms_ok and halved_drops_ok, "28. Odalarda ve düşmanlarda taş ödülleri yarıya indirilmiş")
+
+	# 29. Header Elmas göstergesi + Pazar butonu sinyali + 4 dil anlık canlı çeviri yenilemesi
+	var sm := root.get_node_or_null("StoreManager")
+	if gs != null and typeof(gs.get("player")) == TYPE_DICTIONARY:
+		(gs.get("player") as Dictionary)["diamonds"] = 345
+	var modal4 := LordHuntModalScript.new()
+	root.add_child(modal4)
+	await process_frame
+	modal4.open_modal()
+	await process_frame
+	var hdr_diam_lbl := modal4.find_child("LblHeaderDiamonds", true, false) as Label
+	var mkt_btn := modal4.find_child("BtnHuntMarket", true, false) as Button
+	var enter_cta_lbl := modal4.get("_enter_cta_lbl") as Label
+	var hdr_diam_ok := (hdr_diam_lbl != null and hdr_diam_lbl.text.contains("345"))
+	var market_sig_ok := [false]
+	modal4.open_diamonds_market_requested.connect(func(): market_sig_ok[0] = true)
+	if mkt_btn != null:
+		mkt_btn.pressed.emit()
+		await process_frame
+
+	loc.call("set_locale", "en", false)
+	await process_frame
+	var en_mkt_ok := (mkt_btn != null and mkt_btn.text == TranslationServer.translate("hunt.lobby.market_btn") and mkt_btn.text != "hunt.lobby.market_btn")
+	var en_cta_ok := (enter_cta_lbl != null and enter_cta_lbl.text == TranslationServer.translate("hunt.lobby.enter_cta") and enter_cta_lbl.text != "hunt.lobby.enter_cta")
+
+	loc.call("set_locale", "de", false)
+	await process_frame
+	var de_mkt_ok := (mkt_btn != null and mkt_btn.text == TranslationServer.translate("hunt.lobby.market_btn") and mkt_btn.text != "hunt.lobby.market_btn")
+
+	loc.call("set_locale", "fr", false)
+	await process_frame
+	var fr_mkt_ok := (mkt_btn != null and mkt_btn.text == TranslationServer.translate("hunt.lobby.market_btn") and mkt_btn.text != "hunt.lobby.market_btn")
+
+	loc.call("set_locale", "tr", false)
+	await process_frame
+	_check(hdr_diam_ok and market_sig_ok[0] and en_mkt_ok and en_cta_ok and de_mkt_ok and fr_mkt_ok, "29. Header elmas (%s), Pazar sinyali ve TR/EN/DE/FR canlı çeviri yenilemesi çalışıyor" % (hdr_diam_lbl.text if hdr_diam_lbl != null else "?"))
+	modal4.queue_free()
+	await process_frame

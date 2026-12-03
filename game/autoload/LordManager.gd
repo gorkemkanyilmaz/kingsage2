@@ -393,7 +393,7 @@ func grant_minigame_accessory(slot_type: String = "", rarity: String = "uncommon
 		st = LordModelScript.ACCESSORY_SLOTS[rng.randi_range(0, LordModelScript.ACCESSORY_SLOTS.size() - 1)]
 	var seq := maxi(1, int(ld.get("next_item_seq", 1)))
 	ld["next_item_seq"] = seq + 1
-	var item := LordModelScript.create_item(st, rarity, plus, seq, "Mini Oyun Ödülü", _now_unix())
+	var item := LordModelScript.create_item(st, rarity, plus, seq, tr("Mini Oyun Ödülü"), _now_unix())
 	(ld["inventory"] as Array).append(item)
 	push_speech(
 		"minigame_reward",
@@ -580,6 +580,8 @@ func get_hunt_status(now_u: int = 0) -> Dictionary:
 	if int(ld.get("hunt_energy", 0)) != prev_energy or int(ld.get("hunt_energy_updated_unix", 0)) != prev_upd:
 		_persist_and_notify(false)
 	var combat: Dictionary = LordHuntModelScript.compute_hunt_combat_stats(ld)
+	var unlocked_m := clampi(int(ld.get("hunt_unlocked_map", 1)), 1, LordHuntModelScript.TOTAL_MAPS)
+	var selected_m := clampi(int(ld.get("hunt_selected_map", unlocked_m)), 1, unlocked_m)
 	return {
 		"energy": int(e_info.get("energy", 0)),
 		"max_energy": int(e_info.get("max_energy", LordHuntModelScript.MAX_ENERGY)),
@@ -591,18 +593,48 @@ func get_hunt_status(now_u: int = 0) -> Dictionary:
 		"gems": maxi(0, int(ld.get("hunt_gems", 0))),
 		"best_room": maxi(0, int(ld.get("hunt_best_room", 0))),
 		"boss_kills": maxi(0, int(ld.get("hunt_boss_kills", 0))),
+		"unlocked_map": unlocked_m,
+		"selected_map": selected_m,
+		"total_maps": LordHuntModelScript.TOTAL_MAPS,
+		"tutorial_done": bool(ld.get("hunt_tutorial_done", false)),
 		"combat": combat,
 		"active_run": (ld.get("hunt_active_run", {}) as Dictionary).duplicate(true),
 	}
+
+
+func set_hunt_tutorial_done(done: bool = true) -> void:
+	var ld := ensure_lord_state()
+	ld["hunt_tutorial_done"] = done
+	_persist_and_notify(true)
+
+
+func set_selected_hunt_map(map_index: int) -> int:
+	var ld := ensure_lord_state()
+	var unlocked_m := clampi(int(ld.get("hunt_unlocked_map", 1)), 1, LordHuntModelScript.TOTAL_MAPS)
+	var sel := clampi(map_index, 1, unlocked_m)
+	ld["hunt_selected_map"] = sel
+	_persist_and_notify(true)
+	return sel
 
 
 func get_hunt_gems() -> int:
 	return maxi(0, int(ensure_lord_state().get("hunt_gems", 0)))
 
 
-func start_hunt_run(now_u: int = 0, run_id_override: String = "") -> Dictionary:
+func start_hunt_run(now_u: int = 0, run_id_override: String = "", map_index: int = 0) -> Dictionary:
 	var ld := ensure_lord_state()
 	var now := now_u if now_u > 0 else _now_unix()
+	var unlocked_m := clampi(int(ld.get("hunt_unlocked_map", 1)), 1, LordHuntModelScript.TOTAL_MAPS)
+	var req_map := map_index if map_index > 0 else clampi(int(ld.get("hunt_selected_map", 1)), 1, unlocked_m)
+	if req_map > unlocked_m or req_map < 1 or req_map > LordHuntModelScript.TOTAL_MAPS:
+		return {
+			"ok": false,
+			"locked_map": true,
+			"unlocked_map": unlocked_m,
+			"requested_map": req_map,
+			"error": tr("hunt.err.map_locked") % maxi(1, req_map - 1),
+		}
+	ld["hunt_selected_map"] = req_map
 	var e_info: Dictionary = LordHuntModelScript.sync_energy(ld, now)
 	var cur_e := int(e_info.get("energy", 0))
 	if cur_e < LordHuntModelScript.ENTRY_COST:
@@ -627,6 +659,7 @@ func start_hunt_run(now_u: int = 0, run_id_override: String = "") -> Dictionary:
 	var active_run := {
 		"run_id": rid,
 		"started_unix": now,
+		"map_index": req_map,
 		"room_index": 1,
 		"pending_gems": 0,
 		"claimed": false,
@@ -639,6 +672,7 @@ func start_hunt_run(now_u: int = 0, run_id_override: String = "") -> Dictionary:
 			net.api_request("/api/hunt/start", HTTPClient.METHOD_POST, {
 				"run_id": rid,
 				"started_unix": now,
+				"map_index": req_map,
 			}, Callable())
 
 	_persist_and_notify(true)
@@ -646,6 +680,8 @@ func start_hunt_run(now_u: int = 0, run_id_override: String = "") -> Dictionary:
 	return {
 		"ok": true,
 		"run_id": rid,
+		"map_index": req_map,
+		"unlocked_map": unlocked_m,
 		"energy": int(after_info.get("energy", next_e)),
 		"next_regen_secs": int(after_info.get("next_regen_secs", 0)),
 		"combat": LordHuntModelScript.compute_hunt_combat_stats(ld),
@@ -707,7 +743,7 @@ func refill_hunt_energy(now_u: int = 0) -> Dictionary:
 	}
 
 
-func claim_hunt_run(run_id: String, outcome: String, rooms_cleared: int, pending_gems: int) -> Dictionary:
+func claim_hunt_run(run_id: String, outcome: String, rooms_cleared: int, pending_gems: int, map_index: int = 0) -> Dictionary:
 	var ld := ensure_lord_state()
 	var rid := run_id.strip_edges()
 	if rid.is_empty():
@@ -721,17 +757,29 @@ func claim_hunt_run(run_id: String, outcome: String, rooms_cleared: int, pending
 			"total_gems": get_hunt_gems(),
 		}
 
+	var active_raw = ld.get("hunt_active_run", {})
+	var active_map := 1
+	if typeof(active_raw) == TYPE_DICTIONARY and str((active_raw as Dictionary).get("run_id", "")) == rid:
+		active_map = int((active_raw as Dictionary).get("map_index", 1))
+	var m_idx := clampi(map_index if map_index > 0 else active_map, 1, LordHuntModelScript.TOTAL_MAPS)
+
 	var rc := clampi(rooms_cleared, 0, LordHuntModelScript.TOTAL_ROOMS)
-	var awarded: int = LordHuntModelScript.calculate_claim_award(outcome, pending_gems, rc)
+	var awarded: int = LordHuntModelScript.calculate_claim_award(outcome, pending_gems, rc, m_idx)
 	claimed_runs.append(rid)
 	if claimed_runs.size() > 128:
 		claimed_runs = claimed_runs.slice(claimed_runs.size() - 128)
 	ld["hunt_claimed_runs"] = claimed_runs
 	ld["hunt_gems"] = maxi(0, int(ld.get("hunt_gems", 0))) + awarded
 	ld["hunt_best_room"] = maxi(int(ld.get("hunt_best_room", 0)), rc)
+	var unlocked_m := clampi(int(ld.get("hunt_unlocked_map", 1)), 1, LordHuntModelScript.TOTAL_MAPS)
+	var unlocked_new_map := 0
 	if outcome == "victory":
 		ld["hunt_boss_kills"] = maxi(0, int(ld.get("hunt_boss_kills", 0))) + 1
-	var active_raw = ld.get("hunt_active_run", {})
+		if rc >= LordHuntModelScript.TOTAL_ROOMS and m_idx >= unlocked_m and m_idx < LordHuntModelScript.TOTAL_MAPS:
+			unlocked_m = m_idx + 1
+			ld["hunt_unlocked_map"] = unlocked_m
+			ld["hunt_selected_map"] = unlocked_m
+			unlocked_new_map = unlocked_m
 	if typeof(active_raw) == TYPE_DICTIONARY and str((active_raw as Dictionary).get("run_id", "")) == rid:
 		ld["hunt_active_run"] = {}
 
@@ -743,16 +791,20 @@ func claim_hunt_run(run_id: String, outcome: String, rooms_cleared: int, pending
 				"outcome": outcome,
 				"rooms_cleared": rc,
 				"pending_gems": maxi(0, pending_gems),
+				"map_index": m_idx,
 			}, Callable())
 
 	_persist_and_notify(true)
 	return {
 		"ok": true,
 		"run_id": rid,
+		"map_index": m_idx,
 		"outcome": outcome,
 		"pending_gems": maxi(0, pending_gems),
 		"awarded_gems": awarded,
 		"total_gems": int(ld["hunt_gems"]),
+		"unlocked_map": unlocked_m,
+		"unlocked_new_map": unlocked_new_map,
 	}
 
 

@@ -38,6 +38,8 @@ static NSString *const kTVKAppleEmailPrefix = @"tvk_apple_email_";
 static NSString *const kTVKGoogleClientId = @"552757358961-j2p1bdt066tpropqmuj2dcp25rfu64o3.apps.googleusercontent.com";
 static NSString *const kTVKGoogleCallbackScheme = @"com.googleusercontent.apps.552757358961-j2p1bdt066tpropqmuj2dcp25rfu64o3";
 static NSString *const kTVKGoogleRedirectURI = @"com.googleusercontent.apps.552757358961-j2p1bdt066tpropqmuj2dcp25rfu64o3:/oauth2redirect/google";
+static NSString *const kTVKRevenueCatApiKey = @"appl_lqkEMRbNuEsquvgGxPsONfzWYtg";
+static NSString *const kTVKRevenueCatReceiptsURL = @"https://api.revenuecat.com/v1/receipts";
 
 static NSMutableArray<NSString *> *gTVKCachedExtraDirs = nil;
 static NSArray<NSString *> *gTVKCachedBaseDirs = nil;
@@ -188,6 +190,7 @@ static NSString *TVKBase64AppStoreReceipt(void) {
 @property (nonatomic, copy) NSString *activeFetchReqId;
 @property (nonatomic, copy) NSString *activePurchaseReqId;
 @property (nonatomic, copy) NSString *activePurchaseProductId;
+@property (nonatomic, copy) NSString *revenueCatAppUserId;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, SKProduct *> *cachedProducts;
 @property (nonatomic, strong) SKProductsRequest *productFetchRequest;
 @property (nonatomic, strong) SKProductsRequest *purchaseProductRequest;
@@ -1542,7 +1545,14 @@ decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
             }
         }
 
-        if ([action isEqualToString:@"fetch_products"]) {
+        NSString *incomingUid = [req[@"app_user_id"] isKindOfClass:[NSString class]] ? [(NSString *)req[@"app_user_id"] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] : @"";
+        if (incomingUid.length > 0) {
+            self.revenueCatAppUserId = incomingUid;
+        }
+
+        if ([action isEqualToString:@"identify"]) {
+            return;
+        } else if ([action isEqualToString:@"fetch_products"]) {
             NSArray *rawIds = [req[@"product_ids"] isKindOfClass:[NSArray class]] ? req[@"product_ids"] : @[];
             [self handleFetchProducts:rawIds reqId:reqId dir:dir];
             return;
@@ -1735,6 +1745,65 @@ decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     });
 }
 
+#pragma mark - RevenueCat Receipt Posting
+
+- (void)postReceiptToRevenueCat:(NSString *)receiptB64
+                      productId:(NSString *)productId
+                      isRestore:(BOOL)isRestore
+                     completion:(void (^)(BOOL verified, NSString *appUserId))completion {
+    NSString *uid = (self.revenueCatAppUserId.length > 0) ? self.revenueCatAppUserId : @"tvk_anon";
+    if (receiptB64.length == 0 || kTVKRevenueCatApiKey.length == 0) {
+        if (completion) {
+            completion(NO, uid);
+        }
+        return;
+    }
+    NSURL *url = [NSURL URLWithString:kTVKRevenueCatReceiptsURL];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
+    request.HTTPMethod = @"POST";
+    request.timeoutInterval = 8.0;
+    [request setValue:[NSString stringWithFormat:@"Bearer %@", kTVKRevenueCatApiKey] forHTTPHeaderField:@"Authorization"];
+    [request setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
+    [request setValue:@"ios" forHTTPHeaderField:@"X-Platform"];
+
+    NSMutableDictionary *body = [NSMutableDictionary dictionaryWithDictionary:@{
+        @"app_user_id": uid,
+        @"fetch_token": receiptB64,
+        @"is_restore": @(isRestore),
+    }];
+    if (productId.length > 0) {
+        body[@"product_id"] = productId;
+    }
+    NSError *jsonErr = nil;
+    NSData *jsonData = [NSJSONSerialization dataWithJSONObject:body options:0 error:&jsonErr];
+    if (jsonErr != nil || jsonData == nil) {
+        if (completion) {
+            completion(NO, uid);
+        }
+        return;
+    }
+    request.HTTPBody = jsonData;
+
+    NSURLSessionConfiguration *cfg = [NSURLSessionConfiguration ephemeralSessionConfiguration];
+    cfg.timeoutIntervalForRequest = 8.0;
+    cfg.timeoutIntervalForResource = 8.0;
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:cfg];
+    NSURLSessionDataTask *task = [session dataTaskWithRequest:request completionHandler:^(NSData * _Nullable data, NSURLResponse * _Nullable response, NSError * _Nullable error) {
+        BOOL ok = NO;
+        if (error == nil && [response isKindOfClass:[NSHTTPURLResponse class]]) {
+            NSInteger code = [(NSHTTPURLResponse *)response statusCode];
+            ok = (code >= 200 && code < 300);
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (completion) {
+                completion(ok, uid);
+            }
+        });
+        [session finishTasksAndInvalidate];
+    }];
+    [task resume];
+}
+
 #pragma mark - SKPaymentTransactionObserver
 
 - (void)paymentQueue:(SKPaymentQueue *)queue updatedTransactions:(NSArray<SKPaymentTransaction *> *)transactions {
@@ -1745,14 +1814,19 @@ decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
                 case SKPaymentTransactionStatePurchased: {
                     NSString *txId = tx.transactionIdentifier ?: @"";
                     NSString *receiptB64 = TVKBase64AppStoreReceipt();
+                    NSString *reqIdCopy = [self.activePurchaseReqId copy] ?: @"";
                     [[SKPaymentQueue defaultQueue] finishTransaction:tx];
-                    [self writeIapResult:@{
-                        @"ok": @YES,
-                        @"action": @"purchase",
-                        @"req_id": self.activePurchaseReqId ?: @"",
-                        @"product_id": pid,
-                        @"transaction_id": txId,
-                        @"receipt_data": receiptB64
+                    [self postReceiptToRevenueCat:receiptB64 productId:pid isRestore:NO completion:^(BOOL verified, NSString *rcUid) {
+                        [self writeIapResult:@{
+                            @"ok": @YES,
+                            @"action": @"purchase",
+                            @"req_id": reqIdCopy,
+                            @"product_id": pid ?: @"",
+                            @"transaction_id": txId ?: @"",
+                            @"receipt_data": receiptB64 ?: @"",
+                            @"revenuecat_verified": @(verified),
+                            @"revenuecat_app_user_id": rcUid ?: @""
+                        }];
                     }];
                     break;
                 }
@@ -1797,12 +1871,19 @@ decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
             return;
         }
         NSString *receiptB64 = TVKBase64AppStoreReceipt();
-        [self writeIapResult:@{
-            @"ok": @YES,
-            @"action": @"restore",
-            @"req_id": self.activePurchaseReqId ?: @"",
-            @"restored_products": [self.restoredProductIds copy],
-            @"receipt_data": receiptB64
+        NSString *reqIdCopy = [self.activePurchaseReqId copy] ?: @"";
+        NSArray<NSString *> *restoredCopy = [self.restoredProductIds copy] ?: @[];
+        NSString *firstPid = restoredCopy.count > 0 ? restoredCopy.firstObject : @"";
+        [self postReceiptToRevenueCat:receiptB64 productId:firstPid isRestore:YES completion:^(BOOL verified, NSString *rcUid) {
+            [self writeIapResult:@{
+                @"ok": @YES,
+                @"action": @"restore",
+                @"req_id": reqIdCopy,
+                @"restored_products": restoredCopy,
+                @"receipt_data": receiptB64 ?: @"",
+                @"revenuecat_verified": @(verified),
+                @"revenuecat_app_user_id": rcUid ?: @""
+            }];
         }];
     });
 }

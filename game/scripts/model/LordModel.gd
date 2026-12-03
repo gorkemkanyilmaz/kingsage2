@@ -158,6 +158,9 @@ static func default_lord_state() -> Dictionary:
 		"hunt_active_run": {},
 		"hunt_best_room": 0,
 		"hunt_boss_kills": 0,
+		"hunt_unlocked_map": 1,
+		"hunt_selected_map": 1,
+		"hunt_tutorial_done": false,
 		"updated_unix": 0,
 	}
 
@@ -193,6 +196,10 @@ static func ensure_state_dict(raw) -> Dictionary:
 	d["hunt_active_run"] = (har as Dictionary).duplicate(true) if typeof(har) == TYPE_DICTIONARY else {}
 	d["hunt_best_room"] = maxi(0, int(src.get("hunt_best_room", 0)))
 	d["hunt_boss_kills"] = maxi(0, int(src.get("hunt_boss_kills", 0)))
+	var unlocked_m := clampi(int(src.get("hunt_unlocked_map", 1)), 1, 10)
+	d["hunt_unlocked_map"] = unlocked_m
+	d["hunt_selected_map"] = clampi(int(src.get("hunt_selected_map", unlocked_m)), 1, unlocked_m)
+	d["hunt_tutorial_done"] = bool(src.get("hunt_tutorial_done", false))
 	d["updated_unix"] = maxi(0, int(src.get("updated_unix", 0)))
 
 	var eq := default_equipped_map()

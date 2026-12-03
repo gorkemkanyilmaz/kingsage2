@@ -499,6 +499,8 @@ class VerifyIapRequest(BaseModel):
     pack_id: Optional[str] = Field(None, max_length=60)
     platform: str = Field("ios", max_length=40)
     receipt_data: Optional[str] = Field("", max_length=32768)
+    revenuecat_verified: bool = False
+    revenuecat_app_user_id: Optional[str] = Field("", max_length=120)
 
 
 class RegisterPushTokenRequest(BaseModel):
@@ -5226,6 +5228,9 @@ def store_buy_resources(req: BuyResourcesRequest, user: Dict[str, Any] = Depends
     }
 
 
+REVENUECAT_WEBHOOK_SECRET = os.getenv("REVENUECAT_WEBHOOK_SECRET", "tvk_rc_wh_2026_tahtkilic_secure")
+
+
 @app.post("/api/store/verify_iap")
 def store_verify_iap(req: VerifyIapRequest, user: Dict[str, Any] = Depends(get_current_user)):
     pack = _find_pack_def(req.product_id, req.pack_id)
@@ -5277,6 +5282,125 @@ def store_verify_iap(req: VerifyIapRequest, user: Dict[str, Any] = Depends(get_c
         "added": add_amt,
         "duplicate": False,
         "transaction_id": tx_id,
+    }
+
+
+@app.post("/api/store/revenuecat_webhook")
+async def store_revenuecat_webhook(request: Request, authorization: Optional[str] = Header(None)):
+    auth_raw = str(authorization or "").strip()
+    expected_secret = REVENUECAT_WEBHOOK_SECRET
+    expected_bearer = f"Bearer {expected_secret}"
+    if not auth_raw or not (
+        secrets.compare_digest(auth_raw, expected_secret)
+        or secrets.compare_digest(auth_raw, expected_bearer)
+    ):
+        raise HTTPException(status_code=401, detail="Invalid webhook authorization")
+
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload")
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Invalid payload")
+
+    event = payload.get("event") if isinstance(payload.get("event"), dict) else payload
+    event_type = str(event.get("type", "")).strip().upper()
+
+    if event_type == "TEST":
+        return {"ok": True, "event_type": "TEST", "ignored": True}
+
+    if event_type not in ("NON_RENEWING_PURCHASE", "INITIAL_PURCHASE", "RENEWAL"):
+        return {"ok": True, "event_type": event_type, "ignored": True}
+
+    pack = _find_pack_def(str(event.get("product_id", "")), "")
+    if not pack:
+        return {"ok": True, "ignored": True, "reason": "unknown_product"}
+
+    tx_id = str(
+        event.get("transaction_id")
+        or event.get("original_transaction_id")
+        or event.get("id")
+        or ""
+    ).strip()
+    if not tx_id:
+        return {"ok": True, "ignored": True, "reason": "missing_transaction_id"}
+
+    raw_candidates = [event.get("app_user_id"), event.get("original_app_user_id")]
+    aliases = event.get("aliases")
+    if isinstance(aliases, list):
+        raw_candidates.extend(aliases)
+    candidates: List[str] = []
+    for c in raw_candidates:
+        if c is None:
+            continue
+        cs = str(c).strip()
+        if cs and cs not in candidates:
+            candidates.append(cs)
+
+    if not candidates:
+        return {"ok": True, "ignored": True, "reason": "user_not_found"}
+
+    now = int(time.time())
+    add_amt = int(pack["diamonds"])
+    conn = get_db()
+    with conn:
+        cursor = conn.cursor()
+        if conn.is_pg:
+            cursor.execute("SET LOCAL statement_timeout = '8000'; SET LOCAL lock_timeout = '3000'")
+        ensure_cloud_saves_table(cursor, conn.is_pg)
+
+        u_row = None
+        for cand in candidates:
+            cursor.execute(
+                "SELECT id, display_name, diamonds, scrolls_json FROM users WHERE id = ? OR display_name = ?",
+                (cand, cand),
+            )
+            u_row = cursor.fetchone()
+            if u_row:
+                break
+
+        if not u_row:
+            return {"ok": True, "ignored": True, "reason": "user_not_found"}
+
+        u_dict = dict(u_row)
+        cur_diamonds, scrolls = _parse_user_wallet(u_dict)
+
+        cursor.execute("SELECT transaction_id FROM iap_transactions WHERE transaction_id = ?", (tx_id,))
+        if cursor.fetchone():
+            return {
+                "ok": True,
+                "duplicate": True,
+                "transaction_id": tx_id,
+                "diamonds": cur_diamonds,
+            }
+
+        cursor.execute(
+            """INSERT INTO iap_transactions
+               (transaction_id, user_id, product_id, pack_id, diamonds_added, platform, receipt_data, created_unix)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                tx_id,
+                u_dict["id"],
+                pack["product_id"],
+                pack["id"],
+                add_amt,
+                "ios_revenuecat_webhook",
+                json.dumps(event, ensure_ascii=False)[:32768],
+                now,
+            ),
+        )
+        new_diamonds = cur_diamonds + add_amt
+        cursor.execute("UPDATE users SET diamonds = ? WHERE id = ?", (new_diamonds, u_dict["id"]))
+        _sync_wallet_to_world_profiles(cursor, u_dict["display_name"], new_diamonds, scrolls, now)
+
+    return {
+        "ok": True,
+        "credited": True,
+        "added": add_amt,
+        "diamonds": new_diamonds,
+        "transaction_id": tx_id,
+        "user_id": u_dict["id"],
     }
 
 
@@ -5904,6 +6028,8 @@ _HUNT_REGEN_AMOUNT = 20
 _HUNT_REGEN_INTERVAL = 3600
 _HUNT_CRAFT_COST = 10
 _HUNT_ROOM_MAX_GEMS = {1: 3, 2: 4, 3: 6, 4: 7, 5: 12}
+_HUNT_TOTAL_MAPS = 10
+_HUNT_MAP_GEM_MULT = {1: 1.0, 2: 1.2, 3: 1.35, 4: 1.55, 5: 1.75, 6: 1.95, 7: 2.15, 8: 2.35, 9: 2.55, 10: 2.8}
 _HUNT_ACCESSORY_SLOTS = ("earring", "ring", "necklace", "belt")
 
 
@@ -5915,7 +6041,8 @@ def ensure_lord_hunt_tables(cursor, is_pg: bool) -> None:
         energy_updated_unix {0} NOT NULL DEFAULT 0,
         gems INTEGER NOT NULL DEFAULT 0,
         best_room INTEGER NOT NULL DEFAULT 0,
-        boss_kills INTEGER NOT NULL DEFAULT 0
+        boss_kills INTEGER NOT NULL DEFAULT 0,
+        unlocked_map INTEGER NOT NULL DEFAULT 1
     )""".format(bigint_t))
     cursor.execute("""CREATE TABLE IF NOT EXISTS lord_hunt_runs (
         run_id TEXT PRIMARY KEY,
@@ -5926,19 +6053,28 @@ def ensure_lord_hunt_tables(cursor, is_pg: bool) -> None:
         awarded_gems INTEGER NOT NULL DEFAULT 0,
         outcome TEXT NOT NULL DEFAULT '',
         created_unix {0} NOT NULL DEFAULT 0,
-        claimed_unix {0} NOT NULL DEFAULT 0
+        claimed_unix {0} NOT NULL DEFAULT 0,
+        map_index INTEGER NOT NULL DEFAULT 1
     )""".format(bigint_t))
+    for alter_sql in (
+        "ALTER TABLE lord_hunt_profiles ADD COLUMN unlocked_map INTEGER NOT NULL DEFAULT 1",
+        "ALTER TABLE lord_hunt_runs ADD COLUMN map_index INTEGER NOT NULL DEFAULT 1",
+    ):
+        try:
+            cursor.execute(alter_sql)
+        except Exception:
+            pass
 
 
 def _sync_hunt_profile(cursor, user_id: str, now: int) -> Dict[str, Any]:
     cursor.execute(
-        "SELECT user_id, energy, energy_updated_unix, gems, best_room, boss_kills FROM lord_hunt_profiles WHERE user_id = ?",
+        "SELECT user_id, energy, energy_updated_unix, gems, best_room, boss_kills, unlocked_map FROM lord_hunt_profiles WHERE user_id = ?",
         (user_id,),
     )
     row = cursor.fetchone()
     if not row:
         cursor.execute(
-            "INSERT INTO lord_hunt_profiles (user_id, energy, energy_updated_unix, gems, best_room, boss_kills) VALUES (?, ?, ?, 0, 0, 0)",
+            "INSERT INTO lord_hunt_profiles (user_id, energy, energy_updated_unix, gems, best_room, boss_kills, unlocked_map) VALUES (?, ?, ?, 0, 0, 0, 1)",
             (user_id, _HUNT_MAX_ENERGY, now),
         )
         return {
@@ -5948,6 +6084,7 @@ def _sync_hunt_profile(cursor, user_id: str, now: int) -> Dict[str, Any]:
             "gems": 0,
             "best_room": 0,
             "boss_kills": 0,
+            "unlocked_map": 1,
             "next_regen_secs": 0,
         }
     d = dict(row)
@@ -5981,6 +6118,7 @@ def _sync_hunt_profile(cursor, user_id: str, now: int) -> Dict[str, Any]:
         "gems": max(0, int(d.get("gems", 0))),
         "best_room": max(0, int(d.get("best_room", 0))),
         "boss_kills": max(0, int(d.get("boss_kills", 0))),
+        "unlocked_map": max(1, min(_HUNT_TOTAL_MAPS, int(d.get("unlocked_map", 1)))),
         "next_regen_secs": rem,
     }
 
@@ -6003,6 +6141,8 @@ def get_hunt_state(user: Dict[str, Any] = Depends(get_current_user)):
         "gems": prof["gems"],
         "best_room": prof["best_room"],
         "boss_kills": prof["boss_kills"],
+        "unlocked_map": prof["unlocked_map"],
+        "total_maps": _HUNT_TOTAL_MAPS,
     }
 
 
@@ -6014,11 +6154,16 @@ def post_hunt_start(payload: Optional[Dict[str, Any]] = None, user: Dict[str, An
     req_rid = str(body.get("run_id", "")).strip()
     if not req_rid:
         req_rid = f"hunt_{uid}_{now}_{random.randint(100000, 999999)}"
+    req_map = int(body.get("map_index", 1))
+    if req_map < 1 or req_map > _HUNT_TOTAL_MAPS:
+        raise HTTPException(status_code=400, detail="invalid_map")
     conn = get_db()
     with conn:
         cursor = conn.cursor()
         ensure_lord_hunt_tables(cursor, conn.is_pg)
         prof = _sync_hunt_profile(cursor, uid, now)
+        if req_map > prof["unlocked_map"]:
+            raise HTTPException(status_code=400, detail="map_locked")
         if prof["energy"] < _HUNT_ENTRY_COST:
             raise HTTPException(status_code=400, detail="insufficient_energy")
         was_full = prof["energy"] >= _HUNT_MAX_ENERGY
@@ -6032,13 +6177,15 @@ def post_hunt_start(payload: Optional[Dict[str, Any]] = None, user: Dict[str, An
         if cursor.fetchone():
             req_rid = f"{req_rid}_{random.randint(1000, 9999)}"
         cursor.execute(
-            "INSERT INTO lord_hunt_runs (run_id, user_id, status, rooms_cleared, pending_gems, awarded_gems, outcome, created_unix, claimed_unix) VALUES (?, ?, 'active', 0, 0, 0, '', ?, 0)",
-            (req_rid, uid, now),
+            "INSERT INTO lord_hunt_runs (run_id, user_id, status, rooms_cleared, pending_gems, awarded_gems, outcome, created_unix, claimed_unix, map_index) VALUES (?, ?, 'active', 0, 0, 0, '', ?, 0, ?)",
+            (req_rid, uid, now, req_map),
         )
     rem = max(1, _HUNT_REGEN_INTERVAL - max(0, now - next_upd)) if next_e < _HUNT_MAX_ENERGY else 0
     return {
         "ok": True,
         "run_id": req_rid,
+        "map_index": req_map,
+        "unlocked_map": prof["unlocked_map"],
         "energy": next_e,
         "max_energy": _HUNT_MAX_ENERGY,
         "next_regen_secs": rem,
@@ -6090,19 +6237,16 @@ def post_hunt_claim(payload: Dict[str, Any], user: Dict[str, Any] = Depends(get_
         raise HTTPException(status_code=400, detail="invalid_outcome")
     rooms_cleared = max(0, min(5, int(payload.get("rooms_cleared", 0))))
     pending_gems = max(0, int(payload.get("pending_gems", 0)))
+    req_map = max(1, min(_HUNT_TOTAL_MAPS, int(payload.get("map_index", 1))))
     if not rid:
         raise HTTPException(status_code=400, detail="missing_run_id")
-
-    max_possible = sum(_HUNT_ROOM_MAX_GEMS.get(i, 4) for i in range(1, rooms_cleared + 1)) + 30
-    capped_pending = min(pending_gems, max_possible)
-    awarded = capped_pending if outcome in ("victory", "early_exit") else (capped_pending // 2)
 
     conn = get_db()
     with conn:
         cursor = conn.cursor()
         ensure_lord_hunt_tables(cursor, conn.is_pg)
         prof = _sync_hunt_profile(cursor, uid, now)
-        cursor.execute("SELECT run_id, user_id, status, awarded_gems FROM lord_hunt_runs WHERE run_id = ?", (rid,))
+        cursor.execute("SELECT run_id, user_id, status, awarded_gems, map_index FROM lord_hunt_runs WHERE run_id = ?", (rid,))
         r_row = cursor.fetchone()
         if not r_row:
             raise HTTPException(status_code=404, detail="run_not_found")
@@ -6111,6 +6255,12 @@ def post_hunt_claim(payload: Dict[str, Any], user: Dict[str, Any] = Depends(get_
             raise HTTPException(status_code=403, detail="forbidden_run")
         if str(r_d.get("status", "")) != "active":
             raise HTTPException(status_code=409, detail="already_claimed")
+
+        run_map = max(1, min(_HUNT_TOTAL_MAPS, int(r_d.get("map_index", req_map) or req_map)))
+        m_mult = _HUNT_MAP_GEM_MULT.get(run_map, 1.0)
+        max_possible = sum(max(_HUNT_ROOM_MAX_GEMS.get(i, 4), int(math.ceil(_HUNT_ROOM_MAX_GEMS.get(i, 4) * m_mult))) for i in range(1, rooms_cleared + 1)) + 30
+        capped_pending = min(pending_gems, max_possible)
+        awarded = capped_pending if outcome in ("victory", "early_exit") else (capped_pending // 2)
 
         # Atomik çift talep engeli: yalnızca status='active' satırı güncellenebilir
         cursor.execute(
@@ -6123,19 +6273,27 @@ def post_hunt_claim(payload: Dict[str, Any], user: Dict[str, Any] = Depends(get_
         next_gems = prof["gems"] + awarded
         next_best = max(prof["best_room"], rooms_cleared)
         next_boss = prof["boss_kills"] + (1 if outcome == "victory" else 0)
+        next_unlocked = prof["unlocked_map"]
+        unlocked_new_map = 0
+        if outcome == "victory" and rooms_cleared >= 5 and run_map >= next_unlocked and run_map < _HUNT_TOTAL_MAPS:
+            next_unlocked = run_map + 1
+            unlocked_new_map = next_unlocked
         cursor.execute(
-            "UPDATE lord_hunt_profiles SET gems = ?, best_room = ?, boss_kills = ? WHERE user_id = ?",
-            (next_gems, next_best, next_boss, uid),
+            "UPDATE lord_hunt_profiles SET gems = ?, best_room = ?, boss_kills = ?, unlocked_map = ? WHERE user_id = ?",
+            (next_gems, next_best, next_boss, next_unlocked, uid),
         )
 
     return {
         "ok": True,
         "run_id": rid,
+        "map_index": run_map,
         "outcome": outcome,
         "awarded_gems": awarded,
         "gems": next_gems,
         "best_room": next_best,
         "boss_kills": next_boss,
+        "unlocked_map": next_unlocked,
+        "unlocked_new_map": unlocked_new_map,
     }
 
 
