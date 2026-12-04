@@ -50,6 +50,11 @@ const NAV_ROWS := 41
 var _nav_blocked: PackedByteArray = PackedByteArray()
 var _flow_dist: PackedInt32Array = PackedInt32Array()
 var _flow_goal_cell: Vector2i = Vector2i(-1, -1)
+var _flow_accum: float = 0.0
+
+const ARENA_WALL_PAD_X := 48.0
+const ARENA_WALL_PAD_TOP := 52.0
+const ARENA_WALL_PAD_BOT := 54.0
 
 # Lord çalışma zamanı durumu
 var base_stats: Dictionary = {}
@@ -280,7 +285,7 @@ func spawn_enemy(etype: String, pos: Vector2, is_summon: bool = false) -> Dictio
 	var scale_hp := (0.58 if is_summon else 1.0) * hp_m
 	var max_hp := float(edef.get("hp", 120.0)) * scale_hp
 	var rad := float(edef.get("radius", 24.0))
-	var safe_pos := pos if is_flying else _resolve_arena_and_pillars(pos, rad)
+	var safe_pos := _resolve_enemy_pos(pos, rad, is_flying)
 	var rig: Node3D = RigScript.new()
 	rig.name = "EnemyRig_%s_%d" % [etype, enemies.size()]
 	rig.configure_enemy(etype, bool(edef.get("is_elite", false)), bool(edef.get("is_boss", false)))
@@ -474,7 +479,7 @@ func step_simulation(delta: float) -> void:
 		dash_active_t = maxf(0.0, dash_active_t - delta)
 		var dash_spd := _effective_move_speed() * 2.85
 		lord_pos += dash_dir * dash_spd * delta
-		lord_pos = _resolve_arena_and_pillars(lord_pos, lord_radius)
+		lord_pos = _resolve_arena_and_pillars(lord_pos, lord_radius, true)
 		lord_facing = dash_dir
 		lord_rig.facing_angle = atan2(lord_facing.x, lord_facing.y)
 		lord_rig.set_anim("walk")
@@ -483,7 +488,7 @@ func step_simulation(delta: float) -> void:
 	elif is_moving:
 		var spd := _effective_move_speed()
 		lord_pos += move_vec * spd * delta
-		lord_pos = _resolve_arena_and_pillars(lord_pos, lord_radius)
+		lord_pos = _resolve_arena_and_pillars(lord_pos, lord_radius, true)
 		lord_facing = move_vec.normalized()
 		lord_rig.facing_angle = atan2(lord_facing.x, lord_facing.y)
 		lord_rig.set_anim("walk")
@@ -582,7 +587,10 @@ func step_simulation(delta: float) -> void:
 	_step_projectiles(delta)
 	_step_bombs_and_zones(delta)
 	_step_hazards(delta)
-	_update_flow_field(false)
+	_flow_accum += delta
+	if _flow_accum >= 0.15:
+		_flow_accum = 0.0
+		_update_flow_field(false)
 	vfx.step(delta)
 
 	# Açık kapı geçiş kontrolü (0 enerji maliyeti!)
@@ -1901,20 +1909,28 @@ func _point_segment_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 	return p.distance_to(a + ab * t)
 
 
+func _clamp_to_arena(pos: Vector2, rad: float, allow_north_gate: bool = false) -> Vector2:
+	var min_x := rad + ARENA_WALL_PAD_X
+	var max_x := LordHuntModelScript.ARENA_WIDTH - rad - ARENA_WALL_PAD_X
+	var min_y := rad + ARENA_WALL_PAD_TOP
+	var max_y := LordHuntModelScript.ARENA_HEIGHT - rad - ARENA_WALL_PAD_BOT
+	var cx := clampf(pos.x, min_x, max_x)
+	if allow_north_gate and gate_is_open and arena_renderer != null:
+		var g_rect: Rect2 = arena_renderer.get_gate_rect()
+		if cx >= g_rect.position.x + rad * 0.35 and cx <= g_rect.end.x - rad * 0.35:
+			min_y = rad + 10.0
+	var cy := clampf(pos.y, min_y, max_y)
+	return Vector2(cx, cy)
+
+
 func _resolve_enemy_pos(pos: Vector2, rad: float, is_flying: bool) -> Vector2:
 	if is_flying:
-		return Vector2(
-			clampf(pos.x, rad + 6.0, LordHuntModelScript.ARENA_WIDTH - rad - 6.0),
-			clampf(pos.y, rad + 6.0, LordHuntModelScript.ARENA_HEIGHT - rad - 6.0)
-		)
-	return _resolve_arena_and_pillars(pos, rad)
+		return _clamp_to_arena(pos, rad, false)
+	return _resolve_arena_and_pillars(pos, rad, false)
 
 
-func _resolve_arena_and_pillars(pos: Vector2, rad: float) -> Vector2:
-	var p := Vector2(
-		clampf(pos.x, rad + 6.0, LordHuntModelScript.ARENA_WIDTH - rad - 6.0),
-		clampf(pos.y, rad + 6.0, LordHuntModelScript.ARENA_HEIGHT - rad - 6.0)
-	)
+func _resolve_arena_and_pillars(pos: Vector2, rad: float, allow_north_gate: bool = false) -> Vector2:
+	var p := _clamp_to_arena(pos, rad, allow_north_gate)
 	var rects := _walk_rects if not _walk_rects.is_empty() else _cached_pillars
 	for pr_raw in rects:
 		if not (pr_raw is Rect2):
@@ -1928,7 +1944,7 @@ func _resolve_arena_and_pillars(pos: Vector2, rad: float) -> Vector2:
 				p = closest + (diff / d) * rad
 			else:
 				p.y = r.position.y - rad
-	return p
+	return _clamp_to_arena(p, rad, allow_north_gate)
 
 
 func _is_out_of_bounds_or_pillar(pos: Vector2, rad: float) -> Vector2:

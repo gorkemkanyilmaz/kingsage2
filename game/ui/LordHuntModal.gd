@@ -91,7 +91,11 @@ var _map_sub_lbl: Label
 var _map_badge_lbl: Label
 var _force_replay_tutorial: bool = false
 var _lobby_main_vb: VBoxContainer
+var _lobby_bottom_nav: PanelContainer
+var _ember_accum: float = 0.0
 var _campaign_panel: Control
+var _campaign_top_vignette: ColorRect
+var _campaign_hdr_bar: HBoxContainer
 var _campaign_title_lbl: Label
 var _campaign_stage_btns: Array[Button] = []
 var _campaign_info_lbl: Label
@@ -117,6 +121,8 @@ var _arena_panel: Control
 var _arena_vp_container: SubViewportContainer
 var _arena_vp: SubViewport
 var _arena_ctrl: Node3D
+var _arena_hud_bg: ColorRect
+var _arena_hud_panel: Control
 var _popups_overlay: Control
 var _popups_cache: Array[Dictionary] = []
 var _hp_anchors_cache: Array[Dictionary] = []
@@ -283,11 +289,64 @@ func _set_realtime_fps(active: bool) -> void:
 			gc.call("set_realtime_action_active", active)
 
 
+func _is_mobile_platform() -> bool:
+	return OS.get_name() == "iOS" or OS.get_name() == "Android"
+
+
+func _get_safe_top_px() -> float:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		var gc := (loop as SceneTree).root.get_node_or_null("GameConfig")
+		if gc != null and gc.has_method("get_ios_safe_top"):
+			return maxf(0.0, float(gc.call("get_ios_safe_top")))
+	return 0.0
+
+
+func _get_safe_bottom_px() -> float:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		var gc := (loop as SceneTree).root.get_node_or_null("GameConfig")
+		if gc != null and gc.has_method("get_ios_safe_bottom"):
+			return maxf(0.0, float(gc.call("get_ios_safe_bottom")))
+	return 0.0
+
+
+func _apply_safe_area_insets() -> void:
+	var safe_top := _get_safe_top_px()
+	var safe_bot := _get_safe_bottom_px()
+	var lobby_top := maxf(42.0, safe_top + 16.0)
+	if _lobby_main_vb != null:
+		_lobby_main_vb.offset_top = lobby_top
+		_lobby_main_vb.offset_bottom = -(96.0 + safe_bot)
+	if _lobby_bottom_nav != null:
+		_lobby_bottom_nav.offset_top = -(84.0 + safe_bot)
+		_lobby_bottom_nav.offset_bottom = -safe_bot
+	if _campaign_panel != null:
+		_campaign_panel.offset_bottom = -(84.0 + safe_bot)
+	if _campaign_hdr_bar != null:
+		_campaign_hdr_bar.offset_top = lobby_top
+		_campaign_hdr_bar.offset_bottom = lobby_top + 70.0
+	if _campaign_top_vignette != null:
+		_campaign_top_vignette.offset_bottom = lobby_top + 86.0
+	var arena_top := maxf(38.0, safe_top + 12.0)
+	if _arena_hud_panel != null:
+		_arena_hud_panel.offset_top = arena_top
+		_arena_hud_panel.offset_bottom = arena_top + 144.0
+	if _arena_hud_bg != null:
+		_arena_hud_bg.offset_bottom = arena_top + 138.0
+	if _boss_bar_box != null:
+		_boss_bar_box.offset_top = arena_top + 150.0
+		_boss_bar_box.offset_bottom = arena_top + 240.0
+
+
 func open_modal() -> void:
 	_opened_explicitly = true
 	_build_ui()
-	_set_realtime_fps(true)
+	_apply_safe_area_insets()
+	# Mobilde lobide 60 FPS GPU/CPU yukunu gereksiz yere acma (yalnizca arenada 60 FPS)
+	_set_realtime_fps(not _is_mobile_platform())
 	_apply_locale()
+	_selected_map = -1
 	_show_lobby_view()
 	_refresh_lobby()
 	show()
@@ -317,18 +376,24 @@ func _process(delta: float) -> void:
 	var dt := minf(delta, 0.05)
 	if not _in_arena:
 		_lobby_fx_time += dt
-		if _hero_stage_rect != null and _hero_stage_rect.size.x > 0.0:
+		var is_mob := _is_mobile_platform()
+		if not is_mob and _hero_stage_rect != null and _hero_stage_rect.size.x > 0.0:
 			_hero_stage_rect.pivot_offset = _hero_stage_rect.size * 0.5
 			var s := 1.0 + 0.011 * sin(_lobby_fx_time * 1.75)
 			_hero_stage_rect.scale = Vector2(s, s)
 		if _lobby_fx_overlay != null:
-			for em in _embers:
-				em["y"] = float(em["y"]) - float(em["vy"]) * dt
-				em["x"] = float(em["x"]) + sin(_lobby_fx_time * 2.0 + float(em["phase"])) * 14.0 * dt
-				if float(em["y"]) < -20.0:
-					em["y"] = 1880.0
-					em["x"] = randf_range(60.0, 1020.0)
-			_lobby_fx_overlay.queue_redraw()
+			_ember_accum += dt
+			var redraw_interval := 0.066 if is_mob else 0.025
+			if _ember_accum >= redraw_interval:
+				var e_dt := _ember_accum
+				_ember_accum = 0.0
+				for em in _embers:
+					em["y"] = float(em["y"]) - float(em["vy"]) * e_dt
+					em["x"] = float(em["x"]) + sin(_lobby_fx_time * 2.0 + float(em["phase"])) * 14.0 * e_dt
+					if float(em["y"]) < -20.0:
+						em["y"] = 1880.0
+						em["x"] = randf_range(60.0, 1020.0)
+				_lobby_fx_overlay.queue_redraw()
 		_regen_ui_accum += delta
 		if _regen_ui_accum >= 1.0:
 			_regen_ui_accum = 0.0
@@ -378,6 +443,10 @@ func _build_ui() -> void:
 	_build_result_overlay()
 	_build_craft_overlay()
 	_build_refill_overlay()
+	_apply_safe_area_insets()
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_apply_safe_area_insets):
+		vp.size_changed.connect(_apply_safe_area_insets)
 
 
 func _make_card_sb(bg: Color, border: Color, bw: int = 2, radius: int = 16) -> StyleBoxFlat:
@@ -631,14 +700,6 @@ func _build_lobby_ui() -> void:
 	_hero_stage_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_hero_stage_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_lobby_panel.add_child(_hero_stage_rect)
-
-	# Alt panel okunabilirliği için derin gece laciverti vignette
-	var bot_grad := ColorRect.new()
-	bot_grad.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bot_grad.anchor_top = 0.60
-	bot_grad.color = Color(0.03, 0.04, 0.08, 0.62)
-	bot_grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lobby_panel.add_child(bot_grad)
 
 	# Hafif altın köz parçacıkları
 	_lobby_fx_overlay = Control.new()
@@ -1141,6 +1202,7 @@ func _build_campaign_map_panel() -> void:
 	_campaign_panel.add_child(bg_rect)
 
 	var top_vignette := ColorRect.new()
+	_campaign_top_vignette = top_vignette
 	top_vignette.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	top_vignette.offset_bottom = 128
 	top_vignette.color = Color(0.04, 0.05, 0.10, 0.62)
@@ -1148,6 +1210,7 @@ func _build_campaign_map_panel() -> void:
 	_campaign_panel.add_child(top_vignette)
 
 	var hdr_bar := HBoxContainer.new()
+	_campaign_hdr_bar = hdr_bar
 	hdr_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	hdr_bar.offset_left = 18; hdr_bar.offset_top = 42; hdr_bar.offset_right = -18; hdr_bar.offset_bottom = 112
 	hdr_bar.add_theme_constant_override("separation", 10)
@@ -1210,10 +1273,15 @@ func _build_campaign_map_panel() -> void:
 		sbtn.text = ""
 		var idx_cap := stage_idx
 		sbtn.pressed.connect(func():
-			if idx_cap <= _unlocked_map:
+			if idx_cap == _unlocked_map:
 				_selected_map = idx_cap
 				_update_map_selector_ui()
 				_refresh_campaign_map()
+			elif idx_cap < _unlocked_map:
+				var msg := tr("hunt.err.map_already_cleared") % [idx_cap, _unlocked_map]
+				_lobby_toast_lbl.text = msg
+				if _campaign_info_lbl != null:
+					_campaign_info_lbl.text = msg
 			else:
 				_lobby_toast_lbl.text = tr("hunt.err.map_locked") % (idx_cap - 1)
 				if _campaign_info_lbl != null:
@@ -1277,6 +1345,7 @@ func _build_campaign_map_panel() -> void:
 
 func _build_lobby_bottom_nav() -> void:
 	var nav_pc := PanelContainer.new()
+	_lobby_bottom_nav = nav_pc
 	nav_pc.name = "HuntBottomNav"
 	nav_pc.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	nav_pc.offset_top = -84; nav_pc.offset_bottom = 0
@@ -1378,7 +1447,7 @@ func _refresh_campaign_map() -> void:
 			tr("hunt.lobby.boss_chip_fmt") % [bname, float(mdef.get("hp_mult", 1.0))],
 		]
 	if _campaign_play_btn != null:
-		_campaign_play_btn.disabled = (_selected_map > _unlocked_map)
+		_campaign_play_btn.disabled = (_selected_map != _unlocked_map)
 
 
 func _draw_lobby_fx() -> void:
@@ -1403,13 +1472,14 @@ func _build_arena_ui() -> void:
 	_arena_vp_container.name = "ArenaViewportContainer"
 	_arena_vp_container.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_arena_vp_container.stretch = true
+	var is_mob := _is_mobile_platform()
+	_arena_vp_container.stretch_shrink = 2 if is_mob else 1
 	_arena_vp_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_arena_panel.add_child(_arena_vp_container)
 
 	_arena_vp = SubViewport.new()
 	_arena_vp.name = "ArenaSubViewport"
 	_arena_vp.own_world_3d = true
-	var is_mob := OS.get_name() == "iOS" or OS.get_name() == "Android"
 	_arena_vp.msaa_3d = Viewport.MSAA_DISABLED if is_mob else Viewport.MSAA_2X
 	_arena_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_arena_vp_container.add_child(_arena_vp)
@@ -1431,6 +1501,7 @@ func _build_arena_ui() -> void:
 
 	# ÜST ARCHERO HEADER (Portre + Oda/Dalga Çubuğu + Elmas/Taş + Duraklat/Çık)
 	var hud_top_bg := ColorRect.new()
+	_arena_hud_bg = hud_top_bg
 	hud_top_bg.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	hud_top_bg.offset_bottom = 176
 	hud_top_bg.color = Color(0.03, 0.04, 0.08, 0.44)
@@ -1438,6 +1509,7 @@ func _build_arena_ui() -> void:
 	_arena_panel.add_child(hud_top_bg)
 
 	var hud_panel := Control.new()
+	_arena_hud_panel = hud_panel
 	hud_panel.name = "HuntTopHeader"
 	hud_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	hud_panel.offset_left = 14
@@ -1813,10 +1885,13 @@ func _build_tutorial_overlay() -> void:
 func _draw_popups_overlay() -> void:
 	if _popups_overlay == null:
 		return
+	var vp_scale := Vector2.ONE
+	if _arena_vp != null and _arena_vp_container != null and _arena_vp.size.x > 0 and _arena_vp.size.y > 0:
+		vp_scale = _arena_vp_container.size / Vector2(_arena_vp.size)
 	var fnt: Font = FontNunitoBold if FontNunitoBold != null else ThemeDB.fallback_font
 	# 1) Ekran üzeri eğimli can çubukları (Kahraman + Düşmanlar)
 	for hb in _hp_anchors_cache:
-		var sp_hp: Vector2 = hb.get("screen_pos", Vector2.ZERO) as Vector2
+		var sp_hp: Vector2 = (hb.get("screen_pos", Vector2.ZERO) as Vector2) * vp_scale
 		var hp_val: float = float(hb.get("hp", 0.0))
 		var max_hp: float = maxf(1.0, float(hb.get("max_hp", 1.0)))
 		var ratio: float = clampf(hp_val / max_hp, 0.0, 1.0)
@@ -1846,7 +1921,7 @@ func _draw_popups_overlay() -> void:
 	if fnt == null or _popups_cache.is_empty():
 		return
 	for p in _popups_cache:
-		var sp: Vector2 = p["screen_pos"]
+		var sp: Vector2 = (p["screen_pos"] as Vector2) * vp_scale
 		var txt: String = str(p["text"])
 		var col: Color = p["color"]
 		var sz := int(round(32.0 * float(p.get("scale", 1.0))))
@@ -2555,6 +2630,8 @@ func _confirm_exit_run() -> void:
 
 func _show_lobby_view() -> void:
 	_in_arena = false
+	if _is_mobile_platform():
+		_set_realtime_fps(false)
 	if _arena_vp != null:
 		_arena_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_lobby_panel.show()
@@ -2773,8 +2850,8 @@ func _make_accessories_slot_card(acc_cnt: int) -> Control:
 
 
 func _change_selected_map(delta_m: int) -> void:
-	_selected_map = clampi(_selected_map + delta_m, 1, LordHuntModelScript.TOTAL_MAPS)
-	if _selected_map <= _unlocked_map:
+	_selected_map = clampi(_selected_map + delta_m, _unlocked_map, LordHuntModelScript.TOTAL_MAPS)
+	if _selected_map == _unlocked_map:
 		var lm := _lord_mgr()
 		if lm != null and lm.has_method("set_selected_hunt_map"):
 			lm.call("set_selected_hunt_map", _selected_map)
@@ -2794,6 +2871,7 @@ func _diff_key_for_map(m_idx: int) -> String:
 func _update_map_selector_ui() -> void:
 	if _map_title_lbl == null:
 		return
+	_selected_map = clampi(_selected_map, _unlocked_map, LordHuntModelScript.TOTAL_MAPS)
 	var mdef: Dictionary = LordHuntModelScript.get_map_def(_selected_map)
 	var m_name := tr(str(mdef.get("name_key", "hunt.map.1.name")))
 	_map_title_lbl.text = tr("hunt.map.header_fmt") % [_selected_map, LordHuntModelScript.TOTAL_MAPS, m_name]
@@ -2831,7 +2909,7 @@ func _update_map_selector_ui() -> void:
 			_enter_cta_lbl.text = tr("hunt.lobby.enter_cta")
 			_enter_cost_lbl.text = "⚡ " + (tr("hunt.lobby.energy_cost_fmt") % LordHuntModelScript.ENTRY_COST)
 
-	_map_prev_btn.disabled = (_selected_map <= 1)
+	_map_prev_btn.disabled = (_selected_map <= _unlocked_map)
 	_map_next_btn.disabled = (_selected_map >= LordHuntModelScript.TOTAL_MAPS)
 	_refresh_campaign_map()
 
@@ -2844,8 +2922,8 @@ func _refresh_lobby() -> void:
 		return
 	_current_status = lm.call("get_hunt_status") as Dictionary
 	_unlocked_map = clampi(int(_current_status.get("unlocked_map", 1)), 1, LordHuntModelScript.TOTAL_MAPS)
-	if _selected_map < 1 or _selected_map > LordHuntModelScript.TOTAL_MAPS:
-		_selected_map = clampi(int(_current_status.get("selected_map", _unlocked_map)), 1, _unlocked_map)
+	if _selected_map < _unlocked_map or _selected_map > LordHuntModelScript.TOTAL_MAPS:
+		_selected_map = _unlocked_map
 	var combat: Dictionary = _current_status.get("combat", {}) as Dictionary
 	var gear: Dictionary = combat.get("visual_gear", {}) as Dictionary
 
@@ -2971,6 +3049,7 @@ func _on_enter_hunt_pressed() -> void:
 		_hud_diamonds_lbl.text = str(d_amt)
 	if _arena_vp != null:
 		_arena_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_set_realtime_fps(true)
 	_lobby_panel.hide()
 	_arena_panel.show()
 	_pause_overlay.hide()
@@ -3337,6 +3416,8 @@ func _finalize_run(outcome: String, rc: int, pg: int, show_overlay: bool) -> voi
 		return
 	_run_claimed = true
 	_in_arena = false
+	if _is_mobile_platform():
+		_set_realtime_fps(false)
 	_set_skill_camera(false)
 	if _arena_vp != null:
 		_arena_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -3351,11 +3432,16 @@ func _finalize_run(outcome: String, rc: int, pg: int, show_overlay: bool) -> voi
 	if un_new > 0:
 		_unlocked_map = maxi(_unlocked_map, un_new)
 		_selected_map = un_new
+	else:
+		_unlocked_map = maxi(_unlocked_map, clampi(int(res.get("unlocked_map", _unlocked_map)), 1, LordHuntModelScript.TOTAL_MAPS))
+		_selected_map = _unlocked_map
 
 	if not show_overlay:
 		return
 	var awarded := int(res.get("awarded_gems", 0))
 	var total := int(res.get("total_gems", 0))
+	if _result_ok_btn != null:
+		_result_ok_btn.text = (tr("hunt.result.next_chapter_btn") % un_new) if un_new > 0 else tr("hunt.result.return_lobby")
 	if outcome == "victory":
 		_result_title_lbl.text = tr("hunt.result.victory_title")
 		_result_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.36))

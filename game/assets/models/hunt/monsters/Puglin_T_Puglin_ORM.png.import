@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1vmnvlt88epa"
+uid="uid://hftw4iclf7q8"
 path="res://.godot/imported/Puglin_T_Puglin_ORM.png-16e8f7a26ac12b453033df68f80cddb2.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "9605784a4978f93d07da5f64bd3070c0"
 }
 
 [deps]
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

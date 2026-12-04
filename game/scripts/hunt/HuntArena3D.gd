@@ -53,6 +53,7 @@ const PROP_PATHS := {
 const WORLD_SCALE := 0.02
 
 static var _prop_cache: Dictionary = {}
+static var _dark_mat_cache: Dictionary = {}
 
 var camera: Camera3D
 var sun_light: DirectionalLight3D
@@ -110,16 +111,18 @@ func _ready() -> void:
 func _setup_lighting_and_camera() -> void:
 	if camera != null:
 		return
+	var is_mob := OS.get_name() == "iOS" or OS.get_name() == "Android"
 	env_node = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.05, 0.05, 0.09)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.28, 0.32, 0.50)
-	env.ambient_light_energy = 0.54
+	env.ambient_light_color = Color(0.32, 0.36, 0.54)
+	env.ambient_light_energy = 0.72 if is_mob else 0.54
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.10
-	env.glow_enabled = true
+	env.tonemap_exposure = 1.12
+	# Mobilde tam ekran Bloom/Glow pasesini kapatarak GPU isinmasini sifirla
+	env.glow_enabled = not is_mob
 	env.glow_intensity = 0.54
 	env.glow_bloom = 0.16
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
@@ -129,18 +132,20 @@ func _setup_lighting_and_camera() -> void:
 	sun_light = DirectionalLight3D.new()
 	sun_light.rotation_degrees = Vector3(-52.0, 22.0, 0.0)
 	sun_light.light_color = Color(0.92, 0.90, 1.0)
-	sun_light.light_energy = 1.18
-	sun_light.shadow_enabled = true
+	sun_light.light_energy = 1.28 if is_mob else 1.18
+	sun_light.shadow_enabled = not is_mob
 	add_child(sun_light)
 
 	camera = Camera3D.new()
 	camera.name = "ArcheroCamera3D"
-	camera.fov = 39.0
+	# KEEP_WIDTH sayesinde iPhone 19.5:9 ve 16:9 cihazlarda yan duvarlar + tum sahne hep kadrajda kalir
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.fov = 49.0
 	camera.near = 0.2
 	camera.far = 120.0
 	camera.current = true
 	add_child(camera)
-	camera.look_at_from_position(Vector3(0.0, 15.2, 16.4), Vector3(0.0, 0.55, 1.8), Vector3.UP)
+	camera.look_at_from_position(Vector3(0.0, 20.5, 14.0), Vector3(0.0, 0.35, -1.0), Vector3.UP)
 
 	room_root = Node3D.new()
 	room_root.name = "RoomGeometry"
@@ -209,13 +214,12 @@ func update_camera_follow(lord_world_pos: Vector3, delta: float, shake_vec: Vect
 		camera.position = camera.position.lerp(sk_cam, clampf(delta * 9.0, 0.0, 1.0))
 		camera.look_at_from_position(camera.position, sk_look, Vector3.UP)
 		return
-	var target_x := clampf(lord_world_pos.x * 0.35, -3.0, 3.0)
-	var target_z := clampf(lord_world_pos.z * 0.96, -2.5, 8.6)
-	var desired_cam := Vector3(target_x, 16.2, target_z + 11.4)
+	var target_z := clampf(lord_world_pos.z * 0.42, -3.2, 4.2)
+	var desired_cam := Vector3(0.0, 20.5, target_z + 13.5)
 	camera.position = camera.position.lerp(desired_cam, clampf(delta * 8.0, 0.0, 1.0))
-	shake_offset = Vector3(shake_vec.x * 0.015, 0.0, shake_vec.y * 0.015)
+	shake_offset = Vector3(shake_vec.x * 0.012, 0.0, shake_vec.y * 0.012)
 	var final_pos := camera.position + shake_offset
-	camera.look_at_from_position(final_pos, Vector3(target_x * 0.55, 0.4, target_z - 3.2), Vector3.UP)
+	camera.look_at_from_position(final_pos, Vector3(0.0, 0.35, target_z - 1.2), Vector3.UP)
 
 
 func step(delta: float) -> void:
@@ -323,18 +327,23 @@ func _spawn_prop(key: String, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO, scl
 
 
 func _set_prop_shadows(n: Node, enabled: bool) -> void:
+	var is_mob := OS.get_name() == "iOS" or OS.get_name() == "Android"
 	if n is MeshInstance3D:
 		var mi := n as MeshInstance3D
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# KayKit parlak beyaz tas duvarlari derin orta cag zindan tasina cevir
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (enabled and not is_mob) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# KayKit parlak beyaz tas duvarlari derin orta cag zindan tasina cevir (paylasimli cache)
 		if mi.material_override == null:
 			var sc := mi.get_surface_override_material_count()
 			for si in range(sc):
 				var sm := mi.get_active_material(si)
 				if sm is StandardMaterial3D and not ("banner" in mi.name.to_lower() or "red" in mi.name.to_lower()):
-					var dup := (sm as StandardMaterial3D).duplicate() as StandardMaterial3D
-					dup.albedo_color = dup.albedo_color * Color(0.56, 0.54, 0.62, 1.0)
-					mi.set_surface_override_material(si, dup)
+					var mid := sm.get_instance_id()
+					var cached_m: StandardMaterial3D = _dark_mat_cache.get(mid, null) as StandardMaterial3D
+					if cached_m == null:
+						cached_m = (sm as StandardMaterial3D).duplicate() as StandardMaterial3D
+						cached_m.albedo_color = cached_m.albedo_color * Color(0.56, 0.54, 0.62, 1.0)
+						_dark_mat_cache[mid] = cached_m
+					mi.set_surface_override_material(si, cached_m)
 	for ch in n.get_children():
 		_set_prop_shadows(ch, enabled)
 
@@ -382,17 +391,17 @@ func _rebuild_room_geometry() -> void:
 	floor_mat.normal_scale = 1.45
 	floor_mat.roughness = 0.88
 	floor_mat.roughness_texture = TexFloorRough
-	floor_mat.uv1_scale = Vector3(4.5, 6.2, 1.0)
+	floor_mat.uv1_scale = Vector3(6.5, 9.5, 1.0)
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(aw + 2.2, ah + 2.2)
+	floor_mesh.size = Vector2(aw + 16.0, ah + 28.0)
 	_add_mesh(room_root, floor_mesh, floor_mat, Vector3(0, 0, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Duvar diplerine organik KayKit yosun/kaya detayları (oynanabilir koridor dışındaki kenarlarda)
-	for dc in [Vector3(-aw * 0.5 + 0.9, 0.01, -ah * 0.5 + 1.2), Vector3(aw * 0.5 - 0.9, 0.01, -ah * 0.5 + 1.2), Vector3(-aw * 0.5 + 0.8, 0.01, 4.2), Vector3(aw * 0.5 - 0.8, 0.01, 2.5)]:
+	for dc in [Vector3(-aw * 0.5 + 0.65, 0.01, -ah * 0.5 + 0.8), Vector3(aw * 0.5 - 0.65, 0.01, -ah * 0.5 + 0.8), Vector3(-aw * 0.5 + 0.55, 0.01, 4.2), Vector3(aw * 0.5 - 0.55, 0.01, 2.5)]:
 		_spawn_prop("floor_tile_weeds", dc, Vector3(0, dc.x * 22.0, 0), Vector3(0.45, 0.45, 0.45), false)
-	for dc2 in [Vector3(-aw * 0.5 + 1.1, 0.0, ah * 0.5 - 1.3), Vector3(aw * 0.5 - 1.1, 0.0, ah * 0.5 - 1.3)]:
-		_spawn_prop("barrel_large_decorated", dc2, Vector3(0, 18.0, 0), Vector3(0.85, 0.85, 0.85), true)
-	_spawn_prop("keg_decorated", Vector3(-aw * 0.5 + 1.2, 0.0, -ah * 0.5 + 2.4), Vector3(0, 35.0, 0), Vector3(0.75, 0.75, 0.75), true)
+	for dc2 in [Vector3(-aw * 0.5 + 0.52, 0.0, ah * 0.5 - 0.52), Vector3(aw * 0.5 - 0.52, 0.0, ah * 0.5 - 0.52)]:
+		_spawn_prop("barrel_large_decorated", dc2, Vector3(0, 18.0, 0), Vector3(0.62, 0.62, 0.62), true)
+	_spawn_prop("keg_decorated", Vector3(-aw * 0.5 + 0.55, 0.0, -ah * 0.5 + 0.72), Vector3(0, 35.0, 0), Vector3(0.60, 0.60, 0.60), true)
 
 	# Oda 5: Kraliyet Boss Taht Salonu Halısı + Yumuşak Additive Zemin Halesi
 	if room_index == 5:
@@ -458,13 +467,15 @@ func _rebuild_room_geometry() -> void:
 	gate_portal_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gate_portal_glow.visible = false
 
-	gate_portal_light = OmniLight3D.new()
-	gate_portal_light.position = Vector3(0, 1.75, nz + 0.45)
-	gate_portal_light.light_color = Color(1.0, 0.78, 0.32)
-	gate_portal_light.light_energy = 0.0
-	gate_portal_light.omni_range = 7.5
-	gate_portal_light.shadow_enabled = false
-	room_root.add_child(gate_portal_light)
+	var is_mob := OS.get_name() == "iOS" or OS.get_name() == "Android"
+	if not is_mob:
+		gate_portal_light = OmniLight3D.new()
+		gate_portal_light.position = Vector3(0, 1.75, nz + 0.45)
+		gate_portal_light.light_color = Color(1.0, 0.78, 0.32)
+		gate_portal_light.light_energy = 0.0
+		gate_portal_light.omni_range = 7.5
+		gate_portal_light.shadow_enabled = false
+		room_root.add_child(gate_portal_light)
 
 	for ai in range(2):
 		var aq := QuadMesh.new(); aq.size = Vector2(1.45, 1.45)
@@ -548,7 +559,7 @@ func _rebuild_room_geometry() -> void:
 		var fl_mi := _add_mesh(room_root, flame_qm, flame_mat, fpos)
 		fl_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		torch_flames.append(fl_mi)
-		if bool(ts["light"]):
+		if bool(ts["light"]) and not is_mob and torch_lights.size() < 4:
 			var ol := OmniLight3D.new()
 			ol.position = fpos + Vector3(0, 0.25, 0)
 			ol.light_color = Color(1.0, 0.56, 0.18).lerp(accent, 0.12)

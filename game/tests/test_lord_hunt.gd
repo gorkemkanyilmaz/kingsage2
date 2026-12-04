@@ -757,3 +757,93 @@ func _run_all() -> void:
 	modal5.queue_free()
 	await process_frame
 	_check(nodes32_ok and stages_ok and camp_shown and camp_hidden and sk_cam_ok, "32. Sefer Haritası (1-10), Lobi/Sefer navigasyonu, Atıl/Yaylım küreleri ve Canlı 3D Yetenek Kamerası doğrulandı")
+
+	# 33. Lobi siyah film seridinin kaldirilmasi + Dynamic Island guvenli ust/alt bosluk kontrolu
+	var gc33 := root.get_node_or_null("GameConfig")
+	if gc33 != null:
+		gc33.set("_safe_top_px", 150.0)
+		gc33.set("_safe_bottom_px", 72.0)
+	var modal33 := LordHuntModalScript.new()
+	root.add_child(modal33)
+	await process_frame
+	modal33.open_modal()
+	modal33.call("_apply_safe_area_insets")
+	await process_frame
+	var lobby_p33 := modal33.find_child("LobbyPanel", true, false) as Control
+	var has_dark_strip := false
+	if lobby_p33 != null:
+		for ch33 in lobby_p33.get_children():
+			if ch33 is ColorRect and (ch33 as ColorRect).anchor_top >= 0.5:
+				has_dark_strip = true
+	var main_vb33 := modal33.get("_lobby_main_vb") as Control
+	var camp_hdr33 := modal33.get("_campaign_hdr_bar") as Control
+	var arena_hdr33 := modal33.get("_arena_hud_panel") as Control
+	var boss_box33 := modal33.get("_boss_bar_box") as Control
+	var safe_top_ok := (
+		main_vb33 != null and main_vb33.offset_top >= 166.0
+		and camp_hdr33 != null and camp_hdr33.offset_top >= 166.0
+		and arena_hdr33 != null and arena_hdr33.offset_top >= 162.0
+		and boss_box33 != null and boss_box33.offset_top >= arena_hdr33.offset_bottom
+	)
+	modal33.queue_free()
+	if gc33 != null:
+		gc33.set("_safe_top_px", 0.0)
+		gc33.set("_safe_bottom_px", 0.0)
+	await process_frame
+	_check(not has_dark_strip and safe_top_ok, "33. Lobi alt siyah serit yok edildi ve Dynamic Island guvenli ust bosluk tum basliklarda aktif")
+
+	# 34. KEEP_WIDTH kamera ve duvar/kose sinirlama (ekran disi kacis engeli)
+	var a34 := HuntArenaCtrlScript.new()
+	root.add_child(a34)
+	await process_frame
+	a34.start_run("run_bounds_34", stats_geared, 888, 1)
+	var ren34 := a34.get("arena_renderer") as Node3D
+	var cam34 := ren34.get("camera") as Camera3D if ren34 != null else null
+	var keep_w_ok := cam34 != null and cam34.keep_aspect == Camera3D.KEEP_WIDTH
+	a34._clear_enemies()
+	var en_fly34: Dictionary = a34.spawn_enemy("crypt_wraith", Vector2(2000.0, 2000.0), false)
+	var en_gnd34: Dictionary = a34.spawn_enemy("skeleton_warrior", Vector2(-300.0, -200.0), false)
+	var pos_f34: Vector2 = en_fly34.get("pos", Vector2.ZERO) as Vector2
+	var pos_g34: Vector2 = en_gnd34.get("pos", Vector2.ZERO) as Vector2
+	var lord_c34: Vector2 = a34.call("_resolve_arena_and_pillars", Vector2(-400.0, 2000.0), 24.0, true) as Vector2
+	var bounds_ok := (
+		pos_f34.x <= LordHuntModelScript.ARENA_WIDTH - 48.0
+		and pos_f34.y <= LordHuntModelScript.ARENA_HEIGHT - 54.0
+		and pos_g34.x >= 48.0 and pos_g34.y >= 52.0
+		and lord_c34.x >= 72.0 and lord_c34.y <= LordHuntModelScript.ARENA_HEIGHT - 78.0
+	)
+	a34.stop_run()
+	a34.queue_free()
+	await process_frame
+	_check(keep_w_ok and bounds_ok, "34. Kamera KEEP_WIDTH modunda ve Lord/ucan-yer canavarlari duvar/ekran icinde tutuluyor")
+
+	# 35. Tamamlanan bolumun tekrar acilmamasi, sonraki bolume otomatik gecis ve UAL/material paylasim cache
+	var ld35: Dictionary = lm.call("ensure_lord_state")
+	ld35["hunt_unlocked_map"] = 2
+	ld35["hunt_selected_map"] = 1
+	ld35["hunt_energy"] = 100
+	var replay_res: Dictionary = lm.call("start_hunt_run", t0 + 9500, "run_replay_1", 1)
+	var next_res: Dictionary = lm.call("start_hunt_run", t0 + 9505, "run_auto_2", 0)
+	var status35: Dictionary = lm.call("get_hunt_status", t0 + 9510)
+	var modal35 := LordHuntModalScript.new()
+	root.add_child(modal35)
+	await process_frame
+	modal35.open_modal()
+	await process_frame
+	var sel_m35 := int(modal35.get("_selected_map"))
+	var prev_btn35 := modal35.find_child("BtnPrevMap", true, false) as Button
+	var c35_btn := (prev_btn35 != null and prev_btn35.disabled)
+	var Rig35 := preload("res://scripts/hunt/HuntRig3D.gd")
+	var Arena35 := preload("res://scripts/hunt/HuntArena3D.gd")
+	var ual_cache: Dictionary = Rig35._ual_remapped_cache
+	var dark_cache: Dictionary = Arena35._dark_mat_cache
+	modal35.queue_free()
+	await process_frame
+	var c35_rep := (not bool(replay_res.get("ok", true)) and bool(replay_res.get("already_cleared", false)))
+	var c35_nxt := (bool(next_res.get("ok", false)) and int(next_res.get("map_index", 0)) == 2)
+	var c35_st := (int(status35.get("selected_map", 0)) == 2 and sel_m35 == 2)
+	var c35_cache := (not ual_cache.is_empty() and not dark_cache.is_empty())
+	_check(
+		c35_rep and c35_nxt and c35_st and c35_btn and c35_cache,
+		"35. Tamamlanan bolum tekrar oynanamaz, otomatik sonraki bolume gecilir ve UAL/materyal cache aktif (rep=%s nxt=%s st=%s(%d,%d) btn=%s ual=%d dark=%d)" % [c35_rep, c35_nxt, c35_st, int(status35.get("selected_map", 0)), sel_m35, c35_btn, ual_cache.size(), dark_cache.size()]
+	)

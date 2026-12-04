@@ -581,7 +581,7 @@ func get_hunt_status(now_u: int = 0) -> Dictionary:
 		_persist_and_notify(false)
 	var combat: Dictionary = LordHuntModelScript.compute_hunt_combat_stats(ld)
 	var unlocked_m := clampi(int(ld.get("hunt_unlocked_map", 1)), 1, LordHuntModelScript.TOTAL_MAPS)
-	var selected_m := clampi(int(ld.get("hunt_selected_map", unlocked_m)), 1, unlocked_m)
+	var selected_m := unlocked_m
 	return {
 		"energy": int(e_info.get("energy", 0)),
 		"max_energy": int(e_info.get("max_energy", LordHuntModelScript.MAX_ENERGY)),
@@ -611,7 +611,7 @@ func set_hunt_tutorial_done(done: bool = true) -> void:
 func set_selected_hunt_map(map_index: int) -> int:
 	var ld := ensure_lord_state()
 	var unlocked_m := clampi(int(ld.get("hunt_unlocked_map", 1)), 1, LordHuntModelScript.TOTAL_MAPS)
-	var sel := clampi(map_index, 1, unlocked_m)
+	var sel := clampi(map_index, unlocked_m, unlocked_m)
 	ld["hunt_selected_map"] = sel
 	_persist_and_notify(true)
 	return sel
@@ -625,7 +625,7 @@ func start_hunt_run(now_u: int = 0, run_id_override: String = "", map_index: int
 	var ld := ensure_lord_state()
 	var now := now_u if now_u > 0 else _now_unix()
 	var unlocked_m := clampi(int(ld.get("hunt_unlocked_map", 1)), 1, LordHuntModelScript.TOTAL_MAPS)
-	var req_map := map_index if map_index > 0 else clampi(int(ld.get("hunt_selected_map", 1)), 1, unlocked_m)
+	var req_map := map_index if map_index > 0 else unlocked_m
 	if req_map > unlocked_m or req_map < 1 or req_map > LordHuntModelScript.TOTAL_MAPS:
 		return {
 			"ok": false,
@@ -634,7 +634,15 @@ func start_hunt_run(now_u: int = 0, run_id_override: String = "", map_index: int
 			"requested_map": req_map,
 			"error": tr("hunt.err.map_locked") % maxi(1, req_map - 1),
 		}
-	ld["hunt_selected_map"] = req_map
+	if req_map < unlocked_m:
+		return {
+			"ok": false,
+			"already_cleared": true,
+			"unlocked_map": unlocked_m,
+			"requested_map": req_map,
+			"error": tr("hunt.err.map_already_cleared") % [req_map, unlocked_m],
+		}
+	ld["hunt_selected_map"] = unlocked_m
 	var e_info: Dictionary = LordHuntModelScript.sync_energy(ld, now)
 	var cur_e := int(e_info.get("energy", 0))
 	if cur_e < LordHuntModelScript.ENTRY_COST:

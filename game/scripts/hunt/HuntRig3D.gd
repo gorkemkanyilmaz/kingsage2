@@ -47,6 +47,10 @@ static var _scene_cache: Dictionary = {}
 static var _outfit_cache: Dictionary = {}
 static var _weapon_cache: Dictionary = {}
 static var _ual_lib_cache: AnimationLibrary = null
+static var _ual_remapped_cache: Dictionary = {}
+static var _bow_gold_mat: StandardMaterial3D = null
+static var _ring_quad_cache: Dictionary = {}
+static var _ring_mat_cache: Dictionary = {}
 static var _overlay_mats: Dictionary = {}
 
 var is_lord: bool = true
@@ -226,8 +230,9 @@ func _collect_model_nodes(n: Node) -> void:
 	elif n is MeshInstance3D:
 		var mi := n as MeshInstance3D
 		_model_meshes.append(mi)
-		# Mobilde golge yükünü makul tut (boss ve Lord gölge atar, küçük minyonlar opsiyonel)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (is_lord or is_boss or is_elite) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var is_mob := OS.get_name() == "iOS" or OS.get_name() == "Android"
+		# Mobilde golge yukunu kapat (temas halkasi yeterince derinlik verir), masaustunde boss/Lord golge atar
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (not is_mob and (is_lord or is_boss or is_elite)) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for ch in n.get_children():
 		_collect_model_nodes(ch)
 
@@ -281,7 +286,8 @@ func _attach_outfit(outfit_key: String) -> void:
 		dup.name = "Outfit_" + mi.name
 		dup.mesh = mi.mesh
 		dup.skeleton = NodePath("..")
-		dup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (is_lord or is_boss or is_elite) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var is_mob := OS.get_name() == "iOS" or OS.get_name() == "Android"
+		dup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (not is_mob and (is_lord or is_boss or is_elite)) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_skeleton.add_child(dup)
 		_model_meshes.append(dup)
 	tmp.queue_free()
@@ -302,19 +308,36 @@ func _bind_ual_animations() -> void:
 		skel_parent.add_child(_anim_player)
 	_anim_player.root_node = _anim_player.get_path_to(skel_parent)
 	var skel_name := str(_skeleton.name)
-	var remapped := AnimationLibrary.new()
-	for anim_name in base_lib.get_animation_list():
-		var src_anim := base_lib.get_animation(anim_name)
-		if src_anim == null:
-			continue
-		var dst_anim := src_anim.duplicate() as Animation
-		for t_i in range(dst_anim.get_track_count()):
-			var tp := str(dst_anim.track_get_path(t_i))
-			var colon := tp.find(":")
-			if colon >= 0:
-				var bone_sub := tp.substr(colon + 1)
-				dst_anim.track_set_path(t_i, NodePath(skel_name + ":" + bone_sub))
-		remapped.add_animation(anim_name, dst_anim)
+	var remapped: AnimationLibrary = _ual_remapped_cache.get(skel_name, null) as AnimationLibrary
+	if remapped == null:
+		remapped = AnimationLibrary.new()
+		var needed := {
+			"Idle_Loop": true,
+			"Jog_Fwd_Loop": true,
+			"Walk_Loop": true,
+			"Sprint_Loop": true,
+			"Sword_Attack": true,
+			"Spell_Simple_Shoot": true,
+			"Hit_Chest": true,
+			"Death01": true,
+			"Jump_Start": true,
+			"Punch_Jab": true,
+		}
+		for anim_name in base_lib.get_animation_list():
+			if not needed.has(str(anim_name)):
+				continue
+			var src_anim := base_lib.get_animation(anim_name)
+			if src_anim == null:
+				continue
+			var dst_anim := src_anim.duplicate() as Animation
+			for t_i in range(dst_anim.get_track_count()):
+				var tp := str(dst_anim.track_get_path(t_i))
+				var colon := tp.find(":")
+				if colon >= 0:
+					var bone_sub := tp.substr(colon + 1)
+					dst_anim.track_set_path(t_i, NodePath(skel_name + ":" + bone_sub))
+			remapped.add_animation(anim_name, dst_anim)
+		_ual_remapped_cache[skel_name] = remapped
 	if _anim_player.has_animation_library(""):
 		_anim_player.remove_animation_library("")
 	_anim_player.add_animation_library("", remapped)
@@ -329,16 +352,24 @@ func _apply_override_recursive(n: Node, mat: Material) -> void:
 
 
 func _make_ring_quad(radius: float, col: Color) -> MeshInstance3D:
-	var qm := QuadMesh.new()
-	qm.size = Vector2(radius * 2.0, radius * 2.0)
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mat.albedo_texture = TexGroundRing
-	mat.albedo_color = col
+	var r_key := "%d" % int(round(radius * 100.0))
+	var qm: QuadMesh = _ring_quad_cache.get(r_key, null) as QuadMesh
+	if qm == null:
+		qm = QuadMesh.new()
+		qm.size = Vector2(radius * 2.0, radius * 2.0)
+		_ring_quad_cache[r_key] = qm
+	var m_key := col.to_html(true)
+	var mat: StandardMaterial3D = _ring_mat_cache.get(m_key, null) as StandardMaterial3D
+	if mat == null:
+		mat = StandardMaterial3D.new()
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		mat.albedo_texture = TexGroundRing
+		mat.albedo_color = col
+		_ring_mat_cache[m_key] = mat
 	var mi := _add_part(self, qm, mat, Vector3(0, 0.035, 0), Vector3(-90.0, 0.0, 0.0))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
@@ -411,14 +442,15 @@ func configure_lord(gear: Dictionary) -> void:
 
 	# Sırtına gerçek ok sadağı (quiver) ve sol eline altın dokulu Yay (Wooden_Bow) tak
 	_attach_weapon_any_bone(["Chest", "spine_03", "chest"], "quiver", Vector3(10.0, 180.0, -22.0), Vector3(0.64, 0.64, 0.64), Vector3(0.08, 0.14, -0.32))
-	var bow_gold := StandardMaterial3D.new()
-	bow_gold.albedo_color = Color(0.98, 0.74, 0.24)
-	bow_gold.metallic = 0.65
-	bow_gold.roughness = 0.30
-	bow_gold.emission_enabled = true
-	bow_gold.emission = Color(0.85, 0.52, 0.10)
-	bow_gold.emission_energy_multiplier = 0.45
-	_attach_weapon_any_bone(["Hand.L", "hand_l", "handslot.l"], "Wooden_Bow", Vector3(-15.0, 110.0, -18.0), Vector3(0.62, 0.62, 0.62), Vector3(0.10, 0.02, 0.12), bow_gold)
+	if _bow_gold_mat == null:
+		_bow_gold_mat = StandardMaterial3D.new()
+		_bow_gold_mat.albedo_color = Color(0.98, 0.74, 0.24)
+		_bow_gold_mat.metallic = 0.65
+		_bow_gold_mat.roughness = 0.30
+		_bow_gold_mat.emission_enabled = true
+		_bow_gold_mat.emission = Color(0.85, 0.52, 0.10)
+		_bow_gold_mat.emission_energy_multiplier = 0.45
+	_attach_weapon_any_bone(["Hand.L", "hand_l", "handslot.l"], "Wooden_Bow", Vector3(-15.0, 110.0, -18.0), Vector3(0.62, 0.62, 0.62), Vector3(0.10, 0.02, 0.12), _bow_gold_mat)
 
 	# Kahraman zemin enerji halkası
 	var ring_col := Color(0.84, 0.52, 1.0, 0.90) if (has_sword and str(sw_inf.get("rarity", "")) == "rare") else (Color(0.32, 0.96, 0.64, 0.88) if acc_cnt > 0 else Color(0.34, 0.88, 1.0, 0.88))

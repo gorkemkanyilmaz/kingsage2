@@ -6154,16 +6154,21 @@ def post_hunt_start(payload: Optional[Dict[str, Any]] = None, user: Dict[str, An
     req_rid = str(body.get("run_id", "")).strip()
     if not req_rid:
         req_rid = f"hunt_{uid}_{now}_{random.randint(100000, 999999)}"
-    req_map = int(body.get("map_index", 1))
-    if req_map < 1 or req_map > _HUNT_TOTAL_MAPS:
+    raw_map = body.get("map_index", 0)
+    req_map = int(raw_map) if raw_map is not None and int(raw_map) > 0 else 0
+    if req_map < 0 or req_map > _HUNT_TOTAL_MAPS:
         raise HTTPException(status_code=400, detail="invalid_map")
     conn = get_db()
     with conn:
         cursor = conn.cursor()
         ensure_lord_hunt_tables(cursor, conn.is_pg)
         prof = _sync_hunt_profile(cursor, uid, now)
+        if req_map == 0:
+            req_map = prof["unlocked_map"]
         if req_map > prof["unlocked_map"]:
             raise HTTPException(status_code=400, detail="map_locked")
+        if req_map < prof["unlocked_map"]:
+            raise HTTPException(status_code=400, detail="map_already_cleared")
         if prof["energy"] < _HUNT_ENTRY_COST:
             raise HTTPException(status_code=400, detail="insufficient_energy")
         was_full = prof["energy"] >= _HUNT_MAX_ENERGY

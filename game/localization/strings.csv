@@ -2229,6 +2229,8 @@ hunt.map.locked_req,🔒 KİLİTLİ — Önce Bölüm %d'i Tamamla,🔒 LOCKED �
 hunt.map.cleared_badge,★ TAMAMLANDI,★ CLEARED,★ GEMEISTERT,★ TERMINÉ
 hunt.map.unlocked_banner,🎉 YENİ HARİTA AÇILDI: BÖLÜM %d!,🎉 NEW CHAPTER UNLOCKED: %d!,🎉 NEUES KAPITEL FREI: %d!,🎉 NOUVEAU CHAPITRE DÉBLOQUÉ : %d !
 hunt.err.map_locked,Bu bölüm kilitli! Önce Bölüm %d'i tamamla.,Chapter locked! Clear Chapter %d first.,Gesperrt! Schließe erst Kapitel %d ab.,Chapitre verrouillé ! Terminez le chapitre %d.
+hunt.err.map_already_cleared,Bölüm %d tamamlandı! Sıradaki bölüm: Bölüm %d,Chapter %d is cleared! Next chapter: Chapter %d,Kapitel %d gemeistert! Nächstes Kapitel: Kapitel %d,Chapitre %d terminé ! Chapitre suivant : Chapitre %d
+hunt.result.next_chapter_btn,BÖLÜM %d'E GEÇ ▶,NEXT: CHAPTER %d ▶,WEITER: KAPITEL %d ▶,SUIVANT : CHAPITRE %d ▶
 hunt.hud.map_room_fmt,Bölüm %d · Oda %d/%d,Ch. %d · Room %d/%d,Kap. %d · Raum %d/%d,Ch. %d · Salle %d/%d
 hunt.tut.step_fmt,EĞİTİM %d/2,TUTORIAL %d/2,ANLEITUNG %d/2,TUTORIEL %d/2
 hunt.tut.step1_title,HAREKET ET VE KAÇIN,MOVE & DODGE,BEWEGEN & AUSWEICHEN,DÉPLACEZ-VOUS

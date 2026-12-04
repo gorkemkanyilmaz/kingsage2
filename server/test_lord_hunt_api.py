@@ -103,7 +103,9 @@ claim_v = client.post("/api/hunt/claim", json={"run_id": start_v.json()["run_id"
 assert claim_v.status_code == 200 and claim_v.json()["unlocked_map"] == 2 and claim_v.json()["unlocked_new_map"] == 2
 start_m2 = client.post("/api/hunt/start", json={"run_id": f"api_run2_{uid}", "map_index": 2}, headers=hdrs)
 assert start_m2.status_code == 200 and start_m2.json()["map_index"] == 2
-print("OK: Bolum 1 zaferi ile Bolum 2 kilidi acildi ve giris basarili!")
+replay_m1 = client.post("/api/hunt/start", json={"run_id": f"api_replay_{uid}", "map_index": 1}, headers=hdrs)
+assert replay_m1.status_code == 400 and replay_m1.json().get("detail") == "map_already_cleared"
+print("OK: Bolum 1 zaferi ile Bolum 2 kilidi acildi, Bolum 1 tekrar girisi engellendi ve Bolum 2 girisi basarili!")
 
 # 10. RevenueCat Webhook dogrulama (401 engeli, TEST, NON_RENEWING_PURCHASE elmas yükleme & idempotency)
 wh_unauth = client.post("/api/store/revenuecat_webhook", json={"event": {"type": "TEST"}})
