@@ -2249,6 +2249,16 @@ hunt.diff.hard,Zor,Hard,Schwer,Difficile
 hunt.diff.extreme,Efsanevi,Extreme,Extrem,Extrême
 hunt.lobby.boss_chip_fmt,Boss: %s · x%.1f,Boss: %s · x%.1f,Boss: %s · x%.1f,Boss : %s · x%.1f
 hunt.lobby.play_now,Oyna,Play,Spielen,Jouer
+hunt.hud.remaining_fmt,Kalan: %d,Left: %d,Übrig: %d,Restants : %d
+hunt.hud.room_short_fmt,Oda %d / %d,Room %d / %d,Raum %d / %d,Salle %d / %d
+hunt.hud.lvl_fmt,Sv. %d,Lv. %d,St. %d,Niv. %d
+hunt.skill.select_btn,Seç,Select,Wählen,Choisir
+hunt.nav.lobby,Lobi,Lobby,Lobby,Salon
+hunt.nav.campaign,Sefer,Campaign,Feldzug,Campagne
+hunt.hud.dash,Atıl,Dash,Spurt,Ruée
+hunt.hud.volley,Yaylım,Volley,Salve,Salve
+hunt.campaign.title,SEFER HARİTASI,CAMPAIGN MAP,FELDZUGSKARTE,CARTE DE CAMPAGNE
+hunt.campaign.stage_fmt,Bölüm %d,Stage %d,Stufe %d,Étape %d
 Mini Oyun Ödülü,Mini Oyun Ödülü,Mini-Game Reward,Minispiel-Belohnung,Récompense de mini-jeu
 Mini Oyun Aksesuarı!,Mini Oyun Aksesuarı!,Mini-Game Accessory!,Minispiel-Schmuck!,Bijou de mini-jeu !
 [%s] %s (+%d) Lord envanterine eklendi!,[%s] %s (+%d) Lord envanterine eklendi!,Added [%s] %s (+%d) to Lord inventory!,[%s] %s (+%d) dem Lord-Inventar hinzugefügt!,[%s] %s (+%d) ajouté à l'inventaire !

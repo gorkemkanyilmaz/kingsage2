@@ -656,3 +656,106 @@ func _run_all() -> void:
 	_check(hdr_diam_ok and market_sig_ok[0] and en_mkt_ok and en_cta_ok and de_mkt_ok and fr_mkt_ok, "29. Header elmas (%s), Pazar sinyali ve TR/EN/DE/FR canlı çeviri yenilemesi çalışıyor" % (hdr_diam_lbl.text if hdr_diam_lbl != null else "?"))
 	modal4.queue_free()
 	await process_frame
+
+	# 30. Quaternius/KayKit 3D rigler, Hero yay/sadak/pelerin/miğfer ve animasyon doğrulaması
+	var RigScript := preload("res://scripts/hunt/HuntRig3D.gd")
+	var hero_rig: Node3D = RigScript.new()
+	root.add_child(hero_rig)
+	hero_rig.call("configure_lord", {})
+	var hero_meshes: Array = hero_rig.get("_model_meshes") as Array
+	var cape_vis := false
+	var helm_vis := false
+	for hm_node in hero_meshes:
+		var mi := hm_node as MeshInstance3D
+		if mi != null and mi.name == "Knight_Cape" and mi.visible:
+			cape_vis = true
+		if mi != null and mi.name == "Knight_Helmet" and mi.visible:
+			helm_vis = true
+	var quiver_ok := hero_rig.find_child("*quiver*", true, false) != null
+	var bow_ok := hero_rig.find_child("*Wooden_Bow*", true, false) != null
+	var hero_anim_ok := hero_rig.call("get_anim_player") != null
+	var enemies_ok := true
+	for etype_3d in ["goblin_raider", "skeleton_warrior", "barbarian_berserker", "necromancer", "crypt_wraith", "wolf", "boss_dark_emperor"]:
+		var erig: Node3D = RigScript.new()
+		root.add_child(erig)
+		erig.call("configure_enemy", etype_3d, false, str(etype_3d).begins_with("boss_"))
+		var em_arr: Array = erig.get("_model_meshes") as Array
+		if em_arr.is_empty() or erig.call("get_anim_player") == null:
+			enemies_ok = false
+		erig.queue_free()
+	hero_rig.queue_free()
+	await process_frame
+	_check(cape_vis and helm_vis and quiver_ok and bow_ok and hero_anim_ok and enemies_ok, "30. 3D Knight Hero (miğfer/pelerin/sadak/yay) ve Quaternius/KayKit canavar rigleri eksiksiz yükleniyor (cape=%s helm=%s qv=%s bow=%s ha=%s en=%s)" % [cape_vis, helm_vis, quiver_ok, bow_ok, hero_anim_ok, enemies_ok])
+
+	# 31. Aktif Atıl (Dash) ve Yaylım (Volley) becerileri + ekran üzeri can çubuğu projeksiyonu
+	var act_vp := SubViewport.new()
+	act_vp.size = Vector2i(1080, 1920)
+	act_vp.own_world_3d = true
+	root.add_child(act_vp)
+	var act_ctrl: Node3D = HuntArenaCtrlScript.new()
+	act_vp.add_child(act_ctrl)
+	await process_frame
+	act_ctrl.call("start_run", "test_run_31", {"max_hp": 500.0, "damage": 60.0, "attack_speed": 1.4, "move_speed": 300.0}, 0, 1)
+	var start_pos: Vector2 = act_ctrl.get("lord_pos") as Vector2
+	var dash1: bool = bool(act_ctrl.call("trigger_dash"))
+	var dash_cd_after: float = float(act_ctrl.get("dash_cd"))
+	var dash2: bool = bool(act_ctrl.call("trigger_dash"))
+	act_ctrl.call("step_simulation", 0.10)
+	var dashed_pos: Vector2 = act_ctrl.get("lord_pos") as Vector2
+	var dash_moved_fast: bool = start_pos.distance_to(dashed_pos) > 55.0
+
+	var vfx_node: Node3D = act_ctrl.get("vfx") as Node3D
+	var projs_before: int = (vfx_node.get("projectiles") as Array).size() if vfx_node != null else 0
+	var volley1: bool = bool(act_ctrl.call("trigger_volley"))
+	var volley_cd_after: float = float(act_ctrl.get("volley_cd"))
+	var volley2: bool = bool(act_ctrl.call("trigger_volley"))
+	var projs_after: int = (vfx_node.get("projectiles") as Array).size() if vfx_node != null else 0
+
+	var anchors: Array = act_ctrl.call("get_hp_bar_anchors") as Array
+	var has_lord_anchor := false
+	var has_enemy_anchor := false
+	for anc in anchors:
+		var ad := anc as Dictionary
+		if bool(ad.get("is_lord", false)):
+			has_lord_anchor = true
+		else:
+			has_enemy_anchor = true
+	act_ctrl.call("stop_run")
+	act_vp.queue_free()
+	await process_frame
+	_check(dash1 and dash_cd_after > 0.0 and not dash2 and dash_moved_fast and volley1 and volley_cd_after > 0.0 and not volley2 and (projs_after - projs_before) >= 5 and has_lord_anchor and has_enemy_anchor, "31. Aktif Atıl (Dash), 5-ok Yaylım (Volley) bekleme süreleri ve ekran üzeri HP bar projeksiyonu çalışıyor")
+
+	# 32. Sefer haritası (10 aşama), Lobi/Sefer sekmeleri, Savaş küreleri ve Canlı 3D Yetenek Seçimi kamerası
+	var modal5 := LordHuntModalScript.new()
+	root.add_child(modal5)
+	await process_frame
+	modal5.open_modal()
+	await process_frame
+	var camp_panel := modal5.find_child("CampaignMapPanel", true, false) as Control
+	var nav_camp := modal5.find_child("BtnNavCampaign", true, false) as Button
+	var nav_lob := modal5.find_child("BtnNavLobby", true, false) as Button
+	var play_camp := modal5.find_child("BtnCampaignPlay", true, false) as Button
+	var dash_btn := modal5.find_child("BtnHuntDash", true, false) as Button
+	var volley_btn := modal5.find_child("BtnHuntVolley", true, false) as Button
+	var confirm_sk := modal5.find_child("BtnConfirmSkill", true, false) as Button
+	var stages_ok := true
+	for s_i in range(1, 11):
+		if modal5.find_child("CampaignStageBtn_%d" % s_i, true, false) == null:
+			stages_ok = false
+	modal5.call("_set_lobby_tab", true)
+	var camp_shown := camp_panel != null and camp_panel.is_visible_in_tree()
+	modal5.call("_set_lobby_tab", false)
+	var camp_hidden := camp_panel != null and not camp_panel.visible
+	var ctrl5 := modal5.get("_arena_ctrl") as Node3D
+	var ren5 := ctrl5.get("arena_renderer") as Node3D if ctrl5 != null else null
+	var sk_cam_ok := false
+	if ren5 != null and ren5.has_method("set_skill_camera_mode"):
+		ren5.call("set_skill_camera_mode", true, Vector3.ZERO)
+		var cam_on := bool(ren5.get("skill_camera_active"))
+		ren5.call("set_skill_camera_mode", false, Vector3.ZERO)
+		var cam_off := not bool(ren5.get("skill_camera_active"))
+		sk_cam_ok = cam_on and cam_off
+	var nodes32_ok := (camp_panel != null and nav_camp != null and nav_lob != null and play_camp != null and dash_btn != null and volley_btn != null and confirm_sk != null)
+	modal5.queue_free()
+	await process_frame
+	_check(nodes32_ok and stages_ok and camp_shown and camp_hidden and sk_cam_ok, "32. Sefer Haritası (1-10), Lobi/Sefer navigasyonu, Atıl/Yaylım küreleri ve Canlı 3D Yetenek Kamerası doğrulandı")

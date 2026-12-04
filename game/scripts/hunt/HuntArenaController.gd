@@ -72,6 +72,13 @@ var lord_spirit_angle: float = 0.0
 var lord_shots_fired: int = 0
 var lord_dead: bool = false
 
+const DASH_CD_MAX: float = 3.5
+const VOLLEY_CD_MAX: float = 7.0
+var dash_cd: float = 0.0
+var dash_active_t: float = 0.0
+var dash_dir: Vector2 = Vector2.UP
+var volley_cd: float = 0.0
+
 var enemies: Array[Dictionary] = []
 var total_kills: int = 0
 
@@ -194,6 +201,9 @@ func _load_room(idx: int) -> void:
 		arena_renderer.update_camera_follow(lw, 1.0, Vector2.ZERO)
 	lord_shot_timer = 0.20
 	lord_invuln_t = 0.0
+	dash_cd = 0.0
+	dash_active_t = 0.0
+	volley_cd = 0.0
 	room_enemy_gems = 0
 	current_wave_idx = 0
 	room_clear_emitted = false
@@ -451,12 +461,26 @@ func step_simulation(delta: float) -> void:
 	arena_renderer.step(delta)
 	vfx.telegraphs.clear()
 
+	# Aktif yetenek bekleme süreleri
+	dash_cd = maxf(0.0, dash_cd - delta)
+	volley_cd = maxf(0.0, volley_cd - delta)
+
 	# Hareket girdisi (joystick veya klavye)
 	var kb_vec := _read_keyboard_vector()
 	var move_vec := input_move_vec if input_move_vec.length() > 0.05 else kb_vec
 	var is_moving := move_vec.length() > 0.05
 
-	if is_moving:
+	if dash_active_t > 0.0:
+		dash_active_t = maxf(0.0, dash_active_t - delta)
+		var dash_spd := _effective_move_speed() * 2.85
+		lord_pos += dash_dir * dash_spd * delta
+		lord_pos = _resolve_arena_and_pillars(lord_pos, lord_radius)
+		lord_facing = dash_dir
+		lord_rig.facing_angle = atan2(lord_facing.x, lord_facing.y)
+		lord_rig.set_anim("walk")
+		lord_invuln_t = maxf(lord_invuln_t, 0.08)
+		lord_shot_timer = maxf(lord_shot_timer, 0.14)
+	elif is_moving:
 		var spd := _effective_move_speed()
 		lord_pos += move_vec * spd * delta
 		lord_pos = _resolve_arena_and_pillars(lord_pos, lord_radius)
@@ -625,6 +649,54 @@ func _fire_lord_volley(dir: Vector2) -> void:
 			var sang := deg_to_rad(48.0 + float(k) * 16.0)
 			_spawn_player_projectile(lord_pos + dir * 18.0, dir.rotated(sang), dmg * 0.72, prc, bnc, has_fire, has_pois, has_frost)
 			_spawn_player_projectile(lord_pos + dir * 18.0, dir.rotated(-sang), dmg * 0.72, prc, bnc, has_fire, has_pois, has_frost)
+
+
+func trigger_dash() -> bool:
+	if not run_active or combat_paused or lord_dead or dash_cd > 0.0:
+		return false
+	var kb_vec := _read_keyboard_vector()
+	var move_vec := input_move_vec if input_move_vec.length() > 0.05 else kb_vec
+	dash_dir = move_vec.normalized() if move_vec.length() > 0.05 else lord_facing.normalized()
+	if dash_dir.length_squared() < 0.01:
+		dash_dir = Vector2.UP
+	dash_active_t = 0.22
+	dash_cd = DASH_CD_MAX
+	lord_invuln_t = maxf(lord_invuln_t, 0.28)
+	vfx.add_muzzle_flash(lord_pos, Color(0.42, 0.85, 1.0))
+	vfx.add_burst(lord_pos, 46.0, Color(0.38, 0.82, 1.0), 0.28)
+	_hud_dirty = true
+	_emit_hud()
+	return true
+
+
+func trigger_volley() -> bool:
+	if not run_active or combat_paused or lord_dead or volley_cd > 0.0:
+		return false
+	var aim := lord_facing.normalized()
+	var target := _find_best_target()
+	if not target.is_empty():
+		var to_t: Vector2 = (target["pos"] as Vector2) - lord_pos
+		if to_t.length() > 2.0:
+			aim = to_t.normalized()
+	if aim.length_squared() < 0.01:
+		aim = Vector2.UP
+	lord_facing = aim
+	lord_rig.facing_angle = atan2(lord_facing.x, lord_facing.y)
+	lord_rig.set_anim("attack", true)
+	vfx.add_muzzle_flash(lord_pos + aim * 26.0, Color(1.0, 0.86, 0.34))
+	var dmg := _effective_damage() * 0.88
+	var prc := int(skills.get("piercing_arrow", 0))
+	var bnc := int(skills.get("bouncing_arrow", 0))
+	var has_fire := int(skills.get("fire_arrow", 0)) > 0
+	var has_pois := int(skills.get("poison_arrow", 0)) > 0
+	var has_frost := int(skills.get("frost_arrow", 0)) > 0
+	for deg in [-28.0, -14.0, 0.0, 14.0, 28.0]:
+		var d := aim.rotated(deg_to_rad(float(deg)))
+		_spawn_player_projectile(lord_pos + d * 24.0, d, dmg, prc, bnc, has_fire, has_pois, has_frost)
+	volley_cd = VOLLEY_CD_MAX
+	_hud_dirty = true
+	_emit_hud()
+	return true
 
 
 func _spawn_player_projectile(pos: Vector2, dir: Vector2, dmg: float, pierce: int, bounce: int, fire: bool, poison: bool, frost: bool) -> void:
@@ -1908,6 +1980,10 @@ func _emit_hud() -> void:
 				boss_name_key = str((en["def"] as Dictionary).get("name_key", boss_name_key))
 	var rdef_h: Dictionary = arena_renderer.room_def if (arena_renderer != null and typeof(arena_renderer.get("room_def")) == TYPE_DICTIONARY and not (arena_renderer.get("room_def") as Dictionary).is_empty()) else LordHuntModelScript.build_room_layout(map_index, room_index)
 	var waves_h: Array = rdef_h.get("waves", []) as Array
+	var remaining_total := alive_cnt
+	for wi in range(current_wave_idx + 1, waves_h.size()):
+		if typeof(waves_h[wi]) == TYPE_ARRAY:
+			remaining_total += (waves_h[wi] as Array).size()
 	hud_updated.emit({
 		"map_index": map_index,
 		"map_name_key": str(map_def.get("name_key", "hunt.map.1.name")),
@@ -1921,6 +1997,11 @@ func _emit_hud() -> void:
 		"shield": int(round(lord_shield)),
 		"pending_gems": pending_gems,
 		"enemies_left": alive_cnt,
+		"enemies_remaining": remaining_total,
+		"dash_cd": dash_cd,
+		"dash_cd_max": DASH_CD_MAX,
+		"volley_cd": volley_cd,
+		"volley_cd_max": VOLLEY_CD_MAX,
 		"gate_open": gate_is_open,
 		"skills": skills.duplicate(true),
 		"boss_hp": int(round(boss_hp)),
@@ -1952,5 +2033,43 @@ func get_floating_popups_2d() -> Array[Dictionary]:
 			"text": str(ft.get("text", "")),
 			"color": col,
 			"scale": float(ft.get("scale", 1.0)),
+		})
+	return out
+
+
+func get_hp_bar_anchors() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if arena_renderer == null:
+		return out
+	var cam: Camera3D = arena_renderer.get("camera") as Camera3D
+	if cam == null:
+		return out
+	var lw := RendererScript.arena_to_world(lord_pos) + Vector3(0.0, 2.25, 0.0)
+	if not cam.is_position_behind(lw):
+		out.append({
+			"screen_pos": cam.unproject_position(lw),
+			"hp": lord_hp,
+			"max_hp": maxf(1.0, lord_max_hp),
+			"shield": lord_shield,
+			"is_lord": true,
+			"is_boss": false,
+		})
+	for en in enemies:
+		if str(en.get("state", "dead")) == "dead" or bool(en.get("is_stealthed", false)):
+			continue
+		var etype := str(en.get("type", ""))
+		var edef := en.get("def", {}) as Dictionary
+		var is_boss := bool(edef.get("is_boss", false))
+		var y_off := 2.65 if is_boss else (2.35 if (etype.contains("orc") or etype.contains("demon") or etype.contains("troll")) else 2.05)
+		var ep := RendererScript.arena_to_world(en.get("pos", Vector2.ZERO) as Vector2) + Vector3(0.0, y_off, 0.0)
+		if cam.is_position_behind(ep):
+			continue
+		out.append({
+			"screen_pos": cam.unproject_position(ep),
+			"hp": float(en.get("hp", 0.0)),
+			"max_hp": maxf(1.0, float(en.get("max_hp", 1.0))),
+			"shield": 0.0,
+			"is_lord": false,
+			"is_boss": is_boss,
 		})
 	return out

@@ -4,6 +4,8 @@ extends Node3D
 ## 20 düşman + 10 Bölüm Boss'u varyasyonları, gerçek vuruş parlaması (material_overlay) ve animasyon makinesi.
 
 const ML := preload("res://scripts/hunt/HuntMeshLibrary.gd")
+const TexGroundRing := preload("res://assets/sprites/hunt/vfx_ground_ring_glow.png")
+const TexRoyalCape := preload("res://assets/sprites/hunt/tex_royal_lion_cape.png")
 
 const MODEL_PATHS := {
 	"Knight": "res://assets/models/hunt/chars/Knight.glb",
@@ -15,6 +17,13 @@ const MODEL_PATHS := {
 	"Skeleton_Minion": "res://assets/models/hunt/chars/Skeleton_Minion.glb",
 	"Skeleton_Rogue": "res://assets/models/hunt/chars/Skeleton_Rogue.glb",
 	"Skeleton_Mage": "res://assets/models/hunt/chars/Skeleton_Mage.glb",
+	"Goblin": "res://assets/models/hunt/monsters/Goblin.glb",
+	"Orc": "res://assets/models/hunt/monsters/Orc.glb",
+	"Orc_Enemy": "res://assets/models/hunt/monsters/Orc_Enemy.glb",
+	"Demon": "res://assets/models/hunt/monsters/Demon.glb",
+	"Demon_Horned": "res://assets/models/hunt/monsters/Demon_Horned.glb",
+	"Blue_Demon": "res://assets/models/hunt/monsters/Blue_Demon.glb",
+	"Wolf": "res://assets/models/hunt/monsters/Wolf.glb",
 }
 
 const WEAPON_PATHS := {
@@ -26,6 +35,8 @@ const WEAPON_PATHS := {
 	"dagger": "res://assets/models/hunt/weapons/dagger.gltf",
 	"axe_1handed": "res://assets/models/hunt/weapons/axe_1handed.gltf",
 	"smokebomb": "res://assets/models/hunt/weapons/smokebomb.gltf",
+	"Wooden_Bow": "res://assets/models/hunt/weapons/Wooden_Bow.glb",
+	"quiver": "res://assets/models/hunt/weapons/quiver.gltf",
 }
 
 static var _scene_cache: Dictionary = {}
@@ -57,6 +68,7 @@ var shield_flash: float = 0.0
 var stealth_alpha: float = 1.0
 
 var _base_scale: float = 1.0
+var _model_yaw_offset: float = 0.0
 var _attack_anim_name: String = "1H_Ranged_Shoot"
 var _special_anim_name: String = "Spellcast_Shoot"
 var _base_overlay_mat: Material = null
@@ -180,7 +192,7 @@ func _collect_model_nodes(n: Node) -> void:
 		_collect_model_nodes(ch)
 
 
-func _attach_weapon_to_bone(bone_name: String, weapon_key: String, rot_deg: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> void:
+func _attach_weapon_to_bone(bone_name: String, weapon_key: String, rot_deg: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE, pos_offset: Vector3 = Vector3.ZERO, override_mat: Material = null) -> void:
 	if _skeleton == null or weapon_key.is_empty():
 		return
 	var bone_idx := _skeleton.find_bone(bone_name)
@@ -194,18 +206,45 @@ func _attach_weapon_to_bone(bone_name: String, weapon_key: String, rot_deg: Vect
 	ba.bone_name = bone_name
 	_skeleton.add_child(ba)
 	var w_inst := ps.instantiate() as Node3D
+	w_inst.position = pos_offset
 	w_inst.rotation_degrees = rot_deg
 	w_inst.scale = scl
 	ba.add_child(w_inst)
+	if override_mat != null:
+		_apply_override_recursive(w_inst, override_mat)
 	_collect_model_nodes(w_inst)
+
+
+func _apply_override_recursive(n: Node, mat: Material) -> void:
+	if n is MeshInstance3D:
+		(n as MeshInstance3D).material_override = mat
+	for ch in n.get_children():
+		_apply_override_recursive(ch, mat)
+
+
+func _make_ring_quad(radius: float, col: Color) -> MeshInstance3D:
+	var qm := QuadMesh.new()
+	qm.size = Vector2(radius * 2.0, radius * 2.0)
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.albedo_texture = TexGroundRing
+	mat.albedo_color = col
+	var mi := _add_part(self, qm, mat, Vector3(0, 0.035, 0), Vector3(-90.0, 0.0, 0.0))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 func _ensure_looping_anims() -> void:
 	if _anim_player == null:
 		return
-	for clip in ["Idle", "Idle_B", "Idle_Combat", "Running_A", "Running_B", "Walking_A", "Walking_B"]:
-		if _anim_player.has_animation(clip):
-			var anim := _anim_player.get_animation(clip)
+	for aname in _anim_player.get_animation_list():
+		var low := str(aname).to_lower()
+		if "idle" in low or "run" in low or "walk" in low or "gallop" in low or "flying" in low:
+			var anim := _anim_player.get_animation(aname)
 			if anim != null:
 				anim.loop_mode = Animation.LOOP_LINEAR
 
@@ -223,6 +262,19 @@ func _pick_first_anim(candidates: Array) -> String:
 		var c := str(c_raw)
 		if _anim_player.has_animation(c):
 			return c
+	var all_anims := _anim_player.get_animation_list()
+	for c_raw in candidates:
+		var c_low := str(c_raw).to_lower()
+		for aname in all_anims:
+			var a_str := str(aname)
+			var a_low := a_str.to_lower()
+			if a_low.ends_with("|" + c_low) or a_low == c_low:
+				return a_str
+	for c_raw in candidates:
+		var c_low2 := str(c_raw).to_lower()
+		for aname in all_anims:
+			if c_low2 in str(aname).to_lower():
+				return str(aname)
 	return ""
 
 
@@ -242,9 +294,10 @@ func configure_lord(gear: Dictionary) -> void:
 	is_elite = false
 	is_boss = false
 	is_flying = false
+	_model_yaw_offset = 0.0
 	_base_overlay_mat = null
 	visual_gear = gear.duplicate(true)
-	_mount_kaykit_model("Knight", 0.96, 0.50)
+	_mount_kaykit_model("Knight", 0.90, 0.54)
 
 	var sw_inf: Dictionary = gear.get("sword", {}) as Dictionary
 	var sh_inf: Dictionary = gear.get("shield", {}) as Dictionary
@@ -255,24 +308,17 @@ func configure_lord(gear: Dictionary) -> void:
 	var has_sword := bool(sw_inf.get("equipped", false))
 	var has_shield := bool(sh_inf.get("equipped", false))
 	var has_helm := bool(hm_inf.get("equipped", false))
-	var has_chest := bool(ch_inf.get("equipped", false))
 
 	var knight_toggles: Array[String] = [
 		"1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield",
 		"1H_Sword", "2H_Sword", "Knight_Helmet", "Knight_Cape",
 	]
-	var keep: Array[String] = []
-	if has_helm:
-		keep.append("Knight_Helmet")
-	if has_chest:
-		keep.append("Knight_Cape")
+	# Altın aslanlı kızıl pelerin ve şövalye miğferi her zaman kahraman siluetini taşır
+	var keep: Array[String] = ["Knight_Cape", "Knight_Helmet"]
 	if has_sword:
 		var sw_rar := str(sw_inf.get("rarity", "common"))
 		var sw_plus := int(sw_inf.get("plus", 0))
-		if sw_rar == "rare" or sw_plus >= 5:
-			keep.append("2H_Sword")
-		else:
-			keep.append("1H_Sword")
+		keep.append("2H_Sword" if (sw_rar == "rare" or sw_plus >= 5) else "1H_Sword")
 	if has_shield:
 		var sh_rar := str(sh_inf.get("rarity", "common"))
 		if sh_rar == "rare":
@@ -283,15 +329,32 @@ func configure_lord(gear: Dictionary) -> void:
 			keep.append("Round_Shield")
 	_set_mesh_visibility(keep, knight_toggles)
 
-	# Takılı ekipman nadirliği alt rün halkası ile hafifçe parlasın
-	if acc_cnt > 0 or (has_sword and str(sw_inf.get("rarity", "common")) == "rare"):
-		var aura_col := Color(0.84, 0.52, 1.0, 0.45) if (has_sword and str(sw_inf.get("rarity", "")) == "rare") else Color(0.32, 0.88, 1.0, 0.40)
-		aura_ring = _add_part(self, ML.get_torus("lord_rar_ring", 0.46, 0.54), ML.get_unshaded_mat("lord_rar_rm", aura_col, 0.45), Vector3(0, 0.04, 0))
-		aura_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Kahraman pelerinine altın aslan armalı kızıl kadife doku uygula
+	var cape_mat := StandardMaterial3D.new()
+	cape_mat.albedo_texture = TexRoyalCape
+	cape_mat.roughness = 0.78
+	cape_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for mi in _model_meshes:
+		if mi.name == "Knight_Cape":
+			mi.material_override = cape_mat
 
-	var sh_ring_m := ML.get_unshaded_mat("shield_flash_ring", Color(0.42, 0.88, 1.0, 0.72), 0.72)
-	shield_aura_mesh = _add_part(body_pivot, ML.get_torus("lord_sh_aura", 0.62, 0.70), sh_ring_m, Vector3(0, 0.90, 0))
-	shield_aura_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Sırtına gerçek KayKit ok sadağı (quiver) ve eline altın dokulu Quaternius Yay (Wooden_Bow) tak
+	_attach_weapon_to_bone("chest", "quiver", Vector3(8.0, 180.0, -18.0), Vector3(0.88, 0.88, 0.88), Vector3(0.10, 0.14, -0.26))
+	var bow_gold := StandardMaterial3D.new()
+	bow_gold.albedo_color = Color(0.98, 0.74, 0.24)
+	bow_gold.metallic = 0.65
+	bow_gold.roughness = 0.30
+	bow_gold.emission_enabled = true
+	bow_gold.emission = Color(0.85, 0.52, 0.10)
+	bow_gold.emission_energy_multiplier = 0.55
+	_attach_weapon_to_bone("handslot.l", "Wooden_Bow", Vector3(0.0, 90.0, 0.0), Vector3(0.68, 0.68, 0.68), Vector3(0.0, 0.08, 0.05), bow_gold)
+
+	# Kahraman zemin enerji halkası (referans görsellerdeki cam-göbeği/altın parlayan halka)
+	var ring_col := Color(0.84, 0.52, 1.0, 0.90) if (has_sword and str(sw_inf.get("rarity", "")) == "rare") else (Color(0.32, 0.96, 0.64, 0.88) if acc_cnt > 0 else Color(0.34, 0.88, 1.0, 0.88))
+	aura_ring = _make_ring_quad(0.95, ring_col)
+
+	shield_aura_mesh = _make_ring_quad(1.12, Color(0.45, 0.92, 1.0, 0.85))
+	shield_aura_mesh.position.y = 0.12
 	shield_aura_mesh.visible = false
 
 	_attack_anim_name = _pick_first_anim(["1H_Ranged_Shoot", "Throw", "1H_Melee_Attack_Slice_Diagonal"])
@@ -309,7 +372,8 @@ func configure_enemy(etype: String, elite: bool = false, boss: bool = false) -> 
 	var cfg := _resolve_enemy_visual(etype, elite, boss)
 	var mkey: String = str(cfg.get("model", "Skeleton_Warrior"))
 	var scl: float = float(cfg.get("scale", 0.90))
-	var sh_r: float = 0.88 if boss else (0.64 if scl >= 1.25 else 0.44)
+	_model_yaw_offset = float(cfg.get("yaw_offset", 0.0))
+	var sh_r: float = 0.95 if boss else (0.72 if scl >= 1.05 else 0.46)
 	_base_overlay_mat = cfg.get("overlay", null) as Material
 	_mount_kaykit_model(mkey, scl, sh_r)
 
@@ -325,27 +389,15 @@ func configure_enemy(etype: String, elite: bool = false, boss: bool = false) -> 
 	if not l_weap.is_empty():
 		_attach_weapon_to_bone("handslot.l", l_weap, Vector3(0.0, 90.0, 0.0) if "Shield" in l_weap else Vector3.ZERO)
 
-	_attack_anim_name = _pick_first_anim(cfg.get("attack_anims", ["1H_Melee_Attack_Slice_Diagonal", "Throw"]))
-	_special_anim_name = _pick_first_anim(cfg.get("special_anims", ["Spellcast_Shoot", "Taunt", "Cheer"]))
-
-	if not boss:
-		hp_bar_root = Node3D.new()
-		hp_bar_root.position = Vector3(0, (2.35 if is_flying else 2.05) * scl, 0)
-		hp_bar_root.visible = false
-		add_child(hp_bar_root)
-		_add_part(hp_bar_root, ML.get_box("hp_bg", Vector3(0.95, 0.11, 0.04)), ML.get_unshaded_mat("hp_bg_m", Color(0.06, 0.05, 0.08, 0.9), 0.9), Vector3.ZERO).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		hp_bar_fill = _add_part(hp_bar_root, ML.get_box("hp_fill", Vector3(0.89, 0.08, 0.06)), ML.get_unshaded_mat("hp_fill_m" + str(elite), Color(0.95, 0.24, 0.22) if not elite else Color(1.0, 0.68, 0.16)), Vector3(0, 0, 0.01))
-		hp_bar_fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_attack_anim_name = _pick_first_anim(cfg.get("attack_anims", ["1H_Melee_Attack_Slice_Diagonal", "Attack", "Punch", "Weapon", "Throw"]))
+	_special_anim_name = _pick_first_anim(cfg.get("special_anims", ["Spellcast_Shoot", "Attack", "Punch", "Taunt", "Cheer"]))
 
 	if boss or elite:
-		var rc: Color = cfg.get("ring_color", Color(0.95, 0.22, 0.24, 0.82) if boss else Color(1.0, 0.72, 0.22, 0.78))
-		aura_ring = _add_part(self, ML.get_torus("el_ring_" + etype, sh_r * 0.96, sh_r * 1.10), ML.get_unshaded_mat("el_rm_" + etype + str(boss), rc, 0.78), Vector3(0, 0.04, 0))
-		aura_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var rc: Color = cfg.get("ring_color", Color(1.0, 0.24, 0.22, 0.88) if boss else Color(1.0, 0.72, 0.22, 0.80))
+		aura_ring = _make_ring_quad(sh_r * 1.45, rc)
 
 	if etype == "armored_guard" or etype == "boss_iron_bastion":
-		var s_ring := ML.get_unshaded_mat("ag_sh_flash", Color(0.45, 0.92, 1.0, 0.8), 0.8)
-		shield_aura_mesh = _add_part(body_pivot, ML.get_torus("ag_fl_r", 0.72, 0.80), s_ring, Vector3(0, 0.95, 0.18))
-		shield_aura_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shield_aura_mesh = _make_ring_quad(1.1, Color(0.45, 0.92, 1.0, 0.82))
 		shield_aura_mesh.visible = false
 
 	_apply_current_overlay()
@@ -360,68 +412,68 @@ func _resolve_enemy_visual(etype: String, elite: bool, boss: bool) -> Dictionary
 
 	match etype:
 		"goblin_raider":
-			return {"model": "Skeleton_Rogue", "scale": 0.78, "r_weapon": "Skeleton_Blade", "l_weapon": "dagger", "overlay": _get_overlay_mat("tint_gob", Color(0.24, 0.78, 0.22, 0.22)), "attack_anims": ["Dualwield_Melee_Attack_Chop", "1H_Melee_Attack_Chop"]}
+			return {"model": "Orc", "scale": 0.44, "attack_anims": ["Weapon", "Punch", "Run"]}
 		"skeleton_warrior":
-			return {"model": "Skeleton_Warrior", "scale": 0.88, "r_weapon": "Skeleton_Blade", "l_weapon": "Skeleton_Shield_Large_A", "attack_anims": ["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop"]}
+			return {"model": "Skeleton_Warrior", "scale": 0.80, "r_weapon": "Skeleton_Blade", "l_weapon": "Skeleton_Shield_Large_A", "attack_anims": ["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop"]}
 		"armored_knight":
-			return {"model": "Knight", "scale": 0.98, "pool_meshes": knight_pool, "keep_meshes": ["1H_Sword", "Rectangle_Shield", "Knight_Helmet"] as Array[String], "overlay": _get_overlay_mat("tint_darkstl", Color(0.18, 0.22, 0.30, 0.26)), "attack_anims": ["1H_Melee_Attack_Slice_Diagonal"]}
+			return {"model": "Knight", "scale": 0.88, "pool_meshes": knight_pool, "keep_meshes": ["1H_Sword", "Rectangle_Shield", "Knight_Helmet"] as Array[String], "attack_anims": ["1H_Melee_Attack_Slice_Diagonal"]}
 		"armored_guard":
-			return {"model": "Knight", "scale": 1.06, "pool_meshes": knight_pool, "keep_meshes": ["1H_Sword", "Spike_Shield", "Knight_Helmet", "Knight_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_guard", Color(0.22, 0.56, 0.88, 0.26)), "attack_anims": ["1H_Melee_Attack_Chop"]}
+			return {"model": "Knight", "scale": 0.96, "pool_meshes": knight_pool, "keep_meshes": ["1H_Sword", "Spike_Shield", "Knight_Helmet", "Knight_Cape"] as Array[String], "attack_anims": ["1H_Melee_Attack_Chop"]}
 		"barbarian_berserker":
-			return {"model": "Barbarian", "scale": 0.96, "pool_meshes": barb_pool, "keep_meshes": ["1H_Axe", "1H_Axe_Offhand", "Barbarian_Cape"] as Array[String], "attack_anims": ["Dualwield_Melee_Attack_Chop", "2H_Melee_Attack_Spin"]}
+			return {"model": "Orc", "scale": 0.62, "attack_anims": ["Weapon", "Punch"]}
 		"wolf":
-			return {"model": "Skeleton_Minion", "scale": 0.74, "r_weapon": "dagger", "overlay": _get_overlay_mat("tint_wolf", Color(0.45, 0.48, 0.55, 0.28)), "attack_anims": ["Unarmed_Melee_Attack_Punch_A", "1H_Melee_Attack_Jump_Chop"]}
+			return {"model": "Wolf", "scale": 0.48, "attack_anims": ["Attack", "Gallop"]}
 		"goblin_archer":
-			return {"model": "Rogue", "scale": 0.80, "pool_meshes": rogue_pool, "keep_meshes": ["2H_Crossbow"] as Array[String], "overlay": _get_overlay_mat("tint_goba", Color(0.22, 0.72, 0.24, 0.22)), "attack_anims": ["2H_Ranged_Shoot"]}
+			return {"model": "Skeleton_Rogue", "scale": 0.78, "r_weapon": "Skeleton_Crossbow", "attack_anims": ["2H_Ranged_Shoot", "1H_Ranged_Shoot"]}
 		"skeleton_spearman":
-			return {"model": "Skeleton_Rogue", "scale": 0.88, "r_weapon": "Skeleton_Crossbow", "attack_anims": ["2H_Ranged_Shoot", "1H_Ranged_Shoot"]}
+			return {"model": "Skeleton_Rogue", "scale": 0.80, "r_weapon": "Skeleton_Crossbow", "attack_anims": ["2H_Ranged_Shoot", "1H_Ranged_Shoot"]}
 		"bomber_goblin":
-			return {"model": "Rogue", "scale": 0.82, "pool_meshes": rogue_pool, "keep_meshes": ["Throwable", "Rogue_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_bomb", Color(0.95, 0.40, 0.14, 0.22)), "attack_anims": ["Throw"]}
+			return {"model": "Orc", "scale": 0.46, "attack_anims": ["Weapon", "Jump"]}
 		"dark_mage":
-			return {"model": "Mage", "scale": 0.88, "pool_meshes": mage_pool, "keep_meshes": ["2H_Staff", "Mage_Hat", "Mage_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_dm", Color(0.54, 0.20, 0.88, 0.28)), "attack_anims": ["Spellcast_Shoot"]}
+			return {"model": "Mage", "scale": 0.82, "pool_meshes": mage_pool, "keep_meshes": ["2H_Staff", "Mage_Hat", "Mage_Cape"] as Array[String], "attack_anims": ["Spellcast_Shoot"]}
 		"necromancer":
-			return {"model": "Skeleton_Mage", "scale": 0.92, "r_weapon": "Skeleton_Staff", "overlay": _get_overlay_mat("tint_nec", Color(0.18, 0.82, 0.45, 0.24)), "attack_anims": ["Spellcast_Summon", "Spellcast_Shoot"]}
+			return {"model": "Skeleton_Mage", "scale": 0.82, "r_weapon": "Skeleton_Staff", "attack_anims": ["Spellcast_Summon", "Spellcast_Shoot"]}
 		"flame_mage":
-			return {"model": "Mage", "scale": 0.90, "pool_meshes": mage_pool, "keep_meshes": ["1H_Wand", "Spellbook_open", "Mage_Hat", "Mage_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_fire", Color(1.0, 0.36, 0.12, 0.28)), "attack_anims": ["Spellcast_Shoot"]}
+			return {"model": "Mage", "scale": 0.82, "pool_meshes": mage_pool, "keep_meshes": ["1H_Wand", "Spellbook_open", "Mage_Hat", "Mage_Cape"] as Array[String], "attack_anims": ["Spellcast_Shoot"]}
 		"troll":
-			return {"model": "Barbarian", "scale": 1.24, "pool_meshes": barb_pool, "keep_meshes": ["2H_Axe", "Barbarian_Hat"] as Array[String], "overlay": _get_overlay_mat("tint_troll", Color(0.32, 0.65, 0.24, 0.26)), "attack_anims": ["2H_Melee_Attack_Chop"]}
+			return {"model": "Orc", "scale": 0.72, "attack_anims": ["Weapon", "Punch"]}
 		"shadow_assassin":
-			return {"model": "Rogue_Hooded", "scale": 0.90, "pool_meshes": rogue_pool, "keep_meshes": ["Knife", "Knife_Offhand", "Rogue_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_shd", Color(0.32, 0.12, 0.56, 0.34)), "attack_anims": ["Dualwield_Melee_Attack_Stab", "1H_Melee_Attack_Stab"]}
+			return {"model": "Rogue_Hooded", "scale": 0.82, "pool_meshes": rogue_pool, "keep_meshes": ["Knife", "Knife_Offhand", "Rogue_Cape"] as Array[String], "attack_anims": ["Dualwield_Melee_Attack_Stab", "1H_Melee_Attack_Stab"]}
 		"bone_splitter":
-			return {"model": "Skeleton_Minion", "scale": 0.96, "r_weapon": "Skeleton_Axe", "overlay": _get_overlay_mat("tint_split", Color(0.95, 0.72, 0.20, 0.26)), "attack_anims": ["1H_Melee_Attack_Chop"]}
+			return {"model": "Skeleton_Minion", "scale": 0.84, "r_weapon": "Skeleton_Axe", "attack_anims": ["1H_Melee_Attack_Chop"]}
 		"mini_skeleton":
-			return {"model": "Skeleton_Minion", "scale": 0.62, "r_weapon": "dagger", "overlay": _get_overlay_mat("tint_mini", Color(0.96, 0.56, 0.20, 0.18)), "attack_anims": ["1H_Melee_Attack_Stab", "Unarmed_Melee_Attack_Punch_A"]}
+			return {"model": "Skeleton_Minion", "scale": 0.60, "r_weapon": "dagger", "attack_anims": ["1H_Melee_Attack_Stab", "Unarmed_Melee_Attack_Punch_A"]}
 		"crypt_wraith":
-			return {"model": "Skeleton_Mage", "scale": 0.86, "r_weapon": "Skeleton_Staff", "overlay": _get_overlay_mat("tint_wraith", Color(0.45, 0.28, 0.95, 0.34), 0.25), "attack_anims": ["Spellcast_Shoot"]}
+			return {"model": "Demon_Horned", "scale": 0.56, "attack_anims": ["Headbutt", "Punch"]}
 		"laser_wraith":
-			return {"model": "Mage", "scale": 0.90, "pool_meshes": mage_pool, "keep_meshes": ["2H_Staff", "Mage_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_laser", Color(1.0, 0.18, 0.36, 0.34), 0.30), "attack_anims": ["Spellcast_Long", "Spellcast_Shoot"]}
+			return {"model": "Mage", "scale": 0.82, "pool_meshes": mage_pool, "keep_meshes": ["2H_Staff", "Mage_Cape"] as Array[String], "attack_anims": ["Spellcast_Long", "Spellcast_Shoot"]}
 		"scythe_mage":
-			return {"model": "Skeleton_Mage", "scale": 0.92, "r_weapon": "Skeleton_Staff", "overlay": _get_overlay_mat("tint_scythe", Color(0.68, 0.28, 0.96, 0.26)), "attack_anims": ["Throw", "Spellcast_Shoot"]}
+			return {"model": "Skeleton_Mage", "scale": 0.82, "r_weapon": "Skeleton_Staff", "attack_anims": ["Throw", "Spellcast_Shoot"]}
 		"frost_bomber":
-			return {"model": "Skeleton_Rogue", "scale": 0.88, "r_weapon": "smokebomb", "overlay": _get_overlay_mat("tint_frostm", Color(0.32, 0.84, 1.0, 0.30)), "attack_anims": ["Throw"]}
+			return {"model": "Skeleton_Rogue", "scale": 0.80, "r_weapon": "smokebomb", "attack_anims": ["Throw"]}
 		# --- 10 Chapter Bosses + Legacy dark_knight ---
 		"boss_skeleton_commander":
-			return {"model": "Skeleton_Warrior", "scale": 1.48, "r_weapon": "Skeleton_Blade", "l_weapon": "Skeleton_Shield_Large_A", "overlay": _get_overlay_mat("tint_b1", Color(0.96, 0.62, 0.22, 0.20)), "attack_anims": ["2H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal"], "ring_color": Color(1.0, 0.60, 0.22, 0.85)}
+			return {"model": "Skeleton_Warrior", "scale": 1.24, "r_weapon": "Skeleton_Blade", "l_weapon": "Skeleton_Shield_Large_A", "attack_anims": ["2H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal"], "ring_color": Color(1.0, 0.60, 0.22, 0.90)}
 		"boss_bone_broodlord":
-			return {"model": "Skeleton_Minion", "scale": 1.54, "r_weapon": "Skeleton_Axe", "l_weapon": "Skeleton_Shield_Large_A", "overlay": _get_overlay_mat("tint_b2", Color(0.32, 0.92, 0.42, 0.26)), "attack_anims": ["Spellcast_Summon", "1H_Melee_Attack_Chop"], "ring_color": Color(0.34, 0.96, 0.48, 0.85)}
+			return {"model": "Orc", "scale": 0.82, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(0.34, 0.96, 0.48, 0.90)}
 		"boss_crimson_warchief":
-			return {"model": "Barbarian", "scale": 1.58, "pool_meshes": barb_pool, "keep_meshes": ["2H_Axe", "Barbarian_Hat", "Barbarian_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_b3", Color(0.95, 0.20, 0.18, 0.28)), "attack_anims": ["2H_Melee_Attack_Chop", "2H_Melee_Attack_Spin"], "ring_color": Color(1.0, 0.28, 0.24, 0.88)}
+			return {"model": "Demon", "scale": 0.62, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(1.0, 0.28, 0.24, 0.92)}
 		"boss_scythe_archmage":
-			return {"model": "Skeleton_Mage", "scale": 1.52, "r_weapon": "Skeleton_Staff", "overlay": _get_overlay_mat("tint_b4", Color(0.45, 0.78, 1.0, 0.28)), "attack_anims": ["Spellcast_Shoot", "Throw"], "ring_color": Color(0.42, 0.88, 1.0, 0.88)}
+			return {"model": "Skeleton_Mage", "scale": 1.24, "r_weapon": "Skeleton_Staff", "attack_anims": ["Spellcast_Shoot", "Throw"], "ring_color": Color(0.42, 0.88, 1.0, 0.90)}
 		"boss_iron_bastion":
-			return {"model": "Knight", "scale": 1.60, "pool_meshes": knight_pool, "keep_meshes": ["2H_Sword", "Spike_Shield", "Knight_Helmet", "Knight_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_b5", Color(0.92, 0.74, 0.28, 0.24)), "attack_anims": ["2H_Melee_Attack_Chop"], "ring_color": Color(0.98, 0.82, 0.34, 0.88)}
+			return {"model": "Knight", "scale": 1.28, "pool_meshes": knight_pool, "keep_meshes": ["2H_Sword", "Spike_Shield", "Knight_Helmet", "Knight_Cape"] as Array[String], "attack_anims": ["2H_Melee_Attack_Chop"], "ring_color": Color(0.98, 0.82, 0.34, 0.90)}
 		"boss_dread_necromancer":
-			return {"model": "Skeleton_Mage", "scale": 1.54, "r_weapon": "Skeleton_Staff", "overlay": _get_overlay_mat("tint_b6", Color(0.24, 0.96, 0.56, 0.30), 0.22), "attack_anims": ["Spellcast_Summon", "Spellcast_Shoot"], "ring_color": Color(0.32, 0.96, 0.62, 0.88)}
+			return {"model": "Skeleton_Mage", "scale": 1.26, "r_weapon": "Skeleton_Staff", "attack_anims": ["Spellcast_Summon", "Spellcast_Shoot"], "ring_color": Color(0.32, 0.96, 0.62, 0.90)}
 		"boss_shadow_sovereign":
-			return {"model": "Rogue_Hooded", "scale": 1.50, "pool_meshes": rogue_pool, "keep_meshes": ["Knife", "Knife_Offhand", "Rogue_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_b7", Color(0.56, 0.24, 0.96, 0.34), 0.25), "attack_anims": ["Dualwield_Melee_Attack_Chop", "Throw"], "ring_color": Color(0.74, 0.38, 1.0, 0.90)}
+			return {"model": "Rogue_Hooded", "scale": 1.22, "pool_meshes": rogue_pool, "keep_meshes": ["Knife", "Knife_Offhand", "Rogue_Cape"] as Array[String], "attack_anims": ["Dualwield_Melee_Attack_Chop", "Throw"], "ring_color": Color(0.74, 0.38, 1.0, 0.92)}
 		"boss_inferno_lord":
-			return {"model": "Mage", "scale": 1.58, "pool_meshes": mage_pool, "keep_meshes": ["2H_Staff", "Spellbook_open", "Mage_Hat", "Mage_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_b8", Color(1.0, 0.34, 0.12, 0.32), 0.30), "attack_anims": ["Spellcast_Shoot"], "ring_color": Color(1.0, 0.44, 0.18, 0.92)}
+			return {"model": "Demon", "scale": 0.66, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(1.0, 0.44, 0.18, 0.94)}
 		"boss_frost_knight":
-			return {"model": "Knight", "scale": 1.62, "pool_meshes": knight_pool, "keep_meshes": ["2H_Sword", "Badge_Shield", "Knight_Helmet", "Knight_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_b9", Color(0.38, 0.88, 1.0, 0.32), 0.28), "attack_anims": ["2H_Melee_Attack_Chop"], "ring_color": Color(0.45, 0.92, 1.0, 0.92)}
+			return {"model": "Blue_Demon", "scale": 0.56, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(0.45, 0.92, 1.0, 0.94)}
 		"boss_dark_emperor", "dark_knight":
-			return {"model": "Knight", "scale": 1.72, "pool_meshes": knight_pool, "keep_meshes": ["2H_Sword", "Spike_Shield", "Knight_Helmet", "Knight_Cape"] as Array[String], "overlay": _get_overlay_mat("tint_b10", Color(0.75, 0.14, 0.28, 0.32), 0.32), "attack_anims": ["2H_Melee_Attack_Chop", "Spellcast_Shoot"], "ring_color": Color(1.0, 0.24, 0.32, 0.95)}
+			return {"model": "Demon", "scale": 0.68, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(1.0, 0.24, 0.32, 0.96)}
 		_:
-			return {"model": "Skeleton_Warrior", "scale": 1.08 if elite else (1.55 if boss else 0.88), "attack_anims": ["1H_Melee_Attack_Slice_Diagonal"]}
+			return {"model": "Orc", "scale": 0.56 if elite else (0.76 if boss else 0.44), "attack_anims": ["Weapon", "Punch", "1H_Melee_Attack_Slice_Diagonal"]}
 
 
 func trigger_hit_flash(is_crit: bool = false) -> void:
@@ -466,7 +518,7 @@ func set_anim(state_name: String, force_reset: bool = false) -> void:
 		return
 	match state_name:
 		"walk":
-			var w := _pick_first_anim(["Running_A", "Walking_A"])
+			var w := _pick_first_anim(["Running_A", "Gallop", "Run", "Walking_A", "Walk", "Fast_Flying"])
 			_play_clip(w, 0.08, 1.15 if not is_boss else 0.95)
 		"attack":
 			if force_reset:
@@ -479,14 +531,14 @@ func set_anim(state_name: String, force_reset: bool = false) -> void:
 		"hit":
 			if force_reset:
 				_anim_player.stop()
-			var h := _pick_first_anim(["Hit_A", "Hit_B"])
+			var h := _pick_first_anim(["Hit_A", "Hit_B", "HitReact", "HitRecieve", "Idle_HitReact_Left"])
 			_play_clip(h, 0.04, 1.5)
 		"death":
-			_play_clip("Death_A", 0.06, 1.25)
+			_play_clip(_pick_first_anim(["Death_A", "Death"]), 0.06, 1.25)
 		"victory":
-			_play_clip("Cheer", 0.10, 1.0)
+			_play_clip(_pick_first_anim(["Cheer", "Yes", "Idle"]), 0.10, 1.0)
 		_:
-			_play_clip("Idle", 0.10, 1.0)
+			_play_clip(_pick_first_anim(["Idle", "Flying_Idle"]), 0.10, 1.0)
 
 
 func step(delta: float) -> void:
@@ -517,7 +569,7 @@ func step(delta: float) -> void:
 	if body_pivot == null:
 		return
 
-	body_pivot.rotation.y = facing_angle
+	body_pivot.rotation.y = facing_angle + _model_yaw_offset
 	body_pivot.visible = stealth_alpha > 0.30 or int(anim_time * 16.0) % 2 == 0
 	body_pivot.scale = Vector3.ONE * (_base_scale * (1.0 + _hit_punch))
 

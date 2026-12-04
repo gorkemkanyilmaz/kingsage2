@@ -7,9 +7,13 @@ extends Node3D
 const LordHuntModelScript := preload("res://scripts/model/LordHuntModel.gd")
 const ML := preload("res://scripts/hunt/HuntMeshLibrary.gd")
 
-const TexFloor := preload("res://assets/sprites/hunt/tex_dungeon_floor.png")
-const TexWall := preload("res://assets/sprites/hunt/tex_castle_wall.png")
+const TexFloor := preload("res://assets/sprites/hunt/tex_dungeon_flagstone_albedo.png")
+const TexFloorNormal := preload("res://assets/sprites/hunt/tex_dungeon_flagstone_normal.png")
+const TexFloorRough := preload("res://assets/sprites/hunt/tex_dungeon_flagstone_roughness.png")
 const TexCarpet := preload("res://assets/sprites/hunt/tex_carpet_throne.png")
+const TexTorchFlame := preload("res://assets/sprites/hunt/vfx_torch_flame.png")
+const TexGroundRingGlow := preload("res://assets/sprites/hunt/vfx_ground_ring_glow.png")
+const TexStarGlow := preload("res://assets/sprites/hunt/vfx_arrow_impact_star.png")
 
 const PROP_PATHS := {
 	"wall_arched": "res://assets/models/hunt/dungeon/wall_arched.gltf.glb",
@@ -17,20 +21,29 @@ const PROP_PATHS := {
 	"wall_pillar": "res://assets/models/hunt/dungeon/wall_pillar.gltf.glb",
 	"wall_corner": "res://assets/models/hunt/dungeon/wall_corner.gltf.glb",
 	"wall_doorway": "res://assets/models/hunt/dungeon/wall_doorway.glb",
+	"wall_doorway_sides": "res://assets/models/hunt/dungeon/wall_doorway_sides.gltf.glb",
+	"wall_gated": "res://assets/models/hunt/dungeon/wall_gated.gltf.glb",
 	"pillar": "res://assets/models/hunt/dungeon/pillar.gltf.glb",
 	"pillar_decorated": "res://assets/models/hunt/dungeon/pillar_decorated.gltf.glb",
 	"column": "res://assets/models/hunt/dungeon/column.gltf.glb",
 	"barrel_large": "res://assets/models/hunt/dungeon/barrel_large.gltf.glb",
+	"barrel_large_decorated": "res://assets/models/hunt/dungeon/barrel_large_decorated.gltf.glb",
 	"barrel_small_stack": "res://assets/models/hunt/dungeon/barrel_small_stack.gltf.glb",
+	"keg_decorated": "res://assets/models/hunt/dungeon/keg_decorated.gltf.glb",
 	"box_large": "res://assets/models/hunt/dungeon/box_large.gltf.glb",
 	"crates_stacked": "res://assets/models/hunt/dungeon/crates_stacked.gltf.glb",
 	"barrier": "res://assets/models/hunt/dungeon/barrier.gltf.glb",
 	"barrier_column": "res://assets/models/hunt/dungeon/barrier_column.gltf.glb",
 	"rubble_large": "res://assets/models/hunt/dungeon/rubble_large.gltf.glb",
+	"floor_tile_rocks": "res://assets/models/hunt/dungeon/floor_tile_large_rocks.gltf.glb",
+	"floor_tile_weeds": "res://assets/models/hunt/dungeon/floor_tile_small_weeds_A.gltf.glb",
 	"spikes_tile": "res://assets/models/hunt/dungeon/floor_tile_big_spikes.glb",
 	"torch_lit": "res://assets/models/hunt/dungeon/torch_lit.gltf.glb",
 	"torch_mounted": "res://assets/models/hunt/dungeon/torch_mounted.gltf.glb",
+	"candle_triple": "res://assets/models/hunt/dungeon/candle_triple.gltf.glb",
 	"banner_red": "res://assets/models/hunt/dungeon/banner_red.gltf.glb",
+	"banner_pattern_red": "res://assets/models/hunt/dungeon/banner_patternA_red.gltf.glb",
+	"banner_shield_red": "res://assets/models/hunt/dungeon/banner_shield_red.gltf.glb",
 	"banner_blue": "res://assets/models/hunt/dungeon/banner_blue.gltf.glb",
 	"banner_green": "res://assets/models/hunt/dungeon/banner_green.gltf.glb",
 	"banner_yellow": "res://assets/models/hunt/dungeon/banner_yellow.gltf.glb",
@@ -50,6 +63,8 @@ var doorway_door_mesh: Node3D
 var reward_chest_node: Node3D
 var reward_chest_lid: Node3D
 var gate_portal_glow: MeshInstance3D
+var gate_portal_light: OmniLight3D
+var gate_eye_nodes: Array[MeshInstance3D] = []
 var gate_arrow_nodes: Array[MeshInstance3D] = []
 var torch_lights: Array[OmniLight3D] = []
 var torch_flames: Array[Node3D] = []
@@ -64,6 +79,8 @@ var anim_time: float = 0.0
 var spike_phase: String = "safe"  # safe | warn | active
 var spike_progress: float = 0.0
 var shake_offset: Vector3 = Vector3.ZERO
+var skill_camera_active: bool = false
+var skill_hero_world: Vector3 = Vector3.ZERO
 
 
 static func _get_prop(key: String) -> PackedScene:
@@ -96,28 +113,34 @@ func _setup_lighting_and_camera() -> void:
 	env_node = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.04, 0.06)
+	env.background_color = Color(0.05, 0.05, 0.09)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.68, 0.65, 0.72)
-	env.ambient_light_energy = 0.88
+	env.ambient_light_color = Color(0.28, 0.32, 0.50)
+	env.ambient_light_energy = 0.54
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.10
+	env.glow_enabled = true
+	env.glow_intensity = 0.54
+	env.glow_bloom = 0.16
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env_node.environment = env
 	add_child(env_node)
 
 	sun_light = DirectionalLight3D.new()
-	sun_light.rotation_degrees = Vector3(-56.0, 26.0, 0.0)
-	sun_light.light_color = Color(1.0, 0.93, 0.84)
-	sun_light.light_energy = 1.45
+	sun_light.rotation_degrees = Vector3(-52.0, 22.0, 0.0)
+	sun_light.light_color = Color(0.92, 0.90, 1.0)
+	sun_light.light_energy = 1.18
 	sun_light.shadow_enabled = true
 	add_child(sun_light)
 
 	camera = Camera3D.new()
 	camera.name = "ArcheroCamera3D"
-	camera.fov = 50.0
+	camera.fov = 39.0
 	camera.near = 0.2
 	camera.far = 120.0
 	camera.current = true
 	add_child(camera)
-	camera.look_at_from_position(Vector3(0.0, 24.5, 17.5), Vector3(0.0, 0.0, 1.2), Vector3.UP)
+	camera.look_at_from_position(Vector3(0.0, 15.2, 16.4), Vector3(0.0, 0.55, 1.8), Vector3.UP)
 
 	room_root = Node3D.new()
 	room_root.name = "RoomGeometry"
@@ -140,11 +163,19 @@ func configure_room(idx: int, p_map_index: int = 1) -> void:
 func _apply_biome_lighting() -> void:
 	if env_node == null or env_node.environment == null:
 		return
-	env_node.environment.background_color = room_def.get("bg_color", Color(0.05, 0.04, 0.06)) as Color
-	env_node.environment.ambient_light_color = room_def.get("ambient", Color(0.66, 0.64, 0.72)) as Color
+	env_node.environment.background_color = room_def.get("bg_color", Color(0.05, 0.05, 0.09)) as Color
+	var base_amb: Color = room_def.get("ambient", Color(0.45, 0.48, 0.68)) as Color
+	env_node.environment.ambient_light_color = base_amb.lerp(Color(0.24, 0.28, 0.48), 0.62)
 	if sun_light != null:
-		var accent: Color = room_def.get("accent", Color(0.9, 0.8, 0.6))
-		sun_light.light_color = Color(1.0, 0.95, 0.88).lerp(accent, 0.22)
+		var accent: Color = room_def.get("accent", Color(0.9, 0.72, 0.35))
+		sun_light.light_color = Color(0.92, 0.92, 1.0).lerp(accent, 0.16)
+
+
+func set_skill_camera_mode(active: bool, hero_world: Vector3 = Vector3.ZERO) -> void:
+	skill_camera_active = active
+	skill_hero_world = hero_world
+	if active:
+		update_camera_follow(hero_world, 1.0, Vector2.ZERO)
 
 
 func set_gate_open(open: bool) -> void:
@@ -172,13 +203,19 @@ func get_pillars() -> Array:
 func update_camera_follow(lord_world_pos: Vector3, delta: float, shake_vec: Vector2 = Vector2.ZERO) -> void:
 	if camera == null:
 		return
-	var target_x := clampf(lord_world_pos.x * 0.14, -1.2, 1.2)
-	var target_z := clampf(lord_world_pos.z * 0.46, -4.4, 4.0)
-	var desired_cam := Vector3(target_x, 24.5, target_z + 17.2)
-	camera.position = camera.position.lerp(desired_cam, clampf(delta * 7.5, 0.0, 1.0))
+	if skill_camera_active:
+		var sk_cam := Vector3(clampf(skill_hero_world.x * 0.45, -2.5, 2.5), 6.2, clampf(skill_hero_world.z + 10.0, 0.0, 21.0))
+		var sk_look := Vector3(clampf(skill_hero_world.x * 0.25, -1.5, 1.5), 1.15, skill_hero_world.z - 12.0)
+		camera.position = camera.position.lerp(sk_cam, clampf(delta * 9.0, 0.0, 1.0))
+		camera.look_at_from_position(camera.position, sk_look, Vector3.UP)
+		return
+	var target_x := clampf(lord_world_pos.x * 0.35, -3.0, 3.0)
+	var target_z := clampf(lord_world_pos.z * 0.96, -2.5, 8.6)
+	var desired_cam := Vector3(target_x, 16.2, target_z + 11.4)
+	camera.position = camera.position.lerp(desired_cam, clampf(delta * 8.0, 0.0, 1.0))
 	shake_offset = Vector3(shake_vec.x * 0.015, 0.0, shake_vec.y * 0.015)
 	var final_pos := camera.position + shake_offset
-	camera.look_at_from_position(final_pos, Vector3(target_x * 0.4, 0.0, target_z - 1.4), Vector3.UP)
+	camera.look_at_from_position(final_pos, Vector3(target_x * 0.55, 0.4, target_z - 3.2), Vector3.UP)
 
 
 func step(delta: float) -> void:
@@ -187,11 +224,14 @@ func step(delta: float) -> void:
 	gate_anim_t = move_toward(gate_anim_t, target_t, delta * 2.4)
 
 	if portcullis_node != null:
-		portcullis_node.position.y = lerpf(0.0, 2.35, gate_anim_t)
+		portcullis_node.position.y = lerpf(0.0, 2.7, gate_anim_t)
 		portcullis_node.visible = gate_anim_t < 0.96
 	if doorway_door_mesh != null:
 		doorway_door_mesh.position.y = lerpf(0.0, 2.8, gate_anim_t)
 		doorway_door_mesh.visible = gate_anim_t < 0.92
+	for eye_mi in gate_eye_nodes:
+		if is_instance_valid(eye_mi):
+			eye_mi.visible = not gate_open and gate_anim_t < 0.25
 
 	if reward_chest_node != null:
 		reward_chest_node.visible = gate_anim_t > 0.12
@@ -199,22 +239,28 @@ func step(delta: float) -> void:
 			reward_chest_lid.rotation_degrees.x = lerpf(0.0, -58.0, gate_anim_t)
 
 	if gate_portal_glow != null:
-		gate_portal_glow.visible = gate_anim_t > 0.05
+		var show_glow := (gate_anim_t > 0.05) or skill_camera_active
+		gate_portal_glow.visible = show_glow
 		var mat := gate_portal_glow.material_override as StandardMaterial3D
 		if mat != null:
-			mat.albedo_color.a = gate_anim_t * (0.62 + 0.25 * sin(anim_time * 5.0))
+			var g_alpha := maxf(gate_anim_t, 0.85 if skill_camera_active else 0.0)
+			mat.albedo_color.a = g_alpha * (0.68 + 0.24 * sin(anim_time * 5.0))
+	if gate_portal_light != null:
+		gate_portal_light.light_energy = lerpf(0.0, 4.5, maxf(gate_anim_t, 0.9 if skill_camera_active else 0.0))
 
 	for i in range(gate_arrow_nodes.size()):
 		var an := gate_arrow_nodes[i]
 		an.visible = gate_anim_t > 0.25
 		if an.visible:
-			an.position.z = -11.35 - float(i) * 0.72 - fmod(anim_time * 1.4, 0.45)
+			an.position.z = -11.15 - float(i) * 0.78 - fmod(anim_time * 1.3, 0.45)
 
 	for i in range(torch_lights.size()):
-		var flk := 0.88 + 0.14 * sin(anim_time * 12.0 + float(i) * 2.1)
-		torch_lights[i].light_energy = 2.4 * flk
-		if i < torch_flames.size():
-			torch_flames[i].scale = Vector3(1.0, flk, 1.0)
+		var flk := 0.86 + 0.18 * sin(anim_time * 11.5 + float(i) * 2.3)
+		torch_lights[i].light_energy = 3.2 * flk
+	for i in range(torch_flames.size()):
+		var flk_y := 0.92 + 0.16 * sin(anim_time * 14.0 + float(i) * 1.9)
+		var flk_x := 0.96 + 0.08 * cos(anim_time * 10.5 + float(i) * 1.3)
+		torch_flames[i].scale = Vector3(flk_x, flk_y, 1.0)
 
 	# Dikenli Zemin Tuzakları Animasyonu
 	for st in spike_trap_nodes:
@@ -242,6 +288,7 @@ func _clear_room_children() -> void:
 		ch.queue_free()
 	torch_lights.clear()
 	torch_flames.clear()
+	gate_eye_nodes.clear()
 	gate_arrow_nodes.clear()
 	spike_trap_nodes.clear()
 	portcullis_node = null
@@ -249,6 +296,7 @@ func _clear_room_children() -> void:
 	reward_chest_node = null
 	reward_chest_lid = null
 	gate_portal_glow = null
+	gate_portal_light = null
 
 
 func _add_mesh(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
@@ -276,7 +324,17 @@ func _spawn_prop(key: String, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO, scl
 
 func _set_prop_shadows(n: Node, enabled: bool) -> void:
 	if n is MeshInstance3D:
-		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mi := n as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# KayKit parlak beyaz tas duvarlari derin orta cag zindan tasina cevir
+		if mi.material_override == null:
+			var sc := mi.get_surface_override_material_count()
+			for si in range(sc):
+				var sm := mi.get_active_material(si)
+				if sm is StandardMaterial3D and not ("banner" in mi.name.to_lower() or "red" in mi.name.to_lower()):
+					var dup := (sm as StandardMaterial3D).duplicate() as StandardMaterial3D
+					dup.albedo_color = dup.albedo_color * Color(0.56, 0.54, 0.62, 1.0)
+					mi.set_surface_override_material(si, dup)
 	for ch in n.get_children():
 		_set_prop_shadows(ch, enabled)
 
@@ -291,91 +349,127 @@ func _find_child_by_name_part(n: Node, part: String) -> Node3D:
 	return null
 
 
+func _make_add_quad_mat(tex: Texture2D, col: Color, billboard_mode: BaseMaterial3D.BillboardMode = BaseMaterial3D.BILLBOARD_DISABLED) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.no_depth_test = false
+	mat.albedo_texture = tex
+	mat.albedo_color = col
+	mat.billboard_mode = billboard_mode
+	return mat
+
+
 func _rebuild_room_geometry() -> void:
 	_clear_room_children()
 
 	var aw: float = LordHuntModelScript.ARENA_WIDTH * WORLD_SCALE   # 18.4
 	var ah: float = LordHuntModelScript.ARENA_HEIGHT * WORLD_SCALE  # 24.8
-	var floor_tint: Color = (room_def.get("floor_a", Color(0.22, 0.20, 0.20)) as Color).lightened(0.60)
-	var accent: Color = room_def.get("accent", Color(0.85, 0.65, 0.28))
+	var floor_tint: Color = (room_def.get("floor_a", Color(0.55, 0.50, 0.48)) as Color).lerp(Color.WHITE, 0.72)
+	var accent: Color = room_def.get("accent", Color(0.95, 0.72, 0.28))
 	var b_col: String = str(room_def.get("banner_color", "red"))
-	var banner_key := "banner_" + b_col
+	var banner_key := "banner_pattern_red" if b_col == "red" else ("banner_" + b_col)
 
-	# 1) Taş Karo Zemin
+	# 1) PBR Oyma Taş Zemin (Albedo + Tangent Normal + Roughness)
 	var floor_mat := StandardMaterial3D.new()
 	floor_mat.albedo_texture = TexFloor
 	floor_mat.albedo_color = floor_tint
-	floor_mat.roughness = 0.82
-	floor_mat.uv1_scale = Vector3(5.0, 7.0, 1.0)
+	floor_mat.normal_enabled = true
+	floor_mat.normal_texture = TexFloorNormal
+	floor_mat.normal_scale = 1.45
+	floor_mat.roughness = 0.88
+	floor_mat.roughness_texture = TexFloorRough
+	floor_mat.uv1_scale = Vector3(4.5, 6.2, 1.0)
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(aw + 1.4, ah + 1.4)
+	floor_mesh.size = Vector2(aw + 2.2, ah + 2.2)
 	_add_mesh(room_root, floor_mesh, floor_mat, Vector3(0, 0, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-	# Oda 5: Kraliyet Boss Taht Salonu Halısı + Boss Rün Çemberi
+	# Duvar diplerine organik KayKit yosun/kaya detayları (oynanabilir koridor dışındaki kenarlarda)
+	for dc in [Vector3(-aw * 0.5 + 0.9, 0.01, -ah * 0.5 + 1.2), Vector3(aw * 0.5 - 0.9, 0.01, -ah * 0.5 + 1.2), Vector3(-aw * 0.5 + 0.8, 0.01, 4.2), Vector3(aw * 0.5 - 0.8, 0.01, 2.5)]:
+		_spawn_prop("floor_tile_weeds", dc, Vector3(0, dc.x * 22.0, 0), Vector3(0.45, 0.45, 0.45), false)
+	for dc2 in [Vector3(-aw * 0.5 + 1.1, 0.0, ah * 0.5 - 1.3), Vector3(aw * 0.5 - 1.1, 0.0, ah * 0.5 - 1.3)]:
+		_spawn_prop("barrel_large_decorated", dc2, Vector3(0, 18.0, 0), Vector3(0.85, 0.85, 0.85), true)
+	_spawn_prop("keg_decorated", Vector3(-aw * 0.5 + 1.2, 0.0, -ah * 0.5 + 2.4), Vector3(0, 35.0, 0), Vector3(0.75, 0.75, 0.75), true)
+
+	# Oda 5: Kraliyet Boss Taht Salonu Halısı + Yumuşak Additive Zemin Halesi
 	if room_index == 5:
 		var c_mat := StandardMaterial3D.new()
 		c_mat.albedo_texture = TexCarpet
-		c_mat.albedo_color = Color.WHITE.lerp(accent, 0.25)
-		c_mat.roughness = 0.76
+		c_mat.albedo_color = Color.WHITE.lerp(accent, 0.18)
+		c_mat.roughness = 0.78
 		c_mat.uv1_scale = Vector3(1.0, 4.5, 1.0)
 		var c_mesh := PlaneMesh.new()
-		c_mesh.size = Vector2(3.6, ah - 3.0)
+		c_mesh.size = Vector2(3.4, ah - 3.0)
 		_add_mesh(room_root, c_mesh, c_mat, Vector3(0, 0.015, 0.4)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_add_mesh(room_root, ML.get_torus("boss_floor_rune", 2.8, 3.15), ML.get_unshaded_mat("b_rune_m_" + str(map_index), Color(accent.r, accent.g, accent.b, 0.58), 0.58), Vector3(0, 0.025, -6.2)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	else:
-		_add_mesh(room_root, ML.get_torus("mid_rune_" + str(map_index) + "_" + str(room_index), 2.1, 2.35), ML.get_unshaded_mat("r_rune_" + str(map_index), Color(accent.r, accent.g, accent.b, 0.30), 0.30), Vector3(0, 0.02, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var rq := QuadMesh.new(); rq.size = Vector2(5.6, 5.6)
+		var rmi := _add_mesh(room_root, rq, _make_add_quad_mat(TexGroundRingGlow, Color(accent.r, accent.g, accent.b, 0.55)), Vector3(0, 0.025, -6.2), Vector3(-90, 0, 0))
+		rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# 2) Gerçek KayKit 3D Kale Duvarları & Kemerli Kuzey Kapısı
 	var nz := -ah * 0.5 - 0.35
-	var door_node := _spawn_prop("wall_doorway", Vector3(0, 0, nz), Vector3.ZERO, Vector3(1.0, 0.78, 0.90), true)
+	var door_node := _spawn_prop("wall_doorway", Vector3(0, 0, nz), Vector3.ZERO, Vector3(1.08, 0.85, 0.94), true)
 	if door_node != null:
 		doorway_door_mesh = _find_child_by_name_part(door_node, "doorway_door")
 
 	for x_off in [-3.8, -7.4]:
 		var wk := "wall_arched" if absf(x_off) < 5.0 else "wall_cracked"
-		_spawn_prop(wk, Vector3(x_off, 0, nz), Vector3.ZERO, Vector3(0.92, 0.72, 0.85))
-		_spawn_prop(banner_key, Vector3(x_off, 0.15, nz + 0.25), Vector3.ZERO, Vector3(0.85, 0.70, 0.85))
+		_spawn_prop(wk, Vector3(x_off, 0, nz), Vector3.ZERO, Vector3(0.92, 0.78, 0.85), true)
+		_spawn_prop("banner_shield_red" if absf(x_off) < 5.0 and b_col == "red" else banner_key, Vector3(x_off, 0.35, nz + 0.32), Vector3.ZERO, Vector3(0.85, 0.74, 0.85))
 	for x_off in [3.8, 7.4]:
 		var wk := "wall_arched" if absf(x_off) < 5.0 else "wall_cracked"
-		_spawn_prop(wk, Vector3(x_off, 0, nz), Vector3.ZERO, Vector3(0.92, 0.72, 0.85))
-		_spawn_prop(banner_key, Vector3(x_off, 0.15, nz + 0.25), Vector3.ZERO, Vector3(0.85, 0.70, 0.85))
+		_spawn_prop(wk, Vector3(x_off, 0, nz), Vector3.ZERO, Vector3(0.92, 0.78, 0.85), true)
+		_spawn_prop("banner_shield_red" if absf(x_off) < 5.0 and b_col == "red" else banner_key, Vector3(x_off, 0.35, nz + 0.32), Vector3.ZERO, Vector3(0.85, 0.74, 0.85))
 
 	# Kuzey Köşe Kuleleri
-	_spawn_prop("wall_corner", Vector3(-aw * 0.5 - 0.15, 0, nz), Vector3.ZERO, Vector3(0.85, 0.75, 0.85))
-	_spawn_prop("wall_corner", Vector3(aw * 0.5 + 0.15, 0, nz), Vector3(0, 90, 0), Vector3(0.85, 0.75, 0.85))
+	_spawn_prop("wall_corner", Vector3(-aw * 0.5 - 0.15, 0, nz), Vector3.ZERO, Vector3(0.85, 0.82, 0.85), true)
+	_spawn_prop("wall_corner", Vector3(aw * 0.5 + 0.15, 0, nz), Vector3(0, 90, 0), Vector3(0.85, 0.82, 0.85), true)
 
-	# Batı ve Doğu KayKit Modüler Duvar Dizisi
+	# Batı ve Doğu KayKit Modüler Duvar Dizisi & Altın Aslanlı Kızıl Sancaklar
 	var z_slots := [-10.0, -6.0, -2.0, 2.0, 6.0, 10.0]
 	for zi in range(z_slots.size()):
 		var zv: float = float(z_slots[zi])
 		var wk := "wall_pillar" if zi % 2 == 0 else "wall_arched"
-		_spawn_prop(wk, Vector3(-aw * 0.5 - 0.35, 0, zv), Vector3(0, 90, 0), Vector3(1.0, 0.68, 0.85))
-		_spawn_prop(wk, Vector3(aw * 0.5 + 0.35, 0, zv), Vector3(0, -90, 0), Vector3(1.0, 0.68, 0.85))
+		_spawn_prop(wk, Vector3(-aw * 0.5 - 0.35, 0, zv), Vector3(0, 90, 0), Vector3(1.0, 0.75, 0.85), true)
+		_spawn_prop(wk, Vector3(aw * 0.5 + 0.35, 0, zv), Vector3(0, -90, 0), Vector3(1.0, 0.75, 0.85), true)
 		if zi % 2 == 1:
-			_spawn_prop(banner_key, Vector3(-aw * 0.5 - 0.10, 0.15, zv), Vector3(0, 90, 0), Vector3(0.75, 0.65, 0.75))
-			_spawn_prop(banner_key, Vector3(aw * 0.5 + 0.10, 0.15, zv), Vector3(0, -90, 0), Vector3(0.75, 0.65, 0.75))
+			_spawn_prop(banner_key, Vector3(-aw * 0.5 - 0.08, 0.42, zv), Vector3(0, 90, 0), Vector3(0.82, 0.72, 0.82))
+			_spawn_prop(banner_key, Vector3(aw * 0.5 + 0.08, 0.42, zv), Vector3(0, -90, 0), Vector3(0.82, 0.72, 0.82))
 
 	# Güney alçak korkuluk (kamerayı kapatmaz)
 	for sx in [-7.2, -3.6, 0.0, 3.6, 7.2]:
 		_spawn_prop("barrier", Vector3(sx, 0, ah * 0.5 + 0.25), Vector3.ZERO, Vector3(0.92, 0.65, 0.85))
 
-	# 3) Kuzey Demir Parmaklık, Portal Parlaması & Ödül Sandığı
-	var gw: float = LordHuntModelScript.GATE_WIDTH * WORLD_SCALE
-	portcullis_node = Node3D.new()
-	portcullis_node.position = Vector3(0, 0, -ah * 0.5 - 0.22)
-	room_root.add_child(portcullis_node)
-	var iron_m := ML.get_mat("gate_iron", Color(0.40, 0.44, 0.52), 0.82, 0.34)
-	for bi in range(6):
-		var bx := -gw * 0.40 + float(bi) * (gw * 0.80 / 5.0)
-		_add_mesh(portcullis_node, ML.get_cyl("gbar", 0.055, 0.055, 2.2, 8), iron_m, Vector3(bx, 1.1, 0))
-	_add_mesh(portcullis_node, ML.get_box("ghbar", Vector3(gw * 0.94, 0.12, 0.12)), iron_m, Vector3(0, 1.15, 0))
+	# 3) Gerçek KayKit Demir Kapı Parmaklığı (wall_gated.gltf.glb) + Karanlık Kapı Gözleri + Altın Portal
+	portcullis_node = _spawn_prop("wall_gated", Vector3(0, 0, nz + 0.08), Vector3.ZERO, Vector3(0.86, 0.72, 0.72), true)
+	var eye_qm := QuadMesh.new(); eye_qm.size = Vector2(0.32, 0.32)
+	var eye_mat := _make_add_quad_mat(TexStarGlow, Color(1.0, 0.18, 0.14, 0.95), BaseMaterial3D.BILLBOARD_ENABLED)
+	for ex in [-0.28, 0.28]:
+		var emi := _add_mesh(room_root, eye_qm, eye_mat, Vector3(ex, 1.38, nz - 0.55))
+		emi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		gate_eye_nodes.append(emi)
 
-	var portal_m := ML.get_unshaded_mat("gate_portal", Color(1.0, 0.84, 0.34, 0.75), 0.75)
-	gate_portal_glow = _add_mesh(room_root, ML.get_box("g_port", Vector3(gw - 0.25, 2.2, 0.25)), portal_m, Vector3(0, 1.1, -ah * 0.5 - 0.40))
+	var gw: float = LordHuntModelScript.GATE_WIDTH * WORLD_SCALE
+	var g_pq := QuadMesh.new(); g_pq.size = Vector2(gw * 1.15, 2.75)
+	var portal_m := _make_add_quad_mat(TexStarGlow, Color(1.0, 0.82, 0.34, 0.78), BaseMaterial3D.BILLBOARD_DISABLED)
+	gate_portal_glow = _add_mesh(room_root, g_pq, portal_m, Vector3(0, 1.35, nz - 0.20))
+	gate_portal_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	gate_portal_glow.visible = false
 
+	gate_portal_light = OmniLight3D.new()
+	gate_portal_light.position = Vector3(0, 1.75, nz + 0.45)
+	gate_portal_light.light_color = Color(1.0, 0.78, 0.32)
+	gate_portal_light.light_energy = 0.0
+	gate_portal_light.omni_range = 7.5
+	gate_portal_light.shadow_enabled = false
+	room_root.add_child(gate_portal_light)
+
 	for ai in range(2):
-		var ar_m := _add_mesh(room_root, ML.get_box("g_arr", Vector3(0.75, 0.04, 0.22)), ML.get_unshaded_mat("g_ar_m", Color(1.0, 0.88, 0.36, 0.85), 0.85), Vector3(0, 0.04, -11.4))
+		var aq := QuadMesh.new(); aq.size = Vector2(1.45, 1.45)
+		var ar_m := _add_mesh(room_root, aq, _make_add_quad_mat(TexGroundRingGlow, Color(1.0, 0.88, 0.36, 0.78)), Vector3(0, 0.04, -11.2), Vector3(-90, 0, 0))
+		ar_m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ar_m.visible = false
 		gate_arrow_nodes.append(ar_m)
 
@@ -433,23 +527,33 @@ func _rebuild_room_geometry() -> void:
 				warn_r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				spike_trap_nodes.append({"root": sp_root, "spikes": sp_mesh, "warn_ring": warn_r})
 
-	# 5) 4 Köşe KayKit Meşale & Dinamik Sıcak Işık
-	var torch_coords := [
-		Vector2(48, 52), Vector2(LordHuntModelScript.ARENA_WIDTH - 48, 52),
-		Vector2(48, LordHuntModelScript.ARENA_HEIGHT - 52), Vector2(LordHuntModelScript.ARENA_WIDTH - 48, LordHuntModelScript.ARENA_HEIGHT - 52),
+	# 5) 8 Duvar Meşalesi (torch_mounted + additive vfx_torch_flame.png) & Dinamik Sıcak Işık
+	var torch_specs := [
+		{"pos": Vector3(-2.35, 2.15, nz + 0.52), "rot": Vector3.ZERO, "f_off": Vector3(0, 0.56, 0.38), "light": true},
+		{"pos": Vector3(2.35, 2.15, nz + 0.52), "rot": Vector3.ZERO, "f_off": Vector3(0, 0.56, 0.38), "light": true},
+		{"pos": Vector3(-aw * 0.5 + 0.05, 1.95, -7.4), "rot": Vector3(0, 90, 0), "f_off": Vector3(0.38, 0.56, 0), "light": true},
+		{"pos": Vector3(aw * 0.5 - 0.05, 1.95, -7.4), "rot": Vector3(0, -90, 0), "f_off": Vector3(-0.38, 0.56, 0), "light": true},
+		{"pos": Vector3(-aw * 0.5 + 0.05, 1.95, -0.4), "rot": Vector3(0, 90, 0), "f_off": Vector3(0.38, 0.56, 0), "light": false},
+		{"pos": Vector3(aw * 0.5 - 0.05, 1.95, -0.4), "rot": Vector3(0, -90, 0), "f_off": Vector3(-0.38, 0.56, 0), "light": false},
+		{"pos": Vector3(-aw * 0.5 + 0.05, 1.95, 6.6), "rot": Vector3(0, 90, 0), "f_off": Vector3(0.38, 0.56, 0), "light": true},
+		{"pos": Vector3(aw * 0.5 - 0.05, 1.95, 6.6), "rot": Vector3(0, -90, 0), "f_off": Vector3(-0.38, 0.56, 0), "light": true},
 	]
-	for ti in range(torch_coords.size()):
-		var tc: Vector2 = torch_coords[ti]
-		var twp := arena_to_world(tc)
-		var t_prop := _spawn_prop("torch_lit", Vector3(twp.x, 1.05, twp.z), Vector3.ZERO, Vector3(1.15, 1.15, 1.15), false)
-		if t_prop != null:
-			torch_flames.append(t_prop)
-		if ti < 2:
+	var flame_qm := QuadMesh.new(); flame_qm.size = Vector2(1.05, 1.35)
+	var flame_mat := _make_add_quad_mat(TexTorchFlame, Color(1.0, 0.88, 0.64, 0.96), BaseMaterial3D.BILLBOARD_FIXED_Y)
+	for ts in torch_specs:
+		var tpos: Vector3 = ts["pos"] as Vector3
+		var trot: Vector3 = ts["rot"] as Vector3
+		_spawn_prop("torch_mounted", tpos, trot, Vector3(1.15, 1.15, 1.15), false)
+		var fpos: Vector3 = tpos + (ts["f_off"] as Vector3)
+		var fl_mi := _add_mesh(room_root, flame_qm, flame_mat, fpos)
+		fl_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		torch_flames.append(fl_mi)
+		if bool(ts["light"]):
 			var ol := OmniLight3D.new()
-			ol.position = Vector3(twp.x, 2.05, twp.z)
-			ol.light_color = Color(1.0, 0.66, 0.28).lerp(accent, 0.18)
-			ol.light_energy = 2.6
-			ol.omni_range = 11.5
+			ol.position = fpos + Vector3(0, 0.25, 0)
+			ol.light_color = Color(1.0, 0.56, 0.18).lerp(accent, 0.12)
+			ol.light_energy = 3.2
+			ol.omni_range = 10.5
 			ol.shadow_enabled = false
 			room_root.add_child(ol)
 			torch_lights.append(ol)

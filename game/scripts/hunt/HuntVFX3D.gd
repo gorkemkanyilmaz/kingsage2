@@ -5,6 +5,9 @@ extends Node3D
 
 const Arena3DScript := preload("res://scripts/hunt/HuntArena3D.gd")
 const ML := preload("res://scripts/hunt/HuntMeshLibrary.gd")
+const TexTrailGlow := preload("res://assets/sprites/hunt/vfx_arrow_glow_trail.png")
+const TexImpactStar := preload("res://assets/sprites/hunt/vfx_arrow_impact_star.png")
+const TexRingGlow := preload("res://assets/sprites/hunt/vfx_ground_ring_glow.png")
 
 const PROJ_ASSET_PATHS := {
 	"arrow": "res://assets/models/hunt/weapons/arrow.gltf",
@@ -17,6 +20,8 @@ const PROJ_ASSET_PATHS := {
 
 static var _proj_mesh_cache: Dictionary = {}
 static var _overlay_cache: Dictionary = {}
+static var _add_mat_cache: Dictionary = {}
+static var _quad_mesh: QuadMesh = null
 static var _crescent_mesh: ArrayMesh = null
 
 var projectiles: Array[Dictionary] = []
@@ -96,6 +101,30 @@ static func _get_glow_overlay(key: String, col: Color, energy: float = 1.6) -> S
 	return mat
 
 
+static func _get_quad() -> QuadMesh:
+	if _quad_mesh == null:
+		_quad_mesh = QuadMesh.new()
+		_quad_mesh.size = Vector2(1.0, 1.0)
+	return _quad_mesh
+
+
+static func _get_add_tex_mat(key: String, tex: Texture2D, col: Color, billboard: bool = false) -> StandardMaterial3D:
+	if _add_mat_cache.has(key):
+		return _add_mat_cache[key] as StandardMaterial3D
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.albedo_texture = tex
+	mat.albedo_color = col
+	if billboard:
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_add_mat_cache[key] = mat
+	return mat
+
+
 static func _get_crescent_slash_mesh() -> ArrayMesh:
 	if _crescent_mesh != null:
 		return _crescent_mesh
@@ -145,28 +174,30 @@ func _init_pools() -> void:
 		_proj_pool.append(p)
 	for i in range(44):
 		var d := MeshInstance3D.new()
-		d.mesh = ML.get_cyl("vfx_disc", 1.0, 1.0, 0.03, 24)
+		d.mesh = _get_quad()
+		d.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		d.visible = false
 		add_child(d)
 		_disc_pool.append(d)
 	for i in range(36):
 		var l := MeshInstance3D.new()
-		l.mesh = ML.get_box("vfx_line", Vector3(1.0, 0.04, 1.0))
+		l.mesh = _get_quad()
+		l.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		l.visible = false
 		add_child(l)
 		_line_pool.append(l)
 	for i in range(36):
 		var sp := MeshInstance3D.new()
-		sp.mesh = ML.get_box("vfx_spark_b", Vector3(0.11, 0.11, 0.24))
+		sp.mesh = _get_quad()
 		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sp.visible = false
 		add_child(sp)
 		_spark_pool.append(sp)
 	for i in range(72):
 		var tr_m := MeshInstance3D.new()
-		tr_m.mesh = ML.get_sphere("vfx_trail_s", 0.10)
+		tr_m.mesh = _get_quad()
 		tr_m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tr_m.visible = false
 		add_child(tr_m)
@@ -180,15 +211,16 @@ func _init_pools() -> void:
 		_slash_pool.append(sl)
 
 	_holy_ring_mesh = MeshInstance3D.new()
-	_holy_ring_mesh.mesh = ML.get_torus("vfx_holy_t", 0.94, 1.02)
-	_holy_ring_mesh.material_override = ML.get_unshaded_mat("vfx_holy_m", Color(1.0, 0.92, 0.42, 0.65), 0.65)
+	_holy_ring_mesh.mesh = _get_quad()
+	_holy_ring_mesh.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	_holy_ring_mesh.material_override = _get_add_tex_mat("vfx_holy_q", TexRingGlow, Color(1.0, 0.90, 0.36, 0.72))
 	_holy_ring_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_holy_ring_mesh.visible = false
 	add_child(_holy_ring_mesh)
 
 	_spirit_mesh = MeshInstance3D.new()
-	_spirit_mesh.mesh = ML.get_sphere("vfx_spirit_s", 0.22)
-	_spirit_mesh.material_override = ML.get_mat("vfx_spirit_m", Color(0.84, 0.70, 1.0), 0.2, 0.2, Color(0.76, 0.52, 1.0), 2.4)
+	_spirit_mesh.mesh = _get_quad()
+	_spirit_mesh.material_override = _get_add_tex_mat("vfx_spirit_q", TexImpactStar, Color(0.84, 0.62, 1.0, 0.96), true)
 	_spirit_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_spirit_mesh.visible = false
 	add_child(_spirit_mesh)
@@ -312,14 +344,17 @@ func step(delta: float) -> void:
 	shake_strength = maxf(0.0, shake_strength - delta * 28.0)
 
 	_trail_emit_accum += delta
-	if _trail_emit_accum >= 0.028:
+	if _trail_emit_accum >= 0.025:
 		_trail_emit_accum = 0.0
 		for pr in projectiles:
 			if trails.size() >= 68:
 				break
+			var pv: Vector2 = pr.get("vel", Vector2.UP) as Vector2
 			trails.append({
 				"pos": pr.get("pos", Vector2.ZERO),
-				"y": 0.78,
+				"yaw": atan2(pv.x, pv.y),
+				"enemy": bool(pr.get("enemy", false)),
+				"y": 0.92,
 				"color": _projectile_trail_color(pr),
 				"t": 0.0,
 				"dur": 0.16,
@@ -332,6 +367,8 @@ func step(delta: float) -> void:
 			var cur_p := (bm.get("start", Vector2.ZERO) as Vector2).lerp(bm.get("target", Vector2.ZERO) as Vector2, fl_p)
 			trails.append({
 				"pos": cur_p,
+				"yaw": 0.0,
+				"enemy": true,
 				"y": 0.45 + sin(fl_p * PI) * 2.4,
 				"color": Color(0.45, 0.92, 1.0) if bool(bm.get("split_frost", false)) else Color(1.0, 0.48, 0.14),
 				"t": 0.0,
@@ -442,8 +479,8 @@ func _sync_pools() -> void:
 			elif kind == "dark_orb" or kind == "necro_bolt" or kind == "fire_orb":
 				var oc := Color(1.0, 0.42, 0.14) if kind == "fire_orb" else (Color(0.76, 0.34, 1.0) if kind == "dark_orb" else Color(0.30, 0.96, 0.62))
 				mi.rotation = Vector3(0.0, yaw, 0.0)
-				mi.scale = Vector3.ONE
-				_set_mi(mi, ML.get_sphere("vfx_orb_s", 0.22), ML.get_mat("vfx_m_" + kind, oc, 0.0, 0.2, oc, 2.2), null)
+				mi.scale = Vector3.ONE * 0.92
+				_set_mi(mi, _get_quad(), _get_add_tex_mat("vfx_q_" + kind, TexImpactStar, Color(oc.r, oc.g, oc.b, 0.98), true), null)
 			else:
 				var ea_m := _get_proj_mesh("Skeleton_Arrow")
 				mi.rotation = Vector3(-PI * 0.5, yaw, 0.0)
@@ -452,11 +489,11 @@ func _sync_pools() -> void:
 		else:
 			if kind == "spirit_bolt":
 				mi.rotation = Vector3(0.0, yaw, 0.0)
-				mi.scale = Vector3.ONE
-				_set_mi(mi, ML.get_sphere("vfx_sp_orb", 0.19), ML.get_mat("vfx_m_spb", Color(0.84, 0.64, 1.0), 0.2, 0.2, Color(0.76, 0.46, 1.0), 2.2), null)
+				mi.scale = Vector3.ONE * 0.85
+				_set_mi(mi, _get_quad(), _get_add_tex_mat("vfx_q_spb", TexImpactStar, Color(0.84, 0.64, 1.0, 0.96), true), null)
 			else:
 				var arr_m := _get_proj_mesh("arrow")
-				var col := Color(1.0, 0.86, 0.34)
+				var col := Color(1.0, 0.86, 0.32)
 				var okey := "ov_pa_gold"
 				if bool(pr.get("fire", false)):
 					col = Color(1.0, 0.45, 0.16); okey = "ov_pa_fire"
@@ -464,23 +501,25 @@ func _sync_pools() -> void:
 					col = Color(0.42, 0.92, 1.0); okey = "ov_pa_frost"
 				elif bool(pr.get("poison", false)):
 					col = Color(0.42, 0.96, 0.40); okey = "ov_pa_pois"
+				mi.position.y = 0.95
 				mi.rotation = Vector3(-PI * 0.5, yaw, 0.0)
-				mi.scale = Vector3(1.65, 1.40, 1.65)
-				_set_mi(mi, arr_m if arr_m != null else ML.get_box("vfx_proj_arrow", Vector3(0.08, 0.07, 0.68)), null if arr_m != null else ML.get_mat(okey, col, 0.2, 0.2, col, 1.3), _get_glow_overlay(okey, col, 1.45))
+				mi.scale = Vector3(1.85, 1.60, 1.85)
+				_set_mi(mi, arr_m if arr_m != null else ML.get_box("vfx_proj_arrow", Vector3(0.08, 0.07, 0.68)), null if arr_m != null else ML.get_mat(okey, col, 0.2, 0.2, col, 1.6), _get_glow_overlay(okey, col, 2.2))
 
-	# 2) Uçan Bombalar (smokebomb.gltf) + Zemin Patlama Uyarı Diski
+	# 2) Uçan Bombalar (smokebomb.gltf) + Dokulu Additive Uyarı Halkası
 	for bm in bombs:
 		var prog := clampf(float(bm.get("t", 0.0)) / maxf(0.01, float(bm.get("fuse", 1.2))), 0.0, 1.0)
 		var end_w := Arena3DScript.arena_to_world(bm.get("target", Vector2.ZERO) as Vector2)
-		var r_w := float(bm.get("radius", 110.0)) * Arena3DScript.WORLD_SCALE
+		var r_w := float(bm.get("radius", 110.0)) * Arena3DScript.WORLD_SCALE * 2.0
 		var is_frost_b := bool(bm.get("split_frost", false))
 		if di < _disc_pool.size():
 			var d := _disc_pool[di]; di += 1
 			d.visible = true
 			d.position = Vector3(end_w.x, 0.05, end_w.z)
-			d.scale = Vector3(r_w, 1.0, r_w)
-			var bm_col := Color(0.36, 0.88, 1.0, 0.36) if is_frost_b else Color(1.0, 0.38, 0.12, 0.36)
-			var dm := ML.get_unshaded_mat("vfx_bomb_tele_" + str(is_frost_b), bm_col, 0.36)
+			d.rotation_degrees = Vector3(-90.0, anim_time * 40.0, 0.0)
+			d.scale = Vector3(r_w, r_w, 1.0)
+			var bm_col := Color(0.36, 0.88, 1.0, 0.72) if is_frost_b else Color(1.0, 0.36, 0.14, 0.72)
+			var dm := _get_add_tex_mat("vfx_bt_" + str(is_frost_b), TexRingGlow, bm_col)
 			if d.material_override != dm:
 				d.material_override = dm
 		if pi < _proj_pool.size():
@@ -497,19 +536,20 @@ func _sync_pools() -> void:
 			var b_ov := _get_glow_overlay("ov_bm_" + str(is_frost_b), Color(0.42, 0.92, 1.0) if is_frost_b else Color(1.0, 0.46, 0.14), 1.6)
 			_set_mi(b_mi, sb_m if sb_m != null else ML.get_sphere("vfx_bmb_s", 0.22), null if sb_m != null else ML.get_mat("vfx_bmb_m", Color(0.20, 0.20, 0.24), 0.5, 0.4, Color(1.0, 0.50, 0.14), 1.4), b_ov)
 
-	# 3) Tehlike Uyarı Alanları (melee_arc dahil), Zemin Ateş Havuzları ve Patlamalar
+	# 3) Tehlike Uyarı Halkaları, Zemin Ateşleri ve Parlak Patlama Yıldızları
 	for tg in telegraphs:
 		var kind := str(tg.get("kind", "circle"))
 		var p := clampf(float(tg.get("progress", 0.5)), 0.0, 1.0)
 		if (kind == "circle" or kind == "melee_arc") and di < _disc_pool.size():
 			var tp := Arena3DScript.arena_to_world(tg.get("pos", Vector2.ZERO) as Vector2)
-			var rw := float(tg.get("radius", 100.0)) * Arena3DScript.WORLD_SCALE * maxf(0.22, p)
+			var rw := float(tg.get("radius", 100.0)) * Arena3DScript.WORLD_SCALE * maxf(0.32, p) * 2.0
 			var d := _disc_pool[di]; di += 1
 			d.visible = true
 			d.position = Vector3(tp.x, 0.055, tp.z)
-			d.scale = Vector3(rw, 1.0, rw)
-			var t_col := Color(1.0, 0.46, 0.14, 0.42) if kind == "melee_arc" else Color(1.0, 0.20, 0.16, 0.36)
-			var tc := ML.get_unshaded_mat("vfx_tele_c_" + kind, t_col, t_col.a)
+			d.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			d.scale = Vector3(rw, rw, 1.0)
+			var t_col := Color(1.0, 0.48, 0.16, 0.68) if kind == "melee_arc" else Color(1.0, 0.20, 0.16, 0.65)
+			var tc := _get_add_tex_mat("vfx_tc_" + kind, TexRingGlow, t_col)
 			if d.material_override != tc:
 				d.material_override = tc
 		elif kind == "line" and li < _line_pool.size():
@@ -517,13 +557,13 @@ func _sync_pools() -> void:
 			var b := Arena3DScript.arena_to_world(tg.get("to", Vector2.ZERO) as Vector2)
 			var diff := b - a
 			var ln := maxf(0.1, diff.length())
-			var w := maxf(0.12, float(tg.get("width", 14.0)) * Arena3DScript.WORLD_SCALE)
+			var w := maxf(0.28, float(tg.get("width", 14.0)) * Arena3DScript.WORLD_SCALE * 1.4)
 			var l := _line_pool[li]; li += 1
 			l.visible = true
-			l.position = Vector3((a.x + b.x) * 0.5, 0.055, (a.z + b.z) * 0.5)
-			l.rotation = Vector3(0.0, atan2(diff.x, diff.z), 0.0)
-			l.scale = Vector3(w, 1.0, ln)
-			var tl := ML.get_unshaded_mat("vfx_tele_l", Color(1.0, 0.24, 0.18, 0.38), 0.38)
+			l.position = Vector3((a.x + b.x) * 0.5, 0.06, (a.z + b.z) * 0.5)
+			l.rotation = Vector3(-PI * 0.5, atan2(diff.x, diff.z), 0.0)
+			l.scale = Vector3(w, ln, 1.0)
+			var tl := _get_add_tex_mat("vfx_tele_lq", TexTrailGlow, Color(1.0, 0.24, 0.18, 0.78))
 			if l.material_override != tl:
 				l.material_override = tl
 
@@ -531,12 +571,13 @@ func _sync_pools() -> void:
 		if di >= _disc_pool.size():
 			break
 		var zp := Arena3DScript.arena_to_world(z.get("pos", Vector2.ZERO) as Vector2)
-		var zr := float(z.get("radius", 90.0)) * Arena3DScript.WORLD_SCALE
+		var zr := float(z.get("radius", 90.0)) * Arena3DScript.WORLD_SCALE * 2.0
 		var d := _disc_pool[di]; di += 1
 		d.visible = true
 		d.position = Vector3(zp.x, 0.05, zp.z)
-		d.scale = Vector3(zr, 1.0, zr)
-		var zm := ML.get_unshaded_mat("vfx_fire_z", Color(1.0, 0.44, 0.14, 0.42), 0.42)
+		d.rotation_degrees = Vector3(-90.0, anim_time * 30.0, 0.0)
+		d.scale = Vector3(zr, zr, 1.0)
+		var zm := _get_add_tex_mat("vfx_fire_zq", TexRingGlow, Color(1.0, 0.44, 0.14, 0.72))
 		if d.material_override != zm:
 			d.material_override = zm
 
@@ -545,17 +586,18 @@ func _sync_pools() -> void:
 			break
 		var prog := clampf(float(b["t"]) / maxf(0.05, float(b["dur"])), 0.0, 1.0)
 		var bp := Arena3DScript.arena_to_world(b["pos"] as Vector2)
-		var br := float(b["radius"]) * Arena3DScript.WORLD_SCALE * (0.35 + prog * 0.65)
+		var br := float(b["radius"]) * Arena3DScript.WORLD_SCALE * (0.45 + prog * 1.15)
 		var d := _disc_pool[di]; di += 1
 		d.visible = true
-		d.position = Vector3(bp.x, 0.12, bp.z)
-		d.scale = Vector3(br, 1.0, br)
+		d.position = Vector3(bp.x, 0.75, bp.z)
+		d.rotation = Vector3.ZERO
+		d.scale = Vector3(br, br, 1.0)
 		var bc: Color = b["color"]
-		var bm := ML.get_unshaded_mat("vfx_burst_g_" + str(bc.to_html(false)), Color(bc.r, bc.g, bc.b, 0.48), 0.48)
+		var bm := _get_add_tex_mat("vfx_bq_" + str(bc.to_html(false)), TexImpactStar, Color(bc.r, bc.g, bc.b, 0.92), true)
 		if d.material_override != bm:
 			d.material_override = bm
 
-	# 4) Lazer Işınları
+	# 4) Lazer Işınları (additive glowing beam quads)
 	for bm_l in beams:
 		if li >= _line_pool.size():
 			break
@@ -564,14 +606,14 @@ func _sync_pools() -> void:
 		var diff := b - a
 		var ln := maxf(0.1, diff.length())
 		var prog := clampf(float(bm_l["t"]) / maxf(0.05, float(bm_l["dur"])), 0.0, 1.0)
-		var w := maxf(0.14, float(bm_l.get("width", 28.0)) * Arena3DScript.WORLD_SCALE * (1.25 - prog * 0.85))
+		var w := maxf(0.32, float(bm_l.get("width", 28.0)) * Arena3DScript.WORLD_SCALE * 1.6 * (1.25 - prog * 0.75))
 		var l := _line_pool[li]; li += 1
 		l.visible = true
-		l.position = Vector3((a.x + b.x) * 0.5, 0.72, (a.z + b.z) * 0.5)
-		l.rotation = Vector3(0.0, atan2(diff.x, diff.z), 0.0)
-		l.scale = Vector3(w, 1.8, ln)
+		l.position = Vector3((a.x + b.x) * 0.5, 0.75, (a.z + b.z) * 0.5)
+		l.rotation = Vector3(-PI * 0.5, atan2(diff.x, diff.z), 0.0)
+		l.scale = Vector3(w, ln, 1.0)
 		var bc_l: Color = bm_l.get("color", Color(1.0, 0.24, 0.42))
-		var lbm := ML.get_unshaded_mat("vfx_beam_m", Color(bc_l.r, bc_l.g, bc_l.b, 0.92), 0.92)
+		var lbm := _get_add_tex_mat("vfx_beam_q_" + str(bc_l.to_html(false)), TexTrailGlow, Color(bc_l.r, bc_l.g, bc_l.b, 0.96))
 		if l.material_override != lbm:
 			l.material_override = lbm
 
@@ -587,44 +629,45 @@ func _sync_pools() -> void:
 			var ln := maxf(0.05, diff.length())
 			var l := _line_pool[li]; li += 1
 			l.visible = true
-			l.position = Vector3((a.x + b.x) * 0.5, 0.72, (a.z + b.z) * 0.5)
-			l.rotation = Vector3(0.0, atan2(diff.x, diff.z), 0.0)
-			l.scale = Vector3(0.14, 1.0, ln)
-			var ltm := ML.get_unshaded_mat("vfx_lt_m", Color(0.62, 0.90, 1.0, 0.95), 0.95)
+			l.position = Vector3((a.x + b.x) * 0.5, 0.75, (a.z + b.z) * 0.5)
+			l.rotation = Vector3(-PI * 0.5, atan2(diff.x, diff.z), 0.0)
+			l.scale = Vector3(0.45, ln, 1.0)
+			var ltm := _get_add_tex_mat("vfx_lt_q", TexTrailGlow, Color(0.62, 0.92, 1.0, 0.98))
 			if l.material_override != ltm:
 				l.material_override = ltm
 
-	# 6) Vuruş Kıvılcım Parçacıkları
+	# 6) Vuruş Kıvılcım Yıldızları (Additive Starburst Sprites!)
 	for hs in hit_sparks:
 		if si >= _spark_pool.size():
 			break
 		var sp := _spark_pool[si]; si += 1
 		var hpos := Arena3DScript.arena_to_world(hs["pos"] as Vector2)
-		var hvel := hs["vel"] as Vector2
 		var prog := clampf(float(hs["t"]) / maxf(0.05, float(hs["dur"])), 0.0, 1.0)
-		var scl := maxf(0.2, 1.0 - prog)
+		var scl := maxf(0.25, 1.0 - prog) * 0.85
 		sp.visible = true
-		sp.position = Vector3(hpos.x, maxf(0.15, float(hs["y"])), hpos.z)
-		sp.rotation = Vector3(0.0, atan2(hvel.x, hvel.y), 0.0)
-		sp.scale = Vector3(scl, scl, scl * 1.4)
-		var hcol: Color = hs.get("color", Color(1.0, 0.92, 0.45))
-		var hmat := ML.get_unshaded_mat("vfx_hs_" + str(hcol.to_html(false)), Color(hcol.r, hcol.g, hcol.b, 0.95), 0.95)
+		sp.position = Vector3(hpos.x, maxf(0.25, float(hs["y"])), hpos.z)
+		sp.rotation = Vector3.ZERO
+		sp.scale = Vector3(scl, scl, 1.0)
+		var hcol: Color = hs.get("color", Color(1.0, 0.90, 0.36))
+		var hmat := _get_add_tex_mat("vfx_hsq_" + str(hcol.to_html(false)), TexImpactStar, Color(hcol.r, hcol.g, hcol.b, 0.96), true)
 		if sp.material_override != hmat:
 			sp.material_override = hmat
 
-	# 7) Ok & Büyü Uçuş İzleri
+	# 7) Parlak Altın/Elemental Ok Uçuş İzleri (vfx_arrow_glow_trail.png)
 	for tr_e in trails:
 		if ti >= _trail_pool.size():
 			break
 		var tr_mi := _trail_pool[ti]; ti += 1
 		var tp3 := Arena3DScript.arena_to_world(tr_e["pos"] as Vector2)
 		var t_prog := clampf(float(tr_e["t"]) / maxf(0.04, float(tr_e["dur"])), 0.0, 1.0)
-		var ts := maxf(0.12, 1.0 - t_prog)
+		var ts := maxf(0.18, 1.0 - t_prog)
+		var tyaw := float(tr_e.get("yaw", 0.0))
 		tr_mi.visible = true
-		tr_mi.position = Vector3(tp3.x, float(tr_e.get("y", 0.78)), tp3.z)
-		tr_mi.scale = Vector3(ts, ts, ts)
-		var tcol: Color = tr_e.get("color", Color(1.0, 0.85, 0.35))
-		var tmat := ML.get_unshaded_mat("vfx_tr_" + str(tcol.to_html(false)), Color(tcol.r, tcol.g, tcol.b, 0.68), 0.68)
+		tr_mi.position = Vector3(tp3.x, float(tr_e.get("y", 0.92)), tp3.z)
+		tr_mi.rotation = Vector3(-PI * 0.5, tyaw, 0.0)
+		tr_mi.scale = Vector3(0.46 * ts, 1.25 * ts, 1.0)
+		var tcol: Color = tr_e.get("color", Color(1.0, 0.85, 0.32))
+		var tmat := _get_add_tex_mat("vfx_trq_" + str(tcol.to_html(false)), TexTrailGlow, Color(tcol.r, tcol.g, tcol.b, 0.78))
 		if tr_mi.material_override != tmat:
 			tr_mi.material_override = tmat
 
@@ -671,13 +714,14 @@ func _sync_pools() -> void:
 		_holy_ring_mesh.visible = holy_aura_radius > 5.0
 		if _holy_ring_mesh.visible:
 			var hc := Arena3DScript.arena_to_world(holy_aura_center)
-			var hr := holy_aura_radius * Arena3DScript.WORLD_SCALE
+			var hr := holy_aura_radius * Arena3DScript.WORLD_SCALE * 2.0
 			_holy_ring_mesh.position = Vector3(hc.x, 0.08, hc.z)
-			_holy_ring_mesh.scale = Vector3(hr, 1.0, hr)
-			_holy_ring_mesh.rotation.y = anim_time * 1.8
+			_holy_ring_mesh.scale = Vector3(hr, hr, 1.0)
+			_holy_ring_mesh.rotation = Vector3(-PI * 0.5, anim_time * 1.8, 0.0)
 
 	if _spirit_mesh != null:
 		_spirit_mesh.visible = spirit_active
 		if _spirit_mesh.visible:
 			var sc := Arena3DScript.arena_to_world(spirit_pos)
 			_spirit_mesh.position = Vector3(sc.x, 1.15 + sin(anim_time * 6.0) * 0.14, sc.z)
+			_spirit_mesh.scale = Vector3(0.82, 0.82, 1.0)
