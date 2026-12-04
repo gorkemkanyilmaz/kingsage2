@@ -396,7 +396,7 @@ func _run_all() -> void:
 	await process_frame
 	a2.start_run("run_archero_v3", stats_geared, 777, 4)
 	var lord_ap: AnimationPlayer = a2.lord_rig.call("get_anim_player") as AnimationPlayer
-	_check(lord_ap != null and lord_ap.has_animation("Idle") and lord_ap.has_animation("Running_A"), "20a. KayKit 3D karakter iskeleti ve AnimationPlayer gerçek animasyonlarla yüklendi")
+	_check(lord_ap != null and lord_ap.has_animation("Idle") and lord_ap.has_animation("Run"), "20a. 3D Lord karakter iskeleti ve AnimationPlayer gerçek animasyonlarla yüklendi")
 
 	# Geri sekme + hit_flash
 	a2._clear_enemies()
@@ -657,35 +657,33 @@ func _run_all() -> void:
 	modal4.queue_free()
 	await process_frame
 
-	# 30. Quaternius/KayKit 3D rigler, Hero yay/sadak/pelerin/miğfer ve animasyon doğrulaması
+	# 30. Realistic 3D Rigged Lion Knight Hero (yay/sadak/iskelet) ve onayli canavar/boss rigleri dogrulamasi
 	var RigScript := preload("res://scripts/hunt/HuntRig3D.gd")
 	var hero_rig: Node3D = RigScript.new()
 	root.add_child(hero_rig)
 	hero_rig.call("configure_lord", {})
 	var hero_meshes: Array = hero_rig.get("_model_meshes") as Array
-	var cape_vis := false
-	var helm_vis := false
-	for hm_node in hero_meshes:
-		var mi := hm_node as MeshInstance3D
-		if mi != null and mi.name == "Knight_Cape" and mi.visible:
-			cape_vis = true
-		if mi != null and mi.name == "Knight_Helmet" and mi.visible:
-			helm_vis = true
+	var hero_skel: Skeleton3D = hero_rig.get("_skeleton") as Skeleton3D
+	var hero_bones_ok := hero_skel != null and hero_skel.get_bone_count() >= 16
 	var quiver_ok := hero_rig.find_child("*quiver*", true, false) != null
 	var bow_ok := hero_rig.find_child("*Wooden_Bow*", true, false) != null
-	var hero_anim_ok := hero_rig.call("get_anim_player") != null
+	var hero_ap: AnimationPlayer = hero_rig.call("get_anim_player") as AnimationPlayer
+	var hero_anim_ok := hero_ap != null and hero_ap.has_animation("Idle") and hero_ap.has_animation("Run") and hero_ap.has_animation("Attack") and hero_ap.has_animation("Death")
 	var enemies_ok := true
-	for etype_3d in ["goblin_raider", "skeleton_warrior", "barbarian_berserker", "necromancer", "crypt_wraith", "wolf", "boss_dark_emperor"]:
+	var failed_etypes: Array = []
+	for etype_3d in ["goblin_raider", "skeleton_warrior", "goblin_archer", "flame_mage", "bone_splitter", "crypt_wraith", "wolf", "boss_iron_bastion", "boss_dread_necromancer", "boss_dark_emperor"]:
 		var erig: Node3D = RigScript.new()
 		root.add_child(erig)
 		erig.call("configure_enemy", etype_3d, false, str(etype_3d).begins_with("boss_"))
 		var em_arr: Array = erig.get("_model_meshes") as Array
-		if em_arr.is_empty() or erig.call("get_anim_player") == null:
+		var eap: AnimationPlayer = erig.call("get_anim_player") as AnimationPlayer
+		if em_arr.is_empty() or eap == null:
 			enemies_ok = false
+			failed_etypes.append(str(etype_3d))
 		erig.queue_free()
 	hero_rig.queue_free()
 	await process_frame
-	_check(cape_vis and helm_vis and quiver_ok and bow_ok and hero_anim_ok and enemies_ok, "30. 3D Knight Hero (miğfer/pelerin/sadak/yay) ve Quaternius/KayKit canavar rigleri eksiksiz yükleniyor (cape=%s helm=%s qv=%s bow=%s ha=%s en=%s)" % [cape_vis, helm_vis, quiver_ok, bow_ok, hero_anim_ok, enemies_ok])
+	_check(not hero_meshes.is_empty() and hero_bones_ok and quiver_ok and bow_ok and hero_anim_ok and enemies_ok, "30. 3D LionKnight Hero (skelet/yay/sadak/anim) ve onayli canavar/boss rigleri eksiksiz yukleniyor (meshes=%d bones=%s qv=%s bow=%s ha=%s en=%s bad=%s)" % [hero_meshes.size(), hero_bones_ok, quiver_ok, bow_ok, hero_anim_ok, enemies_ok, str(failed_etypes)])
 
 	# 31. Aktif Atıl (Dash) ve Yaylım (Volley) becerileri + ekran üzeri can çubuğu projeksiyonu
 	var act_vp := SubViewport.new()

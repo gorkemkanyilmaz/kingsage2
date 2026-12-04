@@ -7,23 +7,27 @@ const ML := preload("res://scripts/hunt/HuntMeshLibrary.gd")
 const TexGroundRing := preload("res://assets/sprites/hunt/vfx_ground_ring_glow.png")
 const TexRoyalCape := preload("res://assets/sprites/hunt/tex_royal_lion_cape.png")
 
+const UAL_ANIM_PATH := "res://assets/models/hunt/anims/UAL1_Standard.glb"
+
 const MODEL_PATHS := {
-	"Knight": "res://assets/models/hunt/chars/Knight.glb",
-	"Barbarian": "res://assets/models/hunt/chars/Barbarian.glb",
-	"Mage": "res://assets/models/hunt/chars/Mage.glb",
-	"Rogue": "res://assets/models/hunt/chars/Rogue.glb",
-	"Rogue_Hooded": "res://assets/models/hunt/chars/Rogue_Hooded.glb",
-	"Skeleton_Warrior": "res://assets/models/hunt/chars/Skeleton_Warrior.glb",
-	"Skeleton_Minion": "res://assets/models/hunt/chars/Skeleton_Minion.glb",
-	"Skeleton_Rogue": "res://assets/models/hunt/chars/Skeleton_Rogue.glb",
-	"Skeleton_Mage": "res://assets/models/hunt/chars/Skeleton_Mage.glb",
-	"Goblin": "res://assets/models/hunt/monsters/Goblin.glb",
-	"Orc": "res://assets/models/hunt/monsters/Orc.glb",
-	"Orc_Enemy": "res://assets/models/hunt/monsters/Orc_Enemy.glb",
-	"Demon": "res://assets/models/hunt/monsters/Demon.glb",
-	"Demon_Horned": "res://assets/models/hunt/monsters/Demon_Horned.glb",
-	"Blue_Demon": "res://assets/models/hunt/monsters/Blue_Demon.glb",
+	"Lord_LionKnight": "res://assets/models/hunt/chars/Lord_LionKnight.glb",
+	"Boss_VikingWarlord": "res://assets/models/hunt/chars/Boss_VikingWarlord.glb",
+	"Boss_ArcaneWizard": "res://assets/models/hunt/chars/Boss_ArcaneWizard.glb",
+	"Orc_Male": "res://assets/models/hunt/monsters/Orc_Male.glb",
+	"Elf_Female": "res://assets/models/hunt/monsters/Elf_Female.glb",
+	"Puglin": "res://assets/models/hunt/monsters/Puglin.glb",
+	"Imp": "res://assets/models/hunt/monsters/Imp.glb",
+	"Dragon": "res://assets/models/hunt/monsters/Dragon.glb",
+	"Spider": "res://assets/models/hunt/monsters/Spider.glb",
+	"Snake_Angry": "res://assets/models/hunt/monsters/Snake_Angry.glb",
+	"Bat": "res://assets/models/hunt/monsters/Bat.glb",
 	"Wolf": "res://assets/models/hunt/monsters/Wolf.glb",
+}
+
+const OUTFIT_PATHS := {
+	"Male_Ranger": "res://assets/models/hunt/outfits/Male_Ranger.glb",
+	"Male_Peasant": "res://assets/models/hunt/outfits/Male_Peasant.glb",
+	"Female_Peasant": "res://assets/models/hunt/outfits/Female_Peasant.glb",
 }
 
 const WEAPON_PATHS := {
@@ -40,7 +44,9 @@ const WEAPON_PATHS := {
 }
 
 static var _scene_cache: Dictionary = {}
+static var _outfit_cache: Dictionary = {}
 static var _weapon_cache: Dictionary = {}
+static var _ual_lib_cache: AnimationLibrary = null
 static var _overlay_mats: Dictionary = {}
 
 var is_lord: bool = true
@@ -89,11 +95,45 @@ var shield_aura_mesh: MeshInstance3D
 static func _get_scene(key: String) -> PackedScene:
 	if _scene_cache.has(key):
 		return _scene_cache[key] as PackedScene
-	var path := str(MODEL_PATHS.get(key, MODEL_PATHS["Knight"]))
+	var path := str(MODEL_PATHS.get(key, MODEL_PATHS["Lord_LionKnight"]))
 	var ps := load(path) as PackedScene
 	if ps != null:
 		_scene_cache[key] = ps
 	return ps
+
+
+static func _get_outfit_scene(key: String) -> PackedScene:
+	if _outfit_cache.has(key):
+		return _outfit_cache[key] as PackedScene
+	var path := str(OUTFIT_PATHS.get(key, ""))
+	if path.is_empty():
+		return null
+	var ps := load(path) as PackedScene
+	if ps != null:
+		_outfit_cache[key] = ps
+	return ps
+
+
+static func _get_ual_library() -> AnimationLibrary:
+	if _ual_lib_cache != null:
+		return _ual_lib_cache
+	var ps := load(UAL_ANIM_PATH) as PackedScene
+	if ps == null:
+		return null
+	var tmp := ps.instantiate()
+	var ap: AnimationPlayer = null
+	if tmp is AnimationPlayer:
+		ap = tmp as AnimationPlayer
+	else:
+		var found := tmp.find_children("*", "AnimationPlayer", true, false)
+		if not found.is_empty():
+			ap = found[0] as AnimationPlayer
+	if ap != null:
+		var lib := ap.get_animation_library("")
+		if lib != null:
+			_ual_lib_cache = lib.duplicate() as AnimationLibrary
+	tmp.queue_free()
+	return _ual_lib_cache
 
 
 static func _get_weapon_scene(key: String) -> PackedScene:
@@ -202,7 +242,7 @@ func _attach_weapon_to_bone(bone_name: String, weapon_key: String, rot_deg: Vect
 	if ps == null:
 		return
 	var ba := BoneAttachment3D.new()
-	ba.name = "WeaponAttach_" + bone_name + "_" + weapon_key
+	ba.name = "WeaponAttach_" + bone_name.replace(".", "_") + "_" + weapon_key
 	ba.bone_name = bone_name
 	_skeleton.add_child(ba)
 	var w_inst := ps.instantiate() as Node3D
@@ -213,6 +253,72 @@ func _attach_weapon_to_bone(bone_name: String, weapon_key: String, rot_deg: Vect
 	if override_mat != null:
 		_apply_override_recursive(w_inst, override_mat)
 	_collect_model_nodes(w_inst)
+
+
+func _attach_weapon_any_bone(bone_candidates: Array, weapon_key: String, rot_deg: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE, pos_offset: Vector3 = Vector3.ZERO, override_mat: Material = null) -> void:
+	if _skeleton == null:
+		return
+	for b_raw in bone_candidates:
+		var bname := str(b_raw)
+		if _skeleton.find_bone(bname) >= 0:
+			_attach_weapon_to_bone(bname, weapon_key, rot_deg, scl, pos_offset, override_mat)
+			return
+
+
+func _attach_outfit(outfit_key: String) -> void:
+	if _skeleton == null or outfit_key.is_empty():
+		return
+	var ps := _get_outfit_scene(outfit_key)
+	if ps == null:
+		return
+	var tmp := ps.instantiate()
+	var meshes := tmp.find_children("*", "MeshInstance3D", true, false)
+	for m_raw in meshes:
+		var mi := m_raw as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var dup := MeshInstance3D.new()
+		dup.name = "Outfit_" + mi.name
+		dup.mesh = mi.mesh
+		dup.skeleton = NodePath("..")
+		dup.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (is_lord or is_boss or is_elite) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_skeleton.add_child(dup)
+		_model_meshes.append(dup)
+	tmp.queue_free()
+
+
+func _bind_ual_animations() -> void:
+	if _skeleton == null or model_root == null:
+		return
+	var base_lib := _get_ual_library()
+	if base_lib == null:
+		return
+	var skel_parent: Node = _skeleton.get_parent()
+	if skel_parent == null:
+		skel_parent = model_root
+	if _anim_player == null:
+		_anim_player = AnimationPlayer.new()
+		_anim_player.name = "UALAnimPlayer"
+		skel_parent.add_child(_anim_player)
+	_anim_player.root_node = _anim_player.get_path_to(skel_parent)
+	var skel_name := str(_skeleton.name)
+	var remapped := AnimationLibrary.new()
+	for anim_name in base_lib.get_animation_list():
+		var src_anim := base_lib.get_animation(anim_name)
+		if src_anim == null:
+			continue
+		var dst_anim := src_anim.duplicate() as Animation
+		for t_i in range(dst_anim.get_track_count()):
+			var tp := str(dst_anim.track_get_path(t_i))
+			var colon := tp.find(":")
+			if colon >= 0:
+				var bone_sub := tp.substr(colon + 1)
+				dst_anim.track_set_path(t_i, NodePath(skel_name + ":" + bone_sub))
+		remapped.add_animation(anim_name, dst_anim)
+	if _anim_player.has_animation_library(""):
+		_anim_player.remove_animation_library("")
+	_anim_player.add_animation_library("", remapped)
+	_ensure_looping_anims()
 
 
 func _apply_override_recursive(n: Node, mat: Material) -> void:
@@ -243,7 +349,7 @@ func _ensure_looping_anims() -> void:
 		return
 	for aname in _anim_player.get_animation_list():
 		var low := str(aname).to_lower()
-		if "idle" in low or "run" in low or "walk" in low or "gallop" in low or "flying" in low:
+		if "idle" in low or "run" in low or "walk" in low or "jog" in low or "sprint" in low or "gallop" in low or "flying" in low:
 			var anim := _anim_player.get_animation(aname)
 			if anim != null:
 				anim.loop_mode = Animation.LOOP_LINEAR
@@ -297,59 +403,24 @@ func configure_lord(gear: Dictionary) -> void:
 	_model_yaw_offset = 0.0
 	_base_overlay_mat = null
 	visual_gear = gear.duplicate(true)
-	_mount_kaykit_model("Knight", 0.90, 0.54)
+	_mount_kaykit_model("Lord_LionKnight", 1.16, 0.56)
 
 	var sw_inf: Dictionary = gear.get("sword", {}) as Dictionary
-	var sh_inf: Dictionary = gear.get("shield", {}) as Dictionary
-	var hm_inf: Dictionary = gear.get("helmet", {}) as Dictionary
-	var ch_inf: Dictionary = gear.get("chest", {}) as Dictionary
+	var has_sword := bool(sw_inf.get("equipped", false))
 	var acc_cnt: int = int(gear.get("accessories_count", 0))
 
-	var has_sword := bool(sw_inf.get("equipped", false))
-	var has_shield := bool(sh_inf.get("equipped", false))
-	var has_helm := bool(hm_inf.get("equipped", false))
-
-	var knight_toggles: Array[String] = [
-		"1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield",
-		"1H_Sword", "2H_Sword", "Knight_Helmet", "Knight_Cape",
-	]
-	# Altın aslanlı kızıl pelerin ve şövalye miğferi her zaman kahraman siluetini taşır
-	var keep: Array[String] = ["Knight_Cape", "Knight_Helmet"]
-	if has_sword:
-		var sw_rar := str(sw_inf.get("rarity", "common"))
-		var sw_plus := int(sw_inf.get("plus", 0))
-		keep.append("2H_Sword" if (sw_rar == "rare" or sw_plus >= 5) else "1H_Sword")
-	if has_shield:
-		var sh_rar := str(sh_inf.get("rarity", "common"))
-		if sh_rar == "rare":
-			keep.append("Spike_Shield")
-		elif sh_rar == "uncommon":
-			keep.append("Badge_Shield")
-		else:
-			keep.append("Round_Shield")
-	_set_mesh_visibility(keep, knight_toggles)
-
-	# Kahraman pelerinine altın aslan armalı kızıl kadife doku uygula
-	var cape_mat := StandardMaterial3D.new()
-	cape_mat.albedo_texture = TexRoyalCape
-	cape_mat.roughness = 0.78
-	cape_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for mi in _model_meshes:
-		if mi.name == "Knight_Cape":
-			mi.material_override = cape_mat
-
-	# Sırtına gerçek KayKit ok sadağı (quiver) ve eline altın dokulu Quaternius Yay (Wooden_Bow) tak
-	_attach_weapon_to_bone("chest", "quiver", Vector3(8.0, 180.0, -18.0), Vector3(0.88, 0.88, 0.88), Vector3(0.10, 0.14, -0.26))
+	# Sırtına gerçek ok sadağı (quiver) ve sol eline altın dokulu Yay (Wooden_Bow) tak
+	_attach_weapon_any_bone(["Chest", "spine_03", "chest"], "quiver", Vector3(10.0, 180.0, -22.0), Vector3(0.64, 0.64, 0.64), Vector3(0.08, 0.14, -0.32))
 	var bow_gold := StandardMaterial3D.new()
 	bow_gold.albedo_color = Color(0.98, 0.74, 0.24)
 	bow_gold.metallic = 0.65
 	bow_gold.roughness = 0.30
 	bow_gold.emission_enabled = true
 	bow_gold.emission = Color(0.85, 0.52, 0.10)
-	bow_gold.emission_energy_multiplier = 0.55
-	_attach_weapon_to_bone("handslot.l", "Wooden_Bow", Vector3(0.0, 90.0, 0.0), Vector3(0.68, 0.68, 0.68), Vector3(0.0, 0.08, 0.05), bow_gold)
+	bow_gold.emission_energy_multiplier = 0.45
+	_attach_weapon_any_bone(["Hand.L", "hand_l", "handslot.l"], "Wooden_Bow", Vector3(-15.0, 110.0, -18.0), Vector3(0.62, 0.62, 0.62), Vector3(0.10, 0.02, 0.12), bow_gold)
 
-	# Kahraman zemin enerji halkası (referans görsellerdeki cam-göbeği/altın parlayan halka)
+	# Kahraman zemin enerji halkası
 	var ring_col := Color(0.84, 0.52, 1.0, 0.90) if (has_sword and str(sw_inf.get("rarity", "")) == "rare") else (Color(0.32, 0.96, 0.64, 0.88) if acc_cnt > 0 else Color(0.34, 0.88, 1.0, 0.88))
 	aura_ring = _make_ring_quad(0.95, ring_col)
 
@@ -357,8 +428,8 @@ func configure_lord(gear: Dictionary) -> void:
 	shield_aura_mesh.position.y = 0.12
 	shield_aura_mesh.visible = false
 
-	_attack_anim_name = _pick_first_anim(["1H_Ranged_Shoot", "Throw", "1H_Melee_Attack_Slice_Diagonal"])
-	_special_anim_name = _pick_first_anim(["Spellcast_Shoot", "Cheer"])
+	_attack_anim_name = _pick_first_anim(["Attack", "Sword_Attack"])
+	_special_anim_name = _pick_first_anim(["Special", "Attack"])
 	set_anim("idle", true)
 
 
@@ -367,30 +438,32 @@ func configure_enemy(etype: String, elite: bool = false, boss: bool = false) -> 
 	enemy_type = etype
 	is_elite = elite
 	is_boss = boss
-	is_flying = etype in ["crypt_wraith", "laser_wraith"]
+	is_flying = etype in ["crypt_wraith", "laser_wraith", "boss_inferno_lord", "boss_dark_emperor", "dark_knight"]
 
 	var cfg := _resolve_enemy_visual(etype, elite, boss)
-	var mkey: String = str(cfg.get("model", "Skeleton_Warrior"))
-	var scl: float = float(cfg.get("scale", 0.90))
+	var mkey: String = str(cfg.get("model", "Puglin"))
+	var scl: float = float(cfg.get("scale", 0.95))
 	_model_yaw_offset = float(cfg.get("yaw_offset", 0.0))
-	var sh_r: float = 0.95 if boss else (0.72 if scl >= 1.05 else 0.46)
+	var sh_r: float = 0.95 if boss else (0.72 if scl >= 1.08 else 0.48)
 	_base_overlay_mat = cfg.get("overlay", null) as Material
 	_mount_kaykit_model(mkey, scl, sh_r)
 
-	var keep: Array = cfg.get("keep_meshes", []) as Array
-	var pool: Array = cfg.get("pool_meshes", []) as Array
-	if not pool.is_empty():
-		_set_mesh_visibility(keep, pool)
+	var outfit_key := str(cfg.get("outfit", ""))
+	if not outfit_key.is_empty():
+		_attach_outfit(outfit_key)
+
+	if bool(cfg.get("use_ual", false)):
+		_bind_ual_animations()
 
 	var r_weap := str(cfg.get("r_weapon", ""))
 	var l_weap := str(cfg.get("l_weapon", ""))
 	if not r_weap.is_empty():
-		_attach_weapon_to_bone("handslot.r", r_weap, Vector3(90.0, 0.0, 0.0) if r_weap == "Skeleton_Crossbow" else Vector3.ZERO)
+		_attach_weapon_any_bone(["Hand.R", "hand_r", "handslot.r"], r_weap, Vector3(90.0, 0.0, 0.0) if r_weap == "Skeleton_Crossbow" else Vector3.ZERO, Vector3(0.55, 0.55, 0.55))
 	if not l_weap.is_empty():
-		_attach_weapon_to_bone("handslot.l", l_weap, Vector3(0.0, 90.0, 0.0) if "Shield" in l_weap else Vector3.ZERO)
+		_attach_weapon_any_bone(["Hand.L", "hand_l", "handslot.l"], l_weap, Vector3(0.0, 90.0, 0.0) if ("Shield" in l_weap or "Bow" in l_weap) else Vector3.ZERO, Vector3(0.55, 0.55, 0.55))
 
-	_attack_anim_name = _pick_first_anim(cfg.get("attack_anims", ["1H_Melee_Attack_Slice_Diagonal", "Attack", "Punch", "Weapon", "Throw"]))
-	_special_anim_name = _pick_first_anim(cfg.get("special_anims", ["Spellcast_Shoot", "Attack", "Punch", "Taunt", "Cheer"]))
+	_attack_anim_name = _pick_first_anim(cfg.get("attack_anims", ["Attack", "Sword_Attack", "Punch_Cross", "Spell_Simple_Shoot", "Dragon_Attack"]))
+	_special_anim_name = _pick_first_anim(cfg.get("special_anims", ["Special", "Spell_Simple_Shoot", "Sword_Attack", "Dragon_Attack2"]))
 
 	if boss or elite:
 		var rc: Color = cfg.get("ring_color", Color(1.0, 0.24, 0.22, 0.88) if boss else Color(1.0, 0.72, 0.22, 0.80))
@@ -405,75 +478,70 @@ func configure_enemy(etype: String, elite: bool = false, boss: bool = false) -> 
 
 
 func _resolve_enemy_visual(etype: String, elite: bool, boss: bool) -> Dictionary:
-	var rogue_pool: Array[String] = ["Knife_Offhand", "1H_Crossbow", "2H_Crossbow", "Knife", "Throwable", "Rogue_Cape"]
-	var barb_pool: Array[String] = ["1H_Axe_Offhand", "Barbarian_Round_Shield", "1H_Axe", "2H_Axe", "Mug", "Barbarian_Hat", "Barbarian_Cape"]
-	var mage_pool: Array[String] = ["Spellbook", "Spellbook_open", "1H_Wand", "2H_Staff", "Mage_Hat", "Mage_Cape"]
-	var knight_pool: Array[String] = ["1H_Sword_Offhand", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "1H_Sword", "2H_Sword", "Knight_Helmet", "Knight_Cape"]
-
 	match etype:
 		"goblin_raider":
-			return {"model": "Orc", "scale": 0.44, "attack_anims": ["Weapon", "Punch", "Run"]}
+			return {"model": "Puglin", "scale": 0.92, "use_ual": true, "attack_anims": ["Punch_Cross", "Punch_Jab", "Sword_Attack"]}
 		"skeleton_warrior":
-			return {"model": "Skeleton_Warrior", "scale": 0.80, "r_weapon": "Skeleton_Blade", "l_weapon": "Skeleton_Shield_Large_A", "attack_anims": ["1H_Melee_Attack_Slice_Diagonal", "1H_Melee_Attack_Chop"]}
+			return {"model": "Orc_Male", "outfit": "Male_Ranger", "scale": 0.96, "use_ual": true, "r_weapon": "Skeleton_Blade", "attack_anims": ["Sword_Attack", "Punch_Cross"]}
 		"armored_knight":
-			return {"model": "Knight", "scale": 0.88, "pool_meshes": knight_pool, "keep_meshes": ["1H_Sword", "Rectangle_Shield", "Knight_Helmet"] as Array[String], "attack_anims": ["1H_Melee_Attack_Slice_Diagonal"]}
+			return {"model": "Orc_Male", "outfit": "Male_Ranger", "scale": 1.04, "use_ual": true, "r_weapon": "Skeleton_Blade", "l_weapon": "Skeleton_Shield_Large_A", "attack_anims": ["Sword_Attack"]}
 		"armored_guard":
-			return {"model": "Knight", "scale": 0.96, "pool_meshes": knight_pool, "keep_meshes": ["1H_Sword", "Spike_Shield", "Knight_Helmet", "Knight_Cape"] as Array[String], "attack_anims": ["1H_Melee_Attack_Chop"]}
+			return {"model": "Boss_VikingWarlord", "scale": 1.02, "attack_anims": ["Attack", "Special"]}
 		"barbarian_berserker":
-			return {"model": "Orc", "scale": 0.62, "attack_anims": ["Weapon", "Punch"]}
+			return {"model": "Orc_Male", "outfit": "Male_Peasant", "scale": 1.08, "use_ual": true, "r_weapon": "axe_1handed", "attack_anims": ["Sword_Attack", "Punch_Cross"]}
 		"wolf":
 			return {"model": "Wolf", "scale": 0.48, "attack_anims": ["Attack", "Gallop"]}
 		"goblin_archer":
-			return {"model": "Skeleton_Rogue", "scale": 0.78, "r_weapon": "Skeleton_Crossbow", "attack_anims": ["2H_Ranged_Shoot", "1H_Ranged_Shoot"]}
+			return {"model": "Elf_Female", "outfit": "Female_Peasant", "scale": 0.94, "use_ual": true, "l_weapon": "Wooden_Bow", "attack_anims": ["Pistol_Shoot", "Spell_Simple_Shoot"]}
 		"skeleton_spearman":
-			return {"model": "Skeleton_Rogue", "scale": 0.80, "r_weapon": "Skeleton_Crossbow", "attack_anims": ["2H_Ranged_Shoot", "1H_Ranged_Shoot"]}
+			return {"model": "Elf_Female", "outfit": "Female_Peasant", "scale": 0.96, "use_ual": true, "r_weapon": "Skeleton_Crossbow", "attack_anims": ["Pistol_Shoot", "Sword_Attack"]}
 		"bomber_goblin":
-			return {"model": "Orc", "scale": 0.46, "attack_anims": ["Weapon", "Jump"]}
+			return {"model": "Puglin", "scale": 0.94, "use_ual": true, "r_weapon": "smokebomb", "attack_anims": ["Punch_Jab", "Punch_Cross"]}
 		"dark_mage":
-			return {"model": "Mage", "scale": 0.82, "pool_meshes": mage_pool, "keep_meshes": ["2H_Staff", "Mage_Hat", "Mage_Cape"] as Array[String], "attack_anims": ["Spellcast_Shoot"]}
+			return {"model": "Boss_ArcaneWizard", "scale": 0.94, "attack_anims": ["Attack", "Special"]}
 		"necromancer":
-			return {"model": "Skeleton_Mage", "scale": 0.82, "r_weapon": "Skeleton_Staff", "attack_anims": ["Spellcast_Summon", "Spellcast_Shoot"]}
+			return {"model": "Boss_ArcaneWizard", "scale": 0.98, "attack_anims": ["Special", "Attack"]}
 		"flame_mage":
-			return {"model": "Mage", "scale": 0.82, "pool_meshes": mage_pool, "keep_meshes": ["1H_Wand", "Spellbook_open", "Mage_Hat", "Mage_Cape"] as Array[String], "attack_anims": ["Spellcast_Shoot"]}
+			return {"model": "Imp", "scale": 0.98, "use_ual": true, "attack_anims": ["Spell_Simple_Shoot", "Punch_Cross"]}
 		"troll":
-			return {"model": "Orc", "scale": 0.72, "attack_anims": ["Weapon", "Punch"]}
+			return {"model": "Orc_Male", "outfit": "Male_Peasant", "scale": 1.24, "use_ual": true, "r_weapon": "axe_1handed", "attack_anims": ["Sword_Attack", "Punch_Cross"]}
 		"shadow_assassin":
-			return {"model": "Rogue_Hooded", "scale": 0.82, "pool_meshes": rogue_pool, "keep_meshes": ["Knife", "Knife_Offhand", "Rogue_Cape"] as Array[String], "attack_anims": ["Dualwield_Melee_Attack_Stab", "1H_Melee_Attack_Stab"]}
+			return {"model": "Elf_Female", "outfit": "Female_Peasant", "scale": 0.96, "use_ual": true, "r_weapon": "dagger", "l_weapon": "dagger", "attack_anims": ["Sword_Attack", "Punch_Jab"]}
 		"bone_splitter":
-			return {"model": "Skeleton_Minion", "scale": 0.84, "r_weapon": "Skeleton_Axe", "attack_anims": ["1H_Melee_Attack_Chop"]}
+			return {"model": "Spider", "scale": 0.56, "attack_anims": ["Attack"]}
 		"mini_skeleton":
-			return {"model": "Skeleton_Minion", "scale": 0.60, "r_weapon": "dagger", "attack_anims": ["1H_Melee_Attack_Stab", "Unarmed_Melee_Attack_Punch_A"]}
+			return {"model": "Snake_Angry", "scale": 0.42, "attack_anims": ["Attack"]}
 		"crypt_wraith":
-			return {"model": "Demon_Horned", "scale": 0.56, "attack_anims": ["Headbutt", "Punch"]}
+			return {"model": "Bat", "scale": 0.46, "attack_anims": ["Attack", "Flying"]}
 		"laser_wraith":
-			return {"model": "Mage", "scale": 0.82, "pool_meshes": mage_pool, "keep_meshes": ["2H_Staff", "Mage_Cape"] as Array[String], "attack_anims": ["Spellcast_Long", "Spellcast_Shoot"]}
+			return {"model": "Imp", "scale": 1.00, "use_ual": true, "attack_anims": ["Spell_Simple_Shoot", "Punch_Cross"]}
 		"scythe_mage":
-			return {"model": "Skeleton_Mage", "scale": 0.82, "r_weapon": "Skeleton_Staff", "attack_anims": ["Throw", "Spellcast_Shoot"]}
+			return {"model": "Snake_Angry", "scale": 0.52, "attack_anims": ["Attack"]}
 		"frost_bomber":
-			return {"model": "Skeleton_Rogue", "scale": 0.80, "r_weapon": "smokebomb", "attack_anims": ["Throw"]}
+			return {"model": "Imp", "scale": 0.92, "use_ual": true, "r_weapon": "smokebomb", "attack_anims": ["Spell_Simple_Shoot", "Punch_Jab"]}
 		# --- 10 Chapter Bosses + Legacy dark_knight ---
 		"boss_skeleton_commander":
-			return {"model": "Skeleton_Warrior", "scale": 1.24, "r_weapon": "Skeleton_Blade", "l_weapon": "Skeleton_Shield_Large_A", "attack_anims": ["2H_Melee_Attack_Chop", "1H_Melee_Attack_Slice_Diagonal"], "ring_color": Color(1.0, 0.60, 0.22, 0.90)}
+			return {"model": "Boss_VikingWarlord", "scale": 1.32, "attack_anims": ["Attack", "Special"], "ring_color": Color(1.0, 0.60, 0.22, 0.90)}
 		"boss_bone_broodlord":
-			return {"model": "Orc", "scale": 0.82, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(0.34, 0.96, 0.48, 0.90)}
+			return {"model": "Orc_Male", "outfit": "Male_Ranger", "scale": 1.36, "use_ual": true, "r_weapon": "axe_1handed", "attack_anims": ["Sword_Attack", "Punch_Cross"], "ring_color": Color(0.34, 0.96, 0.48, 0.90)}
 		"boss_crimson_warchief":
-			return {"model": "Demon", "scale": 0.62, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(1.0, 0.28, 0.24, 0.92)}
+			return {"model": "Imp", "scale": 1.34, "use_ual": true, "attack_anims": ["Punch_Cross", "Spell_Simple_Shoot"], "ring_color": Color(1.0, 0.28, 0.24, 0.92)}
 		"boss_scythe_archmage":
-			return {"model": "Skeleton_Mage", "scale": 1.24, "r_weapon": "Skeleton_Staff", "attack_anims": ["Spellcast_Shoot", "Throw"], "ring_color": Color(0.42, 0.88, 1.0, 0.90)}
+			return {"model": "Boss_ArcaneWizard", "scale": 1.30, "attack_anims": ["Attack", "Special"], "ring_color": Color(0.42, 0.88, 1.0, 0.90)}
 		"boss_iron_bastion":
-			return {"model": "Knight", "scale": 1.28, "pool_meshes": knight_pool, "keep_meshes": ["2H_Sword", "Spike_Shield", "Knight_Helmet", "Knight_Cape"] as Array[String], "attack_anims": ["2H_Melee_Attack_Chop"], "ring_color": Color(0.98, 0.82, 0.34, 0.90)}
+			return {"model": "Boss_VikingWarlord", "scale": 1.38, "attack_anims": ["Attack", "Special"], "ring_color": Color(0.98, 0.82, 0.34, 0.90)}
 		"boss_dread_necromancer":
-			return {"model": "Skeleton_Mage", "scale": 1.26, "r_weapon": "Skeleton_Staff", "attack_anims": ["Spellcast_Summon", "Spellcast_Shoot"], "ring_color": Color(0.32, 0.96, 0.62, 0.90)}
+			return {"model": "Boss_ArcaneWizard", "scale": 1.34, "attack_anims": ["Special", "Attack"], "ring_color": Color(0.32, 0.96, 0.62, 0.90)}
 		"boss_shadow_sovereign":
-			return {"model": "Rogue_Hooded", "scale": 1.22, "pool_meshes": rogue_pool, "keep_meshes": ["Knife", "Knife_Offhand", "Rogue_Cape"] as Array[String], "attack_anims": ["Dualwield_Melee_Attack_Chop", "Throw"], "ring_color": Color(0.74, 0.38, 1.0, 0.92)}
+			return {"model": "Elf_Female", "outfit": "Female_Peasant", "scale": 1.28, "use_ual": true, "r_weapon": "Skeleton_Blade", "attack_anims": ["Sword_Attack", "Spell_Simple_Shoot"], "ring_color": Color(0.74, 0.38, 1.0, 0.92)}
 		"boss_inferno_lord":
-			return {"model": "Demon", "scale": 0.66, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(1.0, 0.44, 0.18, 0.94)}
+			return {"model": "Dragon", "scale": 0.68, "attack_anims": ["Dragon_Attack", "Dragon_Attack2"], "ring_color": Color(1.0, 0.44, 0.18, 0.94)}
 		"boss_frost_knight":
-			return {"model": "Blue_Demon", "scale": 0.56, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(0.45, 0.92, 1.0, 0.94)}
+			return {"model": "Boss_VikingWarlord", "scale": 1.36, "attack_anims": ["Attack", "Special"], "ring_color": Color(0.45, 0.92, 1.0, 0.94)}
 		"boss_dark_emperor", "dark_knight":
-			return {"model": "Demon", "scale": 0.68, "attack_anims": ["Weapon", "Punch"], "ring_color": Color(1.0, 0.24, 0.32, 0.96)}
+			return {"model": "Dragon", "scale": 0.72, "attack_anims": ["Dragon_Attack", "Dragon_Attack2"], "ring_color": Color(1.0, 0.24, 0.32, 0.96)}
 		_:
-			return {"model": "Orc", "scale": 0.56 if elite else (0.76 if boss else 0.44), "attack_anims": ["Weapon", "Punch", "1H_Melee_Attack_Slice_Diagonal"]}
+			return {"model": "Puglin", "scale": 1.08 if elite else (1.30 if boss else 0.92), "use_ual": true, "attack_anims": ["Punch_Cross", "Sword_Attack"]}
 
 
 func trigger_hit_flash(is_crit: bool = false) -> void:
@@ -518,27 +586,27 @@ func set_anim(state_name: String, force_reset: bool = false) -> void:
 		return
 	match state_name:
 		"walk":
-			var w := _pick_first_anim(["Running_A", "Gallop", "Run", "Walking_A", "Walk", "Fast_Flying"])
+			var w := _pick_first_anim(["Run", "Jog_Fwd_Loop", "Running_A", "Dragon_Flying", "Gallop", "Walking_A", "Walk", "Fast_Flying"])
 			_play_clip(w, 0.08, 1.15 if not is_boss else 0.95)
 		"attack":
 			if force_reset:
 				_anim_player.stop()
-			_play_clip(_attack_anim_name, 0.05, 1.95 if is_lord else 1.45)
+			_play_clip(_attack_anim_name, 0.05, 1.65 if is_lord else 1.35)
 		"special":
 			if force_reset:
 				_anim_player.stop()
-			_play_clip(_special_anim_name, 0.06, 1.35)
+			_play_clip(_special_anim_name, 0.06, 1.25)
 		"hit":
 			if force_reset:
 				_anim_player.stop()
-			var h := _pick_first_anim(["Hit_A", "Hit_B", "HitReact", "HitRecieve", "Idle_HitReact_Left"])
-			_play_clip(h, 0.04, 1.5)
+			var h := _pick_first_anim(["Hit", "Hit_Chest", "Hit_A", "Hit_B", "Dragon_Hit", "HitReact"])
+			_play_clip(h, 0.04, 1.45)
 		"death":
-			_play_clip(_pick_first_anim(["Death_A", "Death"]), 0.06, 1.25)
+			_play_clip(_pick_first_anim(["Death", "Death01", "Death_A", "Dragon_Death"]), 0.06, 1.25)
 		"victory":
-			_play_clip(_pick_first_anim(["Cheer", "Yes", "Idle"]), 0.10, 1.0)
+			_play_clip(_pick_first_anim(["Special", "Idle", "Idle_Loop", "Cheer"]), 0.10, 1.0)
 		_:
-			_play_clip(_pick_first_anim(["Idle", "Flying_Idle"]), 0.10, 1.0)
+			_play_clip(_pick_first_anim(["Idle", "Idle_Loop", "Sword_Idle", "Dragon_Flying", "Flying_Idle"]), 0.10, 1.0)
 
 
 func step(delta: float) -> void:
