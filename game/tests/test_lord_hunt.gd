@@ -400,7 +400,7 @@ func _run_all() -> void:
 
 	# Geri sekme + hit_flash
 	a2._clear_enemies()
-	var split_en: Dictionary = a2.spawn_enemy("bone_splitter", Vector2(460, 320), false)
+	var split_en: Dictionary = a2.spawn_enemy("bone_splitter", Vector2(460, 640), false)
 	var pre_y: float = float((split_en["pos"] as Vector2).y)
 	a2._on_player_projectile_hit_enemy({"damage": 25.0, "vel": Vector2.UP * 500.0}, split_en)
 	var flash_now: float = float(split_en["rig"].get("hit_flash"))
@@ -812,10 +812,23 @@ func _run_all() -> void:
 		and pos_g34.x >= 48.0 and pos_g34.y >= 52.0
 		and lord_c34.x >= 72.0 and lord_c34.y <= LordHuntModelScript.ARENA_HEIGHT - 78.0
 	)
+	var vp34 := cam34.get_viewport() if cam34 != null else null
+	var vs34 := vp34.get_visible_rect().size if vp34 != null else Vector2(1080.0, 1920.0)
+	var en_r34: Dictionary = a34.spawn_enemy("flame_mage", Vector2(1300.0, 1100.0), false)
+	var lord_scr34: Vector2 = a34.call("_resolve_arena_and_pillars", Vector2(-300.0, 1100.0), 24.0, true) as Vector2
+	var pos_r34: Vector2 = en_r34.get("pos", Vector2.ZERO) as Vector2
+	var Arena34 := preload("res://scripts/hunt/HuntArena3D.gd")
+	var sp_l34: Vector2 = cam34.unproject_position(Arena34.arena_to_world(lord_scr34)) if cam34 != null else Vector2.ZERO
+	var sp_r34: Vector2 = cam34.unproject_position(Arena34.arena_to_world(pos_r34)) if cam34 != null else Vector2.ZERO
+	var screen_ok := (
+		cam34 != null and vs34.x > 0.0
+		and sp_l34.x >= 0.0 and sp_l34.x <= vs34.x and sp_l34.y >= 0.0 and sp_l34.y <= vs34.y
+		and sp_r34.x >= 0.0 and sp_r34.x <= vs34.x and sp_r34.y >= 0.0 and sp_r34.y <= vs34.y
+	)
 	a34.stop_run()
 	a34.queue_free()
 	await process_frame
-	_check(keep_w_ok and bounds_ok, "34. Kamera KEEP_WIDTH modunda ve Lord/ucan-yer canavarlari duvar/ekran icinde tutuluyor")
+	_check(keep_w_ok and bounds_ok and screen_ok, "34. Kamera KEEP_WIDTH yakın kadrajda ve Lord/canavarlar hem duvar hem ekran icinde tutuluyor")
 
 	# 35. Tamamlanan bolumun tekrar acilmamasi, sonraki bolume otomatik gecis ve UAL/material paylasim cache
 	var ld35: Dictionary = lm.call("ensure_lord_state")

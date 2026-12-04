@@ -312,10 +312,15 @@ func _bind_ual_animations() -> void:
 	if remapped == null:
 		remapped = AnimationLibrary.new()
 		var needed := {
+			"Idle": true,
 			"Idle_Loop": true,
+			"Jog_Fwd": true,
 			"Jog_Fwd_Loop": true,
+			"Walk": true,
 			"Walk_Loop": true,
+			"Sprint": true,
 			"Sprint_Loop": true,
+			"Sword_Idle": true,
 			"Sword_Attack": true,
 			"Spell_Simple_Shoot": true,
 			"Hit_Chest": true,
@@ -618,7 +623,7 @@ func set_anim(state_name: String, force_reset: bool = false) -> void:
 		return
 	match state_name:
 		"walk":
-			var w := _pick_first_anim(["Run", "Jog_Fwd_Loop", "Running_A", "Dragon_Flying", "Gallop", "Walking_A", "Walk", "Fast_Flying"])
+			var w := _pick_first_anim(["Run", "Jog_Fwd", "Jog_Fwd_Loop", "Running_A", "Dragon_Flying", "Gallop", "Walking_A", "Walk", "Fast_Flying"])
 			_play_clip(w, 0.08, 1.15 if not is_boss else 0.95)
 		"attack":
 			if force_reset:

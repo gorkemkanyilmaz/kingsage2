@@ -104,6 +104,13 @@ static func arena_to_world(pos2d: Vector2) -> Vector3:
 	)
 
 
+static func world_to_arena(wp: Vector3) -> Vector2:
+	return Vector2(
+		wp.x / WORLD_SCALE + LordHuntModelScript.ARENA_WIDTH * 0.5,
+		wp.z / WORLD_SCALE + LordHuntModelScript.ARENA_HEIGHT * 0.5
+	)
+
+
 func _ready() -> void:
 	_setup_lighting_and_camera()
 
@@ -138,14 +145,14 @@ func _setup_lighting_and_camera() -> void:
 
 	camera = Camera3D.new()
 	camera.name = "ArcheroCamera3D"
-	# KEEP_WIDTH sayesinde iPhone 19.5:9 ve 16:9 cihazlarda yan duvarlar + tum sahne hep kadrajda kalir
+	# KEEP_WIDTH + 29 deg Build 59 yakin yakin plan kadraji korur (9:16 ve 9:19.5 ayni yakinlikta kalir)
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
-	camera.fov = 49.0
+	camera.fov = 31.5
 	camera.near = 0.2
 	camera.far = 120.0
 	camera.current = true
 	add_child(camera)
-	camera.look_at_from_position(Vector3(0.0, 20.5, 14.0), Vector3(0.0, 0.35, -1.0), Vector3.UP)
+	camera.look_at_from_position(Vector3(0.0, 15.2, 16.4), Vector3(0.0, 0.55, 1.8), Vector3.UP)
 
 	room_root = Node3D.new()
 	room_root.name = "RoomGeometry"
@@ -214,12 +221,43 @@ func update_camera_follow(lord_world_pos: Vector3, delta: float, shake_vec: Vect
 		camera.position = camera.position.lerp(sk_cam, clampf(delta * 9.0, 0.0, 1.0))
 		camera.look_at_from_position(camera.position, sk_look, Vector3.UP)
 		return
-	var target_z := clampf(lord_world_pos.z * 0.42, -3.2, 4.2)
-	var desired_cam := Vector3(0.0, 20.5, target_z + 13.5)
+	var target_z := clampf(lord_world_pos.z * 0.96, -2.5, 8.6)
+	var desired_cam := Vector3(0.0, 16.2, target_z + 11.4)
 	camera.position = camera.position.lerp(desired_cam, clampf(delta * 8.0, 0.0, 1.0))
-	shake_offset = Vector3(shake_vec.x * 0.012, 0.0, shake_vec.y * 0.012)
+	shake_offset = Vector3(shake_vec.x * 0.015, 0.0, shake_vec.y * 0.015)
 	var final_pos := camera.position + shake_offset
-	camera.look_at_from_position(final_pos, Vector3(0.0, 0.35, target_z - 1.2), Vector3.UP)
+	camera.look_at_from_position(final_pos, Vector3(0.0, 0.4, target_z - 3.2), Vector3.UP)
+
+
+func clamp_arena_pos_to_screen(pos2d: Vector2, is_lord_ent: bool = false) -> Vector2:
+	if camera == null or skill_camera_active:
+		return pos2d
+	var vp := camera.get_viewport()
+	if vp == null:
+		return pos2d
+	var vp_size := vp.get_visible_rect().size
+	if vp_size.x < 100.0 or vp_size.y < 100.0:
+		return pos2d
+	var wp := arena_to_world(pos2d)
+	var min_x := vp_size.x * 0.055
+	var max_x := vp_size.x * 0.945
+	var min_y := vp_size.y * 0.05
+	var max_y := vp_size.y * 0.90
+	var sp := Vector2.ZERO
+	if camera.is_position_behind(wp):
+		sp = Vector2(clampf(vp_size.x * 0.5, min_x, max_x), max_y)
+	else:
+		sp = camera.unproject_position(wp)
+		if sp.x >= min_x and sp.x <= max_x and sp.y >= min_y and sp.y <= max_y:
+			return pos2d
+		sp.x = clampf(sp.x, min_x, max_x)
+		sp.y = clampf(sp.y, min_y, max_y)
+	var ro := camera.project_ray_origin(sp)
+	var rd := camera.project_ray_normal(sp)
+	if rd.y < -0.001:
+		var hit := ro + rd * (-ro.y / rd.y)
+		return world_to_arena(hit)
+	return pos2d
 
 
 func step(delta: float) -> void:
@@ -391,9 +429,9 @@ func _rebuild_room_geometry() -> void:
 	floor_mat.normal_scale = 1.45
 	floor_mat.roughness = 0.88
 	floor_mat.roughness_texture = TexFloorRough
-	floor_mat.uv1_scale = Vector3(6.5, 9.5, 1.0)
+	floor_mat.uv1_scale = Vector3(6.2, 8.5, 1.0)
 	var floor_mesh := PlaneMesh.new()
-	floor_mesh.size = Vector2(aw + 16.0, ah + 28.0)
+	floor_mesh.size = Vector2(aw + 12.0, ah + 14.0)
 	_add_mesh(room_root, floor_mesh, floor_mat, Vector3(0, 0, 0)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	# Duvar diplerine organik KayKit yosun/kaya detayları (oynanabilir koridor dışındaki kenarlarda)

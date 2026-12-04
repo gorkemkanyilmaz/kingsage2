@@ -983,7 +983,9 @@ func _step_enemies(delta: float) -> void:
 				if float(en["cooldown_t"]) <= 0.0 and dist <= atk_r + 16.0 and shot_clear and not bool(en.get("is_stealthed", false)):
 					_begin_enemy_windup(en, edef, dir_to_lord, dist)
 
-		var ep_sync := en["pos"] as Vector2
+		var clamped_ep := _resolve_enemy_pos(en["pos"] as Vector2, float(en["radius"]), is_fly)
+		en["pos"] = clamped_ep
+		var ep_sync := clamped_ep
 		var ef_sync := en["facing"] as Vector2
 		rig.position = RendererScript.arena_to_world(ep_sync)
 		rig.facing_angle = atan2(ef_sync.x, ef_sync.y)
@@ -1920,7 +1922,12 @@ func _clamp_to_arena(pos: Vector2, rad: float, allow_north_gate: bool = false) -
 		if cx >= g_rect.position.x + rad * 0.35 and cx <= g_rect.end.x - rad * 0.35:
 			min_y = rad + 10.0
 	var cy := clampf(pos.y, min_y, max_y)
-	return Vector2(cx, cy)
+	var res := Vector2(cx, cy)
+	if arena_renderer != null and arena_renderer.has_method("clamp_arena_pos_to_screen"):
+		var sc: Vector2 = arena_renderer.call("clamp_arena_pos_to_screen", res, allow_north_gate) as Vector2
+		res.x = clampf(sc.x, min_x, max_x)
+		res.y = clampf(sc.y, min_y, max_y)
+	return res
 
 
 func _resolve_enemy_pos(pos: Vector2, rad: float, is_flying: bool) -> Vector2:
