@@ -475,7 +475,7 @@ func configure_enemy(etype: String, elite: bool = false, boss: bool = false) -> 
 	enemy_type = etype
 	is_elite = elite
 	is_boss = boss
-	is_flying = etype in ["crypt_wraith", "laser_wraith", "boss_inferno_lord", "boss_dark_emperor", "dark_knight"]
+	is_flying = etype in ["crypt_wraith", "laser_wraith", "void_bat", "crimson_drake", "void_drake", "boss_inferno_lord", "boss_dark_emperor", "dark_knight"]
 
 	var cfg := _resolve_enemy_visual(etype, elite, boss)
 	var mkey: String = str(cfg.get("model", "Puglin"))
@@ -555,7 +555,24 @@ func _resolve_enemy_visual(etype: String, elite: bool, boss: bool) -> Dictionary
 		"scythe_mage":
 			return {"model": "Snake_Angry", "scale": 0.52, "attack_anims": ["Attack"]}
 		"frost_bomber":
-			return {"model": "Imp", "scale": 0.92, "use_ual": true, "r_weapon": "smokebomb", "attack_anims": ["Spell_Simple_Shoot", "Punch_Jab"]}
+			return {"model": "Imp", "scale": 0.92, "use_ual": true, "r_weapon": "smokebomb", "overlay": _get_overlay_mat("tint_ice", Color(0.32, 0.84, 1.0, 0.22), 0.22), "attack_anims": ["Spell_Simple_Shoot", "Punch_Jab"]}
+		# --- 8 Chapter-Themed Distinct Monsters ---
+		"venom_viper":
+			return {"model": "Snake_Angry", "scale": 0.54, "overlay": _get_overlay_mat("tint_venom", Color(0.24, 0.92, 0.34, 0.24), 0.24), "attack_anims": ["Attack"], "ring_color": Color(0.32, 0.96, 0.38, 0.78)}
+		"plague_spider":
+			return {"model": "Spider", "scale": 0.62, "overlay": _get_overlay_mat("tint_plague", Color(0.40, 0.88, 0.22, 0.24), 0.22), "attack_anims": ["Attack"], "ring_color": Color(0.52, 0.94, 0.28, 0.78)}
+		"crystal_golem":
+			return {"model": "Boss_VikingWarlord", "scale": 1.18, "overlay": _get_overlay_mat("tint_crystal", Color(0.28, 0.84, 1.0, 0.25), 0.26), "attack_anims": ["Attack", "Special"], "ring_color": Color(0.36, 0.90, 1.0, 0.88)}
+		"void_bat":
+			return {"model": "Bat", "scale": 0.52, "overlay": _get_overlay_mat("tint_void", Color(0.64, 0.24, 1.0, 0.25), 0.25), "attack_anims": ["Attack", "Flying"], "ring_color": Color(0.74, 0.36, 1.0, 0.78)}
+		"crimson_drake":
+			return {"model": "Dragon", "scale": 0.44, "overlay": _get_overlay_mat("tint_crimson", Color(1.0, 0.28, 0.14, 0.22), 0.24), "attack_anims": ["Dragon_Attack", "Dragon_Attack2"], "ring_color": Color(1.0, 0.40, 0.18, 0.86)}
+		"frost_wolf":
+			return {"model": "Wolf", "scale": 0.54, "overlay": _get_overlay_mat("tint_frost", Color(0.34, 0.86, 1.0, 0.24), 0.24), "attack_anims": ["Attack", "Gallop"], "ring_color": Color(0.46, 0.92, 1.0, 0.80)}
+		"ice_spider":
+			return {"model": "Spider", "scale": 0.54, "overlay": _get_overlay_mat("tint_frost", Color(0.34, 0.86, 1.0, 0.24), 0.24), "attack_anims": ["Attack"], "ring_color": Color(0.52, 0.94, 1.0, 0.78)}
+		"void_drake":
+			return {"model": "Dragon", "scale": 0.48, "overlay": _get_overlay_mat("tint_void_drake", Color(0.62, 0.24, 1.0, 0.26), 0.28), "attack_anims": ["Dragon_Attack", "Dragon_Attack2"], "ring_color": Color(0.76, 0.34, 1.0, 0.90)}
 		# --- 10 Chapter Bosses + Legacy dark_knight ---
 		"boss_skeleton_commander":
 			return {"model": "Boss_VikingWarlord", "scale": 1.32, "attack_anims": ["Attack", "Special"], "ring_color": Color(1.0, 0.60, 0.22, 0.90)}

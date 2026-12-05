@@ -2381,11 +2381,23 @@ func _build_craft_overlay() -> void:
 	dim.color = Color(0.03, 0.02, 0.06, 0.86)
 	_craft_overlay.add_child(dim)
 
+	var safe_top := _get_safe_top_px()
+	var safe_bot := _get_safe_bottom_px()
+	var mc := MarginContainer.new()
+	mc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mc.add_theme_constant_override("margin_left", 40)
+	mc.add_theme_constant_override("margin_right", 40)
+	mc.add_theme_constant_override("margin_top", int(round(maxf(84.0, safe_top + 20.0))))
+	mc.add_theme_constant_override("margin_bottom", int(round(maxf(64.0, safe_bot + 20.0))))
+	_craft_overlay.add_child(mc)
+
 	var pc := PanelContainer.new()
-	pc.set_anchors_preset(Control.PRESET_CENTER)
-	pc.offset_left = -430; pc.offset_top = -450; pc.offset_right = 430; pc.offset_bottom = 450
+	pc.clip_contents = true
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pc.custom_minimum_size = Vector2(0, 640)
 	pc.add_theme_stylebox_override("panel", _make_card_sb(Color(0.10, 0.08, 0.17, 0.98), Color(0.80, 0.54, 0.98, 0.95), 3, 24))
-	_craft_overlay.add_child(pc)
+	mc.add_child(pc)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 16)
@@ -2395,10 +2407,13 @@ func _build_craft_overlay() -> void:
 	vb.add_child(thb)
 	_forge_title_lbl = Label.new()
 	_forge_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_forge_title_lbl.clip_text = true
+	_forge_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_forge_title_lbl.text = tr("hunt.forge.title")
-	_style_label_outline(_forge_title_lbl, Color(0.92, 0.80, 1.0), 30, FontCinzelBold)
+	_style_label_outline(_forge_title_lbl, Color(0.92, 0.80, 1.0), 28, FontCinzelBold)
 	thb.add_child(_forge_title_lbl)
 	var xbtn := Button.new()
+	xbtn.name = "BtnCloseForge"
 	xbtn.text = "✕"
 	xbtn.custom_minimum_size = Vector2(54, 54)
 	xbtn.add_theme_font_override("font", FontNunitoBold)
@@ -3381,9 +3396,10 @@ func _open_skill_selection(choices: Array) -> void:
 
 		var lv_l := Label.new()
 		lv_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lv_l.text = "%s %d" % [tr("hunt.skill.level"), int(c.get("next_level", 1))]
+		var is_single_unlock := int(c.get("max_level", 1)) == 1
+		lv_l.text = tr("hunt.skill.new_badge") if is_single_unlock else ("%s %d" % [tr("hunt.skill.level"), int(c.get("next_level", 1))])
 		lv_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_label_outline(lv_l, Color(1.0, 0.88, 0.44), 16, FontNunitoBold)
+		_style_label_outline(lv_l, Color(0.52, 1.0, 0.72) if is_single_unlock else Color(1.0, 0.88, 0.44), 16, FontNunitoBold)
 		ivb.add_child(lv_l)
 
 		_skill_cards_box.add_child(btn)

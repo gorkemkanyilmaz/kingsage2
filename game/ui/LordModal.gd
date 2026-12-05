@@ -21,6 +21,7 @@ var _selected_slot_key: String = ""
 var _detail_item_id: String = ""
 
 var _root_ctrl: Control
+var _margin_box: MarginContainer = null
 var _title_lbl: Label
 var _status_lbl: Label
 var _hero_frame: PanelContainer
@@ -59,9 +60,39 @@ func _lord_mgr() -> Node:
 	return (loop as SceneTree).root.get_node_or_null("LordManager") if loop is SceneTree else null
 
 
+func _get_safe_top_px() -> float:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		var gc := (loop as SceneTree).root.get_node_or_null("GameConfig")
+		if gc != null and gc.has_method("get_ios_safe_top"):
+			return maxf(0.0, float(gc.call("get_ios_safe_top")))
+	return 0.0
+
+
+func _get_safe_bottom_px() -> float:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		var gc := (loop as SceneTree).root.get_node_or_null("GameConfig")
+		if gc != null and gc.has_method("get_ios_safe_bottom"):
+			return maxf(0.0, float(gc.call("get_ios_safe_bottom")))
+	return 0.0
+
+
+func _apply_safe_area_insets() -> void:
+	if _margin_box == null or not is_instance_valid(_margin_box):
+		return
+	var safe_top := _get_safe_top_px()
+	var safe_bot := _get_safe_bottom_px()
+	_margin_box.add_theme_constant_override("margin_left", 14)
+	_margin_box.add_theme_constant_override("margin_right", 14)
+	_margin_box.add_theme_constant_override("margin_top", int(round(maxf(84.0, safe_top + 16.0))))
+	_margin_box.add_theme_constant_override("margin_bottom", int(round(maxf(62.0, safe_bot + 16.0))))
+
+
 func open_modal(focus_action: String = "", focus_item_id: String = "") -> void:
 	_opened_explicitly = true
 	_build_ui()
+	_apply_safe_area_insets()
 	var lm := _lord_mgr()
 	if lm != null and lm.has_method("tick_recovery"):
 		lm.call("tick_recovery")
@@ -298,25 +329,23 @@ func _build_ui() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root_ctrl.add_child(dim)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 20)
-	margin.add_theme_constant_override("margin_right", 20)
-	margin.add_theme_constant_override("margin_top", 84)
-	margin.add_theme_constant_override("margin_bottom", 76)
-	_root_ctrl.add_child(margin)
+	_margin_box = MarginContainer.new()
+	_margin_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_apply_safe_area_insets()
+	_root_ctrl.add_child(_margin_box)
 
 	var card := PanelContainer.new()
 	card.name = "LordModalCard"
+	card.clip_contents = true
 	var card_sb := StyleBoxFlat.new()
 	card_sb.bg_color = Color(0.08, 0.07, 0.12, 0.99)
 	card_sb.border_color = Color(0.92, 0.76, 0.34, 1.0)
 	card_sb.set_border_width_all(3)
 	card_sb.border_width_top = 6
 	card_sb.set_corner_radius_all(20)
-	card_sb.set_content_margin_all(18)
+	card_sb.set_content_margin_all(14)
 	card.add_theme_stylebox_override("panel", card_sb)
-	margin.add_child(card)
+	_margin_box.add_child(card)
 
 	var main_vb := VBoxContainer.new()
 	main_vb.add_theme_constant_override("separation", 12)
@@ -324,7 +353,7 @@ func _build_ui() -> void:
 
 	# 1. Başlık + Ekipman Geliştir + Kapat
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 10)
+	hdr.add_theme_constant_override("separation", 8)
 	main_vb.add_child(hdr)
 
 	var title_vb := VBoxContainer.new()
@@ -333,30 +362,37 @@ func _build_ui() -> void:
 
 	_title_lbl = Label.new()
 	_title_lbl.text = tr("lordmodal.lord")
+	_title_lbl.clip_text = true
+	_title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_lbl.add_theme_font_override("font", FontCinzelBold)
-	_title_lbl.add_theme_font_size_override("font_size", 28)
+	_title_lbl.add_theme_font_size_override("font_size", 24)
 	_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 	title_vb.add_child(_title_lbl)
 
 	_status_lbl = Label.new()
 	_status_lbl.text = tr("lordmodal.savasa_hazir")
+	_status_lbl.clip_text = true
+	_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status_lbl.add_theme_font_override("font", FontNunitoBold)
-	_status_lbl.add_theme_font_size_override("font_size", 18)
+	_status_lbl.add_theme_font_size_override("font_size", 16)
 	_status_lbl.add_theme_color_override("font_color", Color(0.55, 0.95, 0.65))
 	title_vb.add_child(_status_lbl)
 
 	var btn_upgrade := Button.new()
 	btn_upgrade.name = "BtnOpenLordUpgrade"
 	btn_upgrade.text = tr("lordmodal.ekipman_gelistir")
-	btn_upgrade.custom_minimum_size = Vector2(240, 52)
+	btn_upgrade.custom_minimum_size = Vector2(205, 50)
+	btn_upgrade.clip_text = true
 	_style_btn(btn_upgrade, Color(0.54, 0.30, 0.08, 0.98), Color(1.0, 0.84, 0.34, 1.0), Color(1.0, 0.96, 0.84))
+	btn_upgrade.add_theme_font_size_override("font_size", 18)
 	btn_upgrade.pressed.connect(func(): open_upgrade_modal())
 	hdr.add_child(btn_upgrade)
 
 	var btn_close := Button.new()
 	btn_close.name = "BtnCloseLordModal"
 	btn_close.text = "✕"
-	btn_close.custom_minimum_size = Vector2(54, 52)
+	btn_close.custom_minimum_size = Vector2(52, 50)
+	btn_close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_style_btn(btn_close, Color(0.32, 0.14, 0.16, 0.96), Color(0.92, 0.48, 0.48, 1.0), Color(1, 0.92, 0.92))
 	btn_close.pressed.connect(close_modal)
 	hdr.add_child(btn_close)
@@ -385,7 +421,7 @@ func _build_ui() -> void:
 	var left_col := VBoxContainer.new()
 	left_col.name = "LeftSlotsCol"
 	left_col.add_theme_constant_override("separation", 8)
-	left_col.custom_minimum_size = Vector2(210, 0)
+	left_col.custom_minimum_size = Vector2(180, 0)
 	ko_hb.add_child(left_col)
 
 	var center_vb := VBoxContainer.new()
@@ -414,7 +450,7 @@ func _build_ui() -> void:
 	var right_col := VBoxContainer.new()
 	right_col.name = "RightSlotsCol"
 	right_col.add_theme_constant_override("separation", 8)
-	right_col.custom_minimum_size = Vector2(210, 0)
+	right_col.custom_minimum_size = Vector2(180, 0)
 	ko_hb.add_child(right_col)
 
 	# 13 slotu sol & sağ sütunlara oluştur

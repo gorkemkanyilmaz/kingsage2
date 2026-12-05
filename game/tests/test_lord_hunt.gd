@@ -860,3 +860,127 @@ func _run_all() -> void:
 		c35_rep and c35_nxt and c35_st and c35_btn and c35_cache,
 		"35. Tamamlanan bolum tekrar oynanamaz, otomatik sonraki bolume gecilir ve UAL/materyal cache aktif (rep=%s nxt=%s st=%s(%d,%d) btn=%s ual=%d dark=%d)" % [c35_rep, c35_nxt, c35_st, int(status35.get("selected_map", 0)), sel_m35, c35_btn, ual_cache.size(), dark_cache.size()]
 	)
+
+	# 36. Archero Yetenek Havuzu (>=54 yetenek) ve alinan tek-kilit yeteneklerin tekrar gelmemesi
+	var sk_defs := LordHuntModelScript.SKILL_DEFS
+	var single_keys := ["piercing_arrow", "ricochet", "bouncing_arrow", "multishot", "fire_circle", "extra_life"]
+	var single_ok := true
+	var picked_single := {}
+	for sk in single_keys:
+		var sdef_s: Dictionary = sk_defs.get(sk, {}) as Dictionary
+		if sdef_s.is_empty() or int(sdef_s.get("max_level", 0)) != 1:
+			single_ok = false
+		picked_single[sk] = 1
+	var rng36 := RandomNumberGenerator.new()
+	rng36.seed = 4242
+	var no_reoffer_ok := true
+	for _r36 in range(50):
+		var roll36 := LordHuntModelScript.roll_skill_choices(picked_single, rng36, 3)
+		for ch36 in roll36:
+			if picked_single.has(str(ch36.get("id", ""))):
+				no_reoffer_ok = false
+	_check(
+		sk_defs.size() >= 54 and single_ok and no_reoffer_ok,
+		"36. Archero yetenek havuzu (%d>=54), tek-kilit kurallari ve alinan yetenegin 50 rolde tekrar gelmemesi" % sk_defs.size()
+	)
+
+	# 37. Bolum 1-10 ozel dusman cesitliligi ve 8 yeni dusman sinifinin gecerliligi
+	var expected_new_enemies := ["venom_viper", "plague_spider", "crystal_golem", "void_bat", "crimson_drake", "frost_wolf", "ice_spider", "void_drake"]
+	var found_new_in_maps := {}
+	var all_pools_valid := true
+	var adjacent_diff_ok := true
+	for mi in range(1, LordHuntModelScript.TOTAL_MAPS + 1):
+		var mdef := LordHuntModelScript.get_map_def(mi)
+		var pool_all: Array[String] = []
+		for pk in ["pool_basic", "pool_ranged", "pool_special"]:
+			var arr_p: Array = mdef.get(pk, []) as Array
+			for ek in arr_p:
+				var eks := str(ek)
+				if not LordHuntModelScript.ENEMY_DEFS.has(eks):
+					all_pools_valid = false
+				if eks in expected_new_enemies:
+					found_new_in_maps[eks] = true
+				pool_all.append(eks)
+		if mi > 1:
+			var prev_def := LordHuntModelScript.get_map_def(mi - 1)
+			if str(prev_def.get("pool_basic", [])) == str(mdef.get("pool_basic", [])) and str(prev_def.get("pool_ranged", [])) == str(mdef.get("pool_ranged", [])):
+				adjacent_diff_ok = false
+	_check(
+		all_pools_valid and found_new_in_maps.size() == expected_new_enemies.size() and adjacent_diff_ok,
+		"37. Bolum 1-10 ozel dusman havuzlari (%d/%d yeni dusman, gecerli=%s, komsu farkli=%s)" % [found_new_in_maps.size(), expected_new_enemies.size(), all_pools_valid, adjacent_diff_ok]
+	)
+
+	# 38. Canli arenada yeni Archero kabiliyetleri (Multishot, Side/Rear, Fire Circle, Blaze Sword, Extra Life) & yeni dusmanlar
+	var a38 := HuntArenaCtrlScript.new()
+	root.add_child(a38)
+	await process_frame
+	var stats38 := LordHuntModelScript.compute_hunt_combat_stats(ld35)
+	a38.start_run("run_archero_b62", stats38, 6262, 8)
+	a38._clear_enemies()
+	var en_v38: Dictionary = a38.spawn_enemy("crimson_drake", Vector2(460.0, 420.0), false)
+	var en_g38: Dictionary = a38.spawn_enemy("crystal_golem", Vector2(260.0, 520.0), false)
+	var en_f38: Dictionary = a38.spawn_enemy("frost_wolf", Vector2(660.0, 520.0), false)
+	var en_p38: Dictionary = a38.spawn_enemy("venom_viper", Vector2(460.0, 620.0), false)
+	a38.apply_skill_choice("multishot")
+	a38.apply_skill_choice("side_arrows")
+	a38.apply_skill_choice("rear_arrow")
+	a38.apply_skill_choice("fire_circle")
+	a38.apply_skill_choice("blaze_sword")
+	a38.apply_skill_choice("extra_life")
+	a38.apply_skill_choice("slow_projectile")
+	a38._fire_lord_volley(Vector2.UP)
+	var proj_after_fan: int = a38.vfx.projectiles.size()
+	a38.step_simulation(0.05)
+	a38.step_simulation(0.05)
+	var orbit_cnt: int = a38.vfx.orbit_nodes.size()
+	var hp_before_revive: float = a38.lord_hp
+	a38._damage_lord(hp_before_revive + 9999.0)
+	var revived_ok := (not a38.lord_dead and bool(a38.extra_life_used) and a38.lord_hp > 0.0)
+	var spawned_ok := (not en_v38.is_empty() and not en_g38.is_empty() and not en_f38.is_empty() and not en_p38.is_empty())
+	a38.stop_run()
+	a38.queue_free()
+	await process_frame
+	_check(
+		proj_after_fan >= 4 and orbit_cnt >= 3 and revived_ok and spawned_ok,
+		"38. Yeni Archero yetenekleri (fan=%d orbit=%d revive=%s) & bolum dusmanlari calisiyor" % [proj_after_fan, orbit_cnt, revived_ok]
+	)
+
+	# 39. LordUpgradeModal & LordModal 1080x1920 ekrana sigiyor ve kapatma tuslari gorunur/erisilebilir
+	var prev_vp_sz := root.size
+	root.size = Vector2i(1080, 1920)
+	var LordUpgradeModalScript := preload("res://ui/LordUpgradeModal.gd")
+	var LordModalScript := preload("res://ui/LordModal.gd")
+	var upg39 := LordUpgradeModalScript.new()
+	root.add_child(upg39)
+	upg39.open_modal()
+	var lord39 := LordModalScript.new()
+	root.add_child(lord39)
+	lord39.open_modal()
+	await process_frame
+	await process_frame
+	var upg_card := upg39.find_child("UpgradeAnvilCard", true, false) as Control
+	var upg_close := upg39.find_child("BtnCloseUpgrade", true, false) as Button
+	var lord_card := lord39.find_child("LordModalCard", true, false) as Control
+	var lord_close := lord39.find_child("BtnCloseLordModal", true, false) as Button
+	var upg_fit_ok := (
+		upg_card != null and upg_close != null and upg_close.is_visible_in_tree()
+		and upg_card.get_global_rect().end.x <= 1080.5
+		and upg_close.get_global_rect().position.x >= 0.0
+		and upg_close.get_global_rect().end.x <= 1080.5
+		and upg_close.get_global_rect().position.y >= 40.0
+	)
+	var lord_fit_ok := (
+		lord_card != null and lord_close != null and lord_close.is_visible_in_tree()
+		and lord_card.get_global_rect().end.x <= 1080.5
+		and lord_close.get_global_rect().position.x >= 0.0
+		and lord_close.get_global_rect().end.x <= 1080.5
+		and lord_close.get_global_rect().position.y >= 40.0
+	)
+	upg39.queue_free()
+	lord39.queue_free()
+	root.size = prev_vp_sz
+	await process_frame
+	_check(
+		upg_fit_ok and lord_fit_ok,
+		"39. Gelistirme & Lord ekranlari 1080px genislige sigiyor ve kapatma tuslari gorunur (upg=%s lord=%s)" % [upg_fit_ok, lord_fit_ok]
+	)

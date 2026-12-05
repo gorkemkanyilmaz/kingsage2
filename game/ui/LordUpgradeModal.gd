@@ -189,6 +189,7 @@ var _ui_built: bool = false
 var _opened_explicitly: bool = false
 
 var _root_ctrl: Control
+var _margin_box: MarginContainer = null
 var _beam_panel: PanelContainer
 var _beam_label: Label
 var _beam_tween: Tween
@@ -235,9 +236,39 @@ func _lord_mgr() -> Node:
 	return (loop as SceneTree).root.get_node_or_null("LordManager") if loop is SceneTree else null
 
 
+func _get_safe_top_px() -> float:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		var gc := (loop as SceneTree).root.get_node_or_null("GameConfig")
+		if gc != null and gc.has_method("get_ios_safe_top"):
+			return maxf(0.0, float(gc.call("get_ios_safe_top")))
+	return 0.0
+
+
+func _get_safe_bottom_px() -> float:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		var gc := (loop as SceneTree).root.get_node_or_null("GameConfig")
+		if gc != null and gc.has_method("get_ios_safe_bottom"):
+			return maxf(0.0, float(gc.call("get_ios_safe_bottom")))
+	return 0.0
+
+
+func _apply_safe_area_insets() -> void:
+	if _margin_box == null or not is_instance_valid(_margin_box):
+		return
+	var safe_top := _get_safe_top_px()
+	var safe_bot := _get_safe_bottom_px()
+	_margin_box.add_theme_constant_override("margin_left", 16)
+	_margin_box.add_theme_constant_override("margin_right", 16)
+	_margin_box.add_theme_constant_override("margin_top", int(round(maxf(88.0, safe_top + 18.0))))
+	_margin_box.add_theme_constant_override("margin_bottom", int(round(maxf(64.0, safe_bot + 16.0))))
+
+
 func open_modal(initial_item_id: String = "") -> void:
 	_opened_explicitly = true
 	_build_ui()
+	_apply_safe_area_insets()
 	_selected_item_id = ""
 	_preview_active = false
 	_placed_scroll_slot = -1
@@ -291,49 +322,54 @@ func _build_ui() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.02, 0.02, 0.04, 0.88)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			close_modal()
+	)
 	_root_ctrl.add_child(dim)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 90)
-	margin.add_theme_constant_override("margin_bottom", 80)
-	_root_ctrl.add_child(margin)
+	_margin_box = MarginContainer.new()
+	_margin_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_apply_safe_area_insets()
+	_root_ctrl.add_child(_margin_box)
 
 	var card := PanelContainer.new()
 	card.name = "UpgradeAnvilCard"
+	card.clip_contents = true
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.09, 0.08, 0.13, 0.99)
 	sb.border_color = Color(0.92, 0.75, 0.34, 1.0)
 	sb.set_border_width_all(3)
 	sb.border_width_top = 6
 	sb.set_corner_radius_all(20)
-	sb.set_content_margin_all(20)
+	sb.set_content_margin_all(16)
 	card.add_theme_stylebox_override("panel", sb)
-	margin.add_child(card)
+	_margin_box.add_child(card)
 
 	var main_vb := VBoxContainer.new()
-	main_vb.add_theme_constant_override("separation", 14)
+	main_vb.add_theme_constant_override("separation", 12)
 	card.add_child(main_vb)
 
 	# Header
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 12)
+	hdr.add_theme_constant_override("separation", 10)
 	main_vb.add_child(hdr)
 
 	var title := Label.new()
 	title.text = tr("lordupgrademodal.kraliyet_orsu_ekipman_gelistirme")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title.add_theme_font_override("font", FontCinzelBold)
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", 23)
 	title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 	hdr.add_child(title)
 
 	var btn_close := Button.new()
 	btn_close.name = "BtnCloseUpgrade"
 	btn_close.text = "✕"
-	btn_close.custom_minimum_size = Vector2(56, 52)
+	btn_close.custom_minimum_size = Vector2(54, 50)
+	btn_close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_style_btn(btn_close, Color(0.32, 0.14, 0.16, 0.96), Color(0.92, 0.48, 0.48, 1.0), Color(1, 0.92, 0.92))
 	btn_close.pressed.connect(close_modal)
 	hdr.add_child(btn_close)
@@ -363,35 +399,36 @@ func _build_ui() -> void:
 	body_vb.add_theme_constant_override("separation", 14)
 	scroll_body.add_child(body_vb)
 
-	# Üç Sütunlu Knight Online Örs Alanı: [Sol Eşya Slotu] [Orta 3x3 Parşömen Slotu] [Sağ Parşömen Dükkanı]
+	# İki Sütunlu Üst Örs Alanı + Altta Kompakt Parşömen Dükkanı (1080px ekrana tam sığar)
 	var stage_hb := HBoxContainer.new()
-	stage_hb.add_theme_constant_override("separation", 14)
+	stage_hb.add_theme_constant_override("separation", 12)
 	body_vb.add_child(stage_hb)
 
 	# Sol: Seçili Eşya Slotu
 	var left_panel := PanelContainer.new()
 	left_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left_panel.custom_minimum_size = Vector2(250, 310)
+	left_panel.custom_minimum_size = Vector2(0, 286)
 	var lp_sb := _dark_box_sb(Color(0.12, 0.10, 0.17, 0.98), Color(0.84, 0.68, 0.32, 0.90))
 	left_panel.add_theme_stylebox_override("panel", lp_sb)
 	stage_hb.add_child(left_panel)
 
 	var left_vb := VBoxContainer.new()
 	left_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	left_vb.add_theme_constant_override("separation", 8)
+	left_vb.add_theme_constant_override("separation", 6)
 	left_panel.add_child(left_vb)
 
 	var l_hdr := Label.new()
 	l_hdr.text = tr("lordupgrademodal.hedef_esya")
 	l_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l_hdr.clip_text = true
 	l_hdr.add_theme_font_override("font", FontCinzelBold)
-	l_hdr.add_theme_font_size_override("font_size", 19)
+	l_hdr.add_theme_font_size_override("font_size", 18)
 	l_hdr.add_theme_color_override("font_color", Color(0.95, 0.80, 0.42))
 	left_vb.add_child(l_hdr)
 
 	_target_slot = TargetItemSlot.new()
 	_target_slot.name = "TargetItemSlot"
-	_target_slot.custom_minimum_size = Vector2(138, 138)
+	_target_slot.custom_minimum_size = Vector2(124, 124)
 	_target_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_target_slot.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_target_slot.add_theme_stylebox_override("panel", _dark_box_sb(Color(0.07, 0.06, 0.10, 1.0), Color(0.65, 0.54, 0.30, 0.9)))
@@ -410,7 +447,7 @@ func _build_ui() -> void:
 	_target_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_target_name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_name_lbl.add_theme_font_override("font", FontNunitoBold)
-	_target_name_lbl.add_theme_font_size_override("font_size", 21)
+	_target_name_lbl.add_theme_font_size_override("font_size", 19)
 	_target_name_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.78))
 	left_vb.add_child(_target_name_lbl)
 
@@ -419,13 +456,14 @@ func _build_ui() -> void:
 	_target_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_target_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_target_sub_lbl.add_theme_font_override("font", FontNunitoSemiBold)
-	_target_sub_lbl.add_theme_font_size_override("font_size", 17)
+	_target_sub_lbl.add_theme_font_size_override("font_size", 15)
 	_target_sub_lbl.add_theme_color_override("font_color", Color(0.75, 0.76, 0.82))
 	left_vb.add_child(_target_sub_lbl)
 
-	# Orta: 3x3 (9 Slot) Knight Online Parşömen Izgarası
+	# Sağ (Örs): 3x3 (9 Slot) Knight Online Parşömen Izgarası
 	var center_panel := PanelContainer.new()
-	center_panel.custom_minimum_size = Vector2(310, 310)
+	center_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center_panel.custom_minimum_size = Vector2(0, 286)
 	center_panel.add_theme_stylebox_override("panel", _dark_box_sb(Color(0.11, 0.10, 0.16, 0.98), Color(0.84, 0.68, 0.32, 0.90)))
 	stage_hb.add_child(center_panel)
 
@@ -437,8 +475,9 @@ func _build_ui() -> void:
 	var c_hdr := Label.new()
 	c_hdr.text = tr("lordupgrademodal.parsomen_yuvasi_9_slot")
 	c_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c_hdr.clip_text = true
 	c_hdr.add_theme_font_override("font", FontCinzelBold)
-	c_hdr.add_theme_font_size_override("font_size", 18)
+	c_hdr.add_theme_font_size_override("font_size", 17)
 	c_hdr.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
 	center_vb.add_child(c_hdr)
 
@@ -456,7 +495,7 @@ func _build_ui() -> void:
 		var gs_slot := AnvilGridSlot.new()
 		gs_slot.name = "GridSlot_%d" % idx
 		gs_slot.slot_index = idx
-		gs_slot.custom_minimum_size = Vector2(76, 76)
+		gs_slot.custom_minimum_size = Vector2(68, 68)
 		gs_slot.add_theme_stylebox_override("panel", _dark_box_sb(Color(0.06, 0.06, 0.09, 1.0), Color(0.45, 0.42, 0.56, 0.85)))
 		gs_slot.slot_dropped.connect(_on_anvil_slot_dropped)
 		gs_slot.slot_clicked.connect(_on_anvil_slot_clicked)
@@ -469,35 +508,29 @@ func _build_ui() -> void:
 		_grid_slots.append(gs_slot)
 		_grid_icons.append(ic)
 
-	# Sağ: Parşömen Dükkanı + Envanterdeki Parşömen
+	# Alt Bar: Parşömen Dükkanı (Genişlik taşmasını önleyen kompakt yatay kart)
 	var right_panel := PanelContainer.new()
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_panel.custom_minimum_size = Vector2(260, 310)
 	right_panel.add_theme_stylebox_override("panel", _dark_box_sb(Color(0.12, 0.10, 0.17, 0.98), Color(0.48, 0.72, 0.96, 0.85)))
-	stage_hb.add_child(right_panel)
+	body_vb.add_child(right_panel)
 
 	var right_vb := VBoxContainer.new()
-	right_vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	right_vb.add_theme_constant_override("separation", 8)
 	right_panel.add_child(right_vb)
 
-	var r_hdr := Label.new()
-	r_hdr.text = tr("lordupgrademodal.parsomen_dukkani")
-	r_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	r_hdr.add_theme_font_override("font", FontCinzelBold)
-	r_hdr.add_theme_font_size_override("font_size", 18)
-	r_hdr.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
-	right_vb.add_child(r_hdr)
+	var shop_top_hb := HBoxContainer.new()
+	shop_top_hb.add_theme_constant_override("separation", 12)
+	right_vb.add_child(shop_top_hb)
 
 	_shop_tile = ScrollDragTile.new()
 	_shop_tile.name = "BtnShopUpgradeScroll"
 	_shop_tile.is_shop = true
-	_shop_tile.custom_minimum_size = Vector2(96, 96)
-	_shop_tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_shop_tile.custom_minimum_size = Vector2(72, 72)
+	_shop_tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_shop_tile.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_shop_tile.add_theme_stylebox_override("panel", _dark_box_sb(Color(0.08, 0.09, 0.14, 1.0), Color(0.95, 0.78, 0.36, 0.95)))
 	_shop_tile.tile_pressed.connect(_prompt_buy_scroll_with_resources)
-	right_vb.add_child(_shop_tile)
+	shop_top_hb.add_child(_shop_tile)
 
 	var shop_tr := TextureRect.new()
 	shop_tr.texture = TexUpgradeScroll
@@ -506,32 +539,55 @@ func _build_ui() -> void:
 	shop_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shop_tile.add_child(shop_tr)
 
+	var shop_txt_vb := VBoxContainer.new()
+	shop_txt_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shop_txt_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	shop_txt_vb.add_theme_constant_override("separation", 2)
+	shop_top_hb.add_child(shop_txt_vb)
+
+	var r_hdr := Label.new()
+	r_hdr.text = tr("lordupgrademodal.parsomen_dukkani")
+	r_hdr.clip_text = true
+	r_hdr.add_theme_font_override("font", FontCinzelBold)
+	r_hdr.add_theme_font_size_override("font_size", 18)
+	r_hdr.add_theme_color_override("font_color", Color(0.65, 0.88, 1.0))
+	shop_txt_vb.add_child(r_hdr)
+
 	var shop_cost_lbl := Label.new()
 	shop_cost_lbl.text = tr("lordupgrademodal.5_000_odun_5_000_tas_5_000_demir")
-	shop_cost_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	shop_cost_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	shop_cost_lbl.add_theme_font_override("font", FontNunitoBold)
 	shop_cost_lbl.add_theme_font_size_override("font_size", 16)
 	shop_cost_lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.72))
-	right_vb.add_child(shop_cost_lbl)
+	shop_txt_vb.add_child(shop_cost_lbl)
+
+	var shop_btns_hb := HBoxContainer.new()
+	shop_btns_hb.add_theme_constant_override("separation", 10)
+	right_vb.add_child(shop_btns_hb)
 
 	var btn_buy_res := Button.new()
 	btn_buy_res.name = "BtnBuyScrollResources"
 	btn_buy_res.text = tr("lordupgrademodal.hammadde_ile_satin_al")
-	btn_buy_res.custom_minimum_size = Vector2(0, 46)
+	btn_buy_res.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_buy_res.clip_text = true
+	btn_buy_res.custom_minimum_size = Vector2(0, 48)
 	_style_btn(btn_buy_res, Color(0.46, 0.28, 0.09, 0.98), Color(0.96, 0.78, 0.34, 0.98), Color(1.0, 0.95, 0.82))
+	btn_buy_res.add_theme_font_size_override("font_size", 18)
 	btn_buy_res.pressed.connect(func(): _prompt_buy_scroll_with_resources())
-	right_vb.add_child(btn_buy_res)
+	shop_btns_hb.add_child(btn_buy_res)
 
 	var btn_buy_diamond := Button.new()
 	btn_buy_diamond.name = "BtnBuyScrollDiamonds"
 	btn_buy_diamond.text = tr("lordupgrademodal.5_elmas_ile_satin_al")
 	btn_buy_diamond.icon = TexDiamond
 	btn_buy_diamond.expand_icon = true
-	btn_buy_diamond.custom_minimum_size = Vector2(0, 46)
+	btn_buy_diamond.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn_buy_diamond.clip_text = true
+	btn_buy_diamond.custom_minimum_size = Vector2(0, 48)
 	_style_btn(btn_buy_diamond, Color(0.14, 0.26, 0.48, 0.98), Color(0.55, 0.85, 1.0, 0.98), Color(0.92, 0.97, 1.0))
+	btn_buy_diamond.add_theme_font_size_override("font_size", 18)
 	btn_buy_diamond.pressed.connect(_on_buy_scroll_diamonds_pressed)
-	right_vb.add_child(btn_buy_diamond)
+	shop_btns_hb.add_child(btn_buy_diamond)
 
 	# Oran, Uyarı & Önizleme Kutusu
 	_info_panel = PanelContainer.new()
@@ -616,8 +672,10 @@ func _build_ui() -> void:
 	var inv_title := Label.new()
 	inv_title.text = tr("lordupgrademodal.gelistirilebilir_envanter_sadece_takili_olmayanlar")
 	inv_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inv_title.clip_text = true
+	inv_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	inv_title.add_theme_font_override("font", FontCinzelBold)
-	inv_title.add_theme_font_size_override("font_size", 20)
+	inv_title.add_theme_font_size_override("font_size", 19)
 	inv_title.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
 	inv_hdr_hb.add_child(inv_title)
 
@@ -906,16 +964,20 @@ func _refresh_all() -> void:
 
 		var nl := Label.new()
 		nl.text = tr("lordupgrademodal.item_plus_level") % [tr(str(it.get("name", tr("common.equipment")))), plus]
+		nl.clip_text = true
+		nl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nl.add_theme_font_override("font", FontNunitoBold)
-		nl.add_theme_font_size_override("font_size", 19)
+		nl.add_theme_font_size_override("font_size", 18)
 		nl.add_theme_color_override("font_color", LordModelScript.rarity_color(rar))
 		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tx_vb.add_child(nl)
 
 		var sl := Label.new()
 		sl.text = LordModelScript.format_item_short_bonus(it)
+		sl.clip_text = true
+		sl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		sl.add_theme_font_override("font", FontNunitoSemiBold)
-		sl.add_theme_font_size_override("font_size", 16)
+		sl.add_theme_font_size_override("font_size", 15)
 		sl.add_theme_color_override("font_color", Color(0.84, 0.86, 0.90))
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tx_vb.add_child(sl)

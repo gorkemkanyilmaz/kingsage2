@@ -2264,3 +2264,74 @@ hunt.campaign.stage_fmt,Bölüm %d,Stage %d,Stufe %d,Étape %d
 Mini Oyun Ödülü,Mini Oyun Ödülü,Mini-Game Reward,Minispiel-Belohnung,Récompense de mini-jeu
 Mini Oyun Aksesuarı!,Mini Oyun Aksesuarı!,Mini-Game Accessory!,Minispiel-Schmuck!,Bijou de mini-jeu !
 [%s] %s (+%d) Lord envanterine eklendi!,[%s] %s (+%d) Lord envanterine eklendi!,Added [%s] %s (+%d) to Lord inventory!,[%s] %s (+%d) dem Lord-Inventar hinzugefügt!,[%s] %s (+%d) ajouté à l'inventaire !
+hunt.skill.new_badge,★ YENİ,★ NEW,★ NEU,★ NOUVEAU
+hunt.skill.multishot.name,Çoklu Atış,Multishot,Mehrfachschuss,Tir multiple
+hunt.skill.multishot.desc,Her atışta peş peşe hızlı ikinci bir ok salvosu fırlatır.,Fires a rapid consecutive double volley on every attack.,Feuert bei jedem Angriff eine schnelle Doppelsalve ab.,Tire une double salve rapide à chaque attaque.
+hunt.skill.side_arrows.name,Yan Oklar,Side Arrows,Seitenpfeile,Flèches latérales
+hunt.skill.side_arrows.desc,Her atışta sağa ve sola 90 derece iki ok daha fırlatır.,Fires additional arrows 90 degrees left and right.,Feuert zusätzliche Pfeile nach links und rechts.,Tire des flèches latérales à gauche et à droite.
+hunt.skill.rear_arrow.name,Arka Ok,Rear Arrow,Rückwärtspfeil,Flèche arrière
+hunt.skill.rear_arrow.desc,Her atışta arkana doğru savunma oku fırlatır.,Fires a backward arrow behind your Lord on every shot.,Feuert bei jedem Schuss einen Pfeil nach hinten ab.,Tire une flèche vers l'arrière à chaque tir.
+hunt.skill.ricochet.name,Hedef Sekmesi,Ricochet,Abpraller,Ricochet
+hunt.skill.ricochet.desc,Oklar bir düşmana çarptıktan sonra yakındaki diğer düşmanlara seker.,Arrows ricochet from a hit enemy to nearby foes.,"Pfeile prallen auf nahe Gegner ab.",Les flèches ricochent d'un ennemi à l'autre.
+hunt.skill.slow_projectile.name,Yavaşlatıcı Mermi,Slow Projectile,Langsame Projektile,Projectiles lents
+hunt.skill.slow_projectile.desc,Düşman mermilerinin hızını %30 azaltarak kaçınmayı kolaylaştırır.,Slows enemy projectiles by 30% for easier dodging.,Verlangsamt gegnerische Projektile um 30%.,Ralentit les projectiles ennemis de 30 %.
+hunt.skill.holy_touch.name,Kutsal Dokunuş,Holy Touch,Heilige Berührung,Toucher sacré
+hunt.skill.holy_touch.desc,İsabet alan düşmandan sağa ve sola kutsal enerji küreleri fırlar.,Hit enemies release holy orbs flying left and right.,Getroffene Gegner setzen heilige Kugeln zur Seite frei.,Les ennemis touchés libèrent des orbes sacrés latéraux.
+hunt.skill.dark_touch.name,Karanlık Dokunuş,Dark Touch,Dunkle Berührung,Toucher obscur
+hunt.skill.dark_touch.desc,Okların düşmanı lanetler; 1.5 sn sonra karanlık alan patlaması yaratır.,Marks enemies with a dark seal that detonates after 1.5s.,Belegt Feinde mit einem dunklen Mal das nach 1.5s explodiert.,Maudit les ennemis d'un sceau explosant après 1.5 s.
+hunt.skill.death_nova.name,Ölüm Halkası,Death Nova,Todesnova,Nova mortelle
+hunt.skill.death_nova.desc,Ölen her düşman etrafa 6 adet ölümcül enerji oku saçar.,Slain enemies burst 6 elemental projectiles outward.,Besiegte Feinde verschießen 6 Projektile in alle Richtungen.,Les ennemis vaincus libèrent 6 projectiles autour d'eux.
+hunt.skill.fire_circle.name,Ateş Çemberi,Blaze Circle,Feuerkreis,Cercle de feu
+hunt.skill.fire_circle.desc,Etrafında dönen 2 ateş küresi yakındaki düşmanları yakar.,2 orbiting fire orbs burn and damage nearby enemies.,2 kreisende Feuerkugeln verbrennen nahe Gegner.,2 orbes de feu en orbite brûlent les ennemis proches.
+hunt.skill.ice_circle.name,Buz Çemberi,Ice Circle,Eiskreis,Cercle de glace
+hunt.skill.ice_circle.desc,Etrafında dönen 2 buz küresi yakın düşmanları dondurur ve yavaşlatır.,2 orbiting ice orbs chill and freeze nearby enemies.,2 kreisende Eiskugeln frieren nahe Gegner ein.,2 orbes de glace gèlent et ralentissent les ennemis proches.
+hunt.skill.bolt_circle.name,Yıldırım Çemberi,Bolt Circle,Blitzkreis,Cercle d'éclair
+hunt.skill.bolt_circle.desc,Etrafında dönen 2 elektrik küresi yakın düşmanları çarpar.,2 orbiting lightning orbs shock nearby enemies.,2 kreisende Blitzkugeln schocken nahe Gegner.,2 orbes d'éclair électrocutent les ennemis proches.
+hunt.skill.poison_circle.name,Zehir Çemberi,Venom Circle,Giftkreis,Cercle de poison
+hunt.skill.poison_circle.desc,Etrafında dönen 2 zehir küresi dokunduğu düşmanı zehirler.,2 orbiting venom orbs poison enemies on contact.,2 kreisende Giftkugeln vergiften nahe Gegner.,2 orbes toxiques empoisonnent les ennemis proches.
+hunt.skill.obsidian_circle.name,Gölge Çemberi,Obsidian Circle,Obsidiankreis,Cercle d'obsidienne
+hunt.skill.obsidian_circle.desc,Etrafında dönen 2 kara küre yakın düşmanlara ağır temas hasarı verir.,2 obsidian orbs orbit you dealing heavy contact damage.,2 kreisende Obsidiankugeln verursachen hohen Kontaktschaden.,2 orbes d'obsidienne infligent de lourds dégâts au contact.
+hunt.skill.blaze_sword.name,Alev Kılıçları,Blaze Sword,Feuerschwerter,Épées de feu
+hunt.skill.blaze_sword.desc,Lordun yanında uçan alev kılıçları hedeflere fırlayıp yakar.,Summons flying fire swords that launch at enemies.,Beschwört fliegende Feuerschwerter gegen Gegner.,Invoque des épées de feu qui attaquent les ennemis.
+hunt.skill.frost_sword.name,Buz Kılıçları,Frost Sword,Eisschwerter,Épées de glace
+hunt.skill.frost_sword.desc,Uçan buz kılıçları yaklaşıp düşmanları keser ve yavaşlatır.,Summons flying frost swords that pierce and chill foes.,Beschwört Eisschwerter die Gegner verlangsamen.,Invoque des épées de glace qui ralentissent les ennemis.
+hunt.skill.bolt_sword.name,Şimşek Kılıçları,Bolt Sword,Blitzschwerter,Épées d'éclair
+hunt.skill.bolt_sword.desc,Uçan yıldırım kılıçları düşmanlara hızla saplanıp şok verir.,Summons flying lightning swords that strike rapidly.,Beschwört Blitzschwerter für schnelle Schockangriffe.,Invoque des épées d'éclair rapides et foudroyantes.
+hunt.skill.venom_sword.name,Zehir Kılıçları,Venom Sword,Giftschwerter,Épées venimeuses
+hunt.skill.venom_sword.desc,Uçan zehirli kılıçlar hedeflere saplanıp zehir yayar.,Summons flying venom swords that inflict poison.,Beschwört Giftschwerter die Gegner vergiften.,Invoque des épées venimeuses qui empoisonnent les cibles.
+hunt.skill.blaze_strike.name,Alev Darbesi,Blaze Strike,Feuerschlag,Frappe de feu
+hunt.skill.blaze_strike.desc,Gökten düzenli aralıklarla hedeflere alev mızrağı iner.,Calls down fiery sky strikes onto enemies every 2.2s.,Ruft regelmäßig Feuerschläge vom Himmel herab.,Fait tomber des frappes de feu sur les ennemis.
+hunt.skill.frost_strike.name,Buz Darbesi,Frost Strike,Eisschlag,Frappe de glace
+hunt.skill.frost_strike.desc,Gökten düşen buz mızrakları düşmanları deler ve yavaşlatır.,Drops freezing ice lances from the sky onto targets.,Lässt Eislanzen vom Himmel auf Ziele stürzen.,Fait tomber des lances de glace sur les cibles.
+hunt.skill.bolt_strike.name,Yıldırım Darbesi,Bolt Strike,Blitzschlag,Frappe d'éclair
+hunt.skill.bolt_strike.desc,Gökyüzünden düşmanların tepesine şimşek düşürür.,Strikes enemy positions with thunderbolts from above.,Schlägt mit Blitzen von oben auf Feinde ein.,Foudroie les ennemis avec des éclairs venus du ciel.
+hunt.skill.venom_strike.name,Zehir Darbesi,Venom Strike,Giftschlag,Frappe toxique
+hunt.skill.venom_strike.desc,Düşmanların üzerine yakıcı asit ve zehir mızrakları yağdırır.,Rains corrosive venom spikes down onto enemy targets.,Lässt ätzende Giftstacheln auf Feinde niederregnen.,Fait pleuvoir des pointes de poison sur les ennemis.
+hunt.skill.meteor_shower.name,Meteor Yağmuru,Meteor Shower,Meteorregen,Pluie de météores
+hunt.skill.meteor_shower.desc,Arenaya rastgele patlayıcı meteorlar düşerek alan hasarı verir.,Drops explosive meteors dealing wide area damage.,Lässt explosive Meteore mit Flächenschaden einschlagen.,Fait s'écraser des météores explosifs sur l'arène.
+hunt.skill.star_fall.name,Düşen Yıldız,Fallen Star,Sternenfall,Étoile filante
+hunt.skill.star_fall.desc,Parlak yıldız enerjileri gökten inip yakındaki tüm düşmanları vurur.,Luminous stars descend from the sky damaging nearby foes.,Leuchtende Sterne fallen vom Himmel auf nahe Feinde.,Des étoiles lumineuses frappent les ennemis autour.
+hunt.skill.rage.name,Öfke,Rage,Zorn,Rage
+hunt.skill.rage.desc,Canın azaldıkça saldırı gücün %45'e kadar artar.,Grants up to +45% attack damage as HP gets lower.,Bis zu +45% Angriff je niedriger deine LP sind.,Augmente l'attaque jusqu'à +45 % selon les PV manquants.
+hunt.skill.bloodthirst.name,Kan Susamışlığı,Bloodthirst,Blutdurst,Soif de sang
+hunt.skill.bloodthirst.desc,Öldürdüğün her düşman maksimum canının %3'ünü yeniler.,Restores 3% max HP every time you slay an enemy.,Heilt 3% max. LP bei jedem besiegten Gegner.,Restaure 3 % des PV max à chaque élimination.
+hunt.skill.headshot.name,Kafadan Vuruş,Headshot,Kopfschuss,Tir à la tête
+hunt.skill.headshot.desc,Normal düşmanları %12 ihtimalle tek vuruşta yok eder.,12% chance to instantly eliminate non-boss enemies.,12% Chance normale Gegner sofort zu besiegen.,12 % de chance d'éliminer un ennemi normal d'un coup.
+hunt.skill.invincibility_star.name,Yenilmezlik Yıldızı,Invincibility Star,Unverwundbarkeit,Étoile d'invincibilité
+hunt.skill.invincibility_star.desc,Her 10 saniyede bir 2.5 sn boyunca tüm hasara karşı dokunulmazlık verir.,Grants 2.5s of invulnerability every 10 seconds.,Gewährt alle 10s für 2.5s volle Unverwundbarkeit.,Accorde 2.5 s d'invincibilité toutes les 10 s.
+hunt.skill.wingman.name,Kalkan Refakatçisi,Wingman,Beschützergeist,Ailier protecteur
+hunt.skill.wingman.desc,Çağrılan ruhun veya koruyucu kalkan düşman mermilerini engeller.,Guardian spirit intercepts and blocks enemy projectiles.,Ein Schutzgeist blockiert gegnerische Projektile.,Un esprit gardien intercepte les projectiles ennemis.
+hunt.skill.giant.name,Devlik,Giant,Riese,Géant
+hunt.skill.giant.desc,Saldırı gücünü %35 ve maksimum canını %15 artırır.,+35% Attack and +15% Max HP with towering presence.,+35% Angriff und +15% max. LP durch Riesengröße.,+35 % Attaque et +15 % PV max avec une stature géante.
+hunt.skill.dwarf.name,Cücelik,Dwarf,Zwerg,Nain
+hunt.skill.dwarf.desc,Hedef alanını küçültür ve kritik şansını %18 artırır.,Shrinks your hitbox and grants +18% Critical chance.,Verkleinert deine Trefferfläche und gibt +18% Krit.,Réduit votre taille et offre +18 % de coup critique.
+hunt.skill.extra_life.name,Ekstra Can,Extra Life,Extraleben,Vie supplémentaire
+hunt.skill.extra_life.desc,Ölümcül darbe aldığında bir kez %50 canla geri diriltir.,Automatically revives you once with 50% HP on death.,Belebt dich einmalig automatisch mit 50% LP wieder.,Vous réanime une fois avec 50 % de PV à la mort.
+hunt.enemy.venom_viper,Zehirli Engerek,Venom Viper,Giftviper,Vipère venimeuse
+hunt.enemy.plague_spider,Veba Örümceği,Plague Spider,Seuchenspinne,Araignée de peste
+hunt.enemy.crystal_golem,Kristal Golem,Crystal Golem,Kristallgolem,Golem de cristal
+hunt.enemy.void_bat,Hiçlik Yarasası,Void Bat,Leerenfledermaus,Chauve-souris du vide
+hunt.enemy.crimson_drake,Kızıl Ejdercik,Crimson Drake,Purpurdrache,Drake écarlate
+hunt.enemy.frost_wolf,Buzul Kurdu,Frost Wolf,Frostwolf,Loup des glaces
+hunt.enemy.ice_spider,Buz Örümceği,Ice Spider,Eisspinne,Araignée de glace
+hunt.enemy.void_drake,Hiçlik Ejderi,Void Drake,Leerendrache,Drake du vide

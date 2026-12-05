@@ -425,6 +425,164 @@ const ENEMY_DEFS := {
 		"is_boss": false,
 		"xp_score": 24,
 	},
+	# --- Bölümlere Özel 8 Yeni Düşman Sınıfı ---
+	"venom_viper": {
+		"name_key": "hunt.enemy.venom_viper",
+		"category": "ranged",
+		"behavior": "poison_fan",
+		"hp": 145.0,
+		"damage": 20.0,
+		"move_speed": 184.0,
+		"detect_range": 980.0,
+		"attack_range": 520.0,
+		"preferred_min_dist": 210.0,
+		"windup": 0.54,
+		"cooldown": 1.80,
+		"proj_speed": 370.0,
+		"proj_kind": "poison_bolt",
+		"radius": 24.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 20,
+	},
+	"plague_spider": {
+		"name_key": "hunt.enemy.plague_spider",
+		"category": "melee",
+		"behavior": "plague_splitter",
+		"split_into": "mini_skeleton",
+		"split_count": 2,
+		"hp": 185.0,
+		"damage": 22.0,
+		"move_speed": 212.0,
+		"detect_range": 980.0,
+		"attack_range": 84.0,
+		"windup": 0.36,
+		"cooldown": 0.96,
+		"radius": 25.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 22,
+	},
+	"crystal_golem": {
+		"name_key": "hunt.enemy.crystal_golem",
+		"category": "special",
+		"behavior": "crystal_slam",
+		"hp": 380.0,
+		"damage": 30.0,
+		"move_speed": 88.0,
+		"detect_range": 980.0,
+		"attack_range": 380.0,
+		"melee_range": 100.0,
+		"aoe_radius": 136.0,
+		"windup": 0.78,
+		"cooldown": 2.10,
+		"armor": 0.28,
+		"proj_speed": 320.0,
+		"radius": 36.0,
+		"is_elite": true,
+		"is_boss": false,
+		"xp_score": 32,
+	},
+	"void_bat": {
+		"name_key": "hunt.enemy.void_bat",
+		"category": "melee",
+		"behavior": "void_swoop",
+		"flying": true,
+		"hp": 135.0,
+		"damage": 20.0,
+		"move_speed": 228.0,
+		"detect_range": 1000.0,
+		"attack_range": 420.0,
+		"melee_range": 74.0,
+		"windup": 0.42,
+		"cooldown": 1.35,
+		"dash_speed": 580.0,
+		"dash_duration": 0.24,
+		"proj_speed": 380.0,
+		"radius": 23.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 21,
+	},
+	"crimson_drake": {
+		"name_key": "hunt.enemy.crimson_drake",
+		"category": "ranged",
+		"behavior": "drake_breath",
+		"flying": true,
+		"hp": 265.0,
+		"damage": 27.0,
+		"move_speed": 146.0,
+		"detect_range": 1020.0,
+		"attack_range": 560.0,
+		"preferred_min_dist": 230.0,
+		"windup": 0.66,
+		"cooldown": 2.15,
+		"proj_speed": 395.0,
+		"proj_kind": "fireball",
+		"radius": 30.0,
+		"is_elite": true,
+		"is_boss": false,
+		"xp_score": 30,
+	},
+	"frost_wolf": {
+		"name_key": "hunt.enemy.frost_wolf",
+		"category": "melee",
+		"behavior": "frost_pounce",
+		"hp": 215.0,
+		"damage": 25.0,
+		"move_speed": 238.0,
+		"detect_range": 1000.0,
+		"attack_range": 270.0,
+		"melee_range": 76.0,
+		"windup": 0.42,
+		"cooldown": 1.30,
+		"dash_speed": 610.0,
+		"dash_duration": 0.25,
+		"proj_speed": 370.0,
+		"radius": 26.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 24,
+	},
+	"ice_spider": {
+		"name_key": "hunt.enemy.ice_spider",
+		"category": "ranged",
+		"behavior": "ice_web_shot",
+		"hp": 165.0,
+		"damage": 22.0,
+		"move_speed": 182.0,
+		"detect_range": 980.0,
+		"attack_range": 540.0,
+		"preferred_min_dist": 235.0,
+		"windup": 0.56,
+		"cooldown": 1.85,
+		"proj_speed": 375.0,
+		"proj_kind": "ice_shard",
+		"radius": 24.0,
+		"is_elite": false,
+		"is_boss": false,
+		"xp_score": 22,
+	},
+	"void_drake": {
+		"name_key": "hunt.enemy.void_drake",
+		"category": "special",
+		"behavior": "void_spiral",
+		"flying": true,
+		"hp": 295.0,
+		"damage": 28.0,
+		"move_speed": 134.0,
+		"detect_range": 1040.0,
+		"attack_range": 620.0,
+		"preferred_min_dist": 250.0,
+		"windup": 0.72,
+		"cooldown": 2.35,
+		"proj_speed": 345.0,
+		"proj_kind": "dark_orb",
+		"radius": 31.0,
+		"is_elite": true,
+		"is_boss": false,
+		"xp_score": 34,
+	},
 	# --- 10 Bölüm Sonu Benzersiz Boss'ları ---
 	"boss_skeleton_commander": {
 		"name_key": "hunt.enemy.boss_skeleton_commander",
@@ -671,9 +829,9 @@ const MAP_DEFS := {
 		"speed_mult": 1.03,
 		"gem_mult": 1.20,
 		"boss_type": "boss_bone_broodlord",
-		"pool_basic": ["skeleton_warrior", "bone_splitter", "wolf"],
-		"pool_ranged": ["goblin_archer", "crypt_wraith"],
-		"pool_special": ["bomber_goblin", "barbarian_berserker"],
+		"pool_basic": ["bone_splitter", "plague_spider"],
+		"pool_ranged": ["venom_viper", "crypt_wraith"],
+		"pool_special": ["bomber_goblin", "plague_spider"],
 	},
 	3: {
 		"map": 3,
@@ -690,9 +848,9 @@ const MAP_DEFS := {
 		"speed_mult": 1.05,
 		"gem_mult": 1.35,
 		"boss_type": "boss_crimson_warchief",
-		"pool_basic": ["barbarian_berserker", "bone_splitter", "skeleton_warrior"],
-		"pool_ranged": ["dark_mage", "crypt_wraith", "skeleton_spearman"],
-		"pool_special": ["armored_guard", "bomber_goblin"],
+		"pool_basic": ["void_bat", "barbarian_berserker"],
+		"pool_ranged": ["dark_mage", "crypt_wraith"],
+		"pool_special": ["armored_guard", "void_bat"],
 	},
 	4: {
 		"map": 4,
@@ -709,9 +867,9 @@ const MAP_DEFS := {
 		"speed_mult": 1.07,
 		"gem_mult": 1.55,
 		"boss_type": "boss_scythe_archmage",
-		"pool_basic": ["armored_knight", "bone_splitter", "wolf"],
-		"pool_ranged": ["scythe_mage", "crypt_wraith"],
-		"pool_special": ["laser_wraith", "armored_guard"],
+		"pool_basic": ["ice_spider", "bone_splitter"],
+		"pool_ranged": ["scythe_mage", "crystal_golem"],
+		"pool_special": ["laser_wraith", "crystal_golem"],
 	},
 	5: {
 		"map": 5,
@@ -728,9 +886,9 @@ const MAP_DEFS := {
 		"speed_mult": 1.10,
 		"gem_mult": 1.75,
 		"boss_type": "boss_iron_bastion",
-		"pool_basic": ["armored_knight", "barbarian_berserker", "skeleton_warrior"],
-		"pool_ranged": ["scythe_mage", "dark_mage"],
-		"pool_special": ["armored_guard", "troll", "shadow_assassin"],
+		"pool_basic": ["armored_knight", "barbarian_berserker"],
+		"pool_ranged": ["scythe_mage", "crystal_golem"],
+		"pool_special": ["armored_guard", "troll"],
 	},
 	6: {
 		"map": 6,
@@ -747,9 +905,9 @@ const MAP_DEFS := {
 		"speed_mult": 1.12,
 		"gem_mult": 1.95,
 		"boss_type": "boss_dread_necromancer",
-		"pool_basic": ["bone_splitter", "skeleton_warrior", "wolf"],
-		"pool_ranged": ["necromancer", "crypt_wraith", "scythe_mage"],
-		"pool_special": ["laser_wraith", "troll"],
+		"pool_basic": ["bone_splitter", "plague_spider"],
+		"pool_ranged": ["necromancer", "venom_viper"],
+		"pool_special": ["laser_wraith", "plague_spider", "troll"],
 	},
 	7: {
 		"map": 7,
@@ -766,9 +924,9 @@ const MAP_DEFS := {
 		"speed_mult": 1.15,
 		"gem_mult": 2.15,
 		"boss_type": "boss_shadow_sovereign",
-		"pool_basic": ["shadow_assassin", "bone_splitter", "barbarian_berserker"],
-		"pool_ranged": ["crypt_wraith", "dark_mage", "scythe_mage"],
-		"pool_special": ["laser_wraith", "shadow_assassin", "armored_guard"],
+		"pool_basic": ["shadow_assassin", "void_bat"],
+		"pool_ranged": ["void_drake", "scythe_mage"],
+		"pool_special": ["laser_wraith", "void_drake", "shadow_assassin"],
 	},
 	8: {
 		"map": 8,
@@ -785,9 +943,9 @@ const MAP_DEFS := {
 		"speed_mult": 1.17,
 		"gem_mult": 2.35,
 		"boss_type": "boss_inferno_lord",
-		"pool_basic": ["barbarian_berserker", "armored_knight", "wolf"],
-		"pool_ranged": ["flame_mage", "scythe_mage"],
-		"pool_special": ["bomber_goblin", "troll", "laser_wraith"],
+		"pool_basic": ["barbarian_berserker", "crimson_drake"],
+		"pool_ranged": ["flame_mage", "crimson_drake"],
+		"pool_special": ["bomber_goblin", "troll", "crimson_drake"],
 	},
 	9: {
 		"map": 9,
@@ -804,9 +962,9 @@ const MAP_DEFS := {
 		"speed_mult": 1.19,
 		"gem_mult": 2.55,
 		"boss_type": "boss_frost_knight",
-		"pool_basic": ["armored_guard", "bone_splitter", "wolf"],
-		"pool_ranged": ["frost_bomber", "crypt_wraith", "scythe_mage"],
-		"pool_special": ["laser_wraith", "shadow_assassin", "troll"],
+		"pool_basic": ["frost_wolf", "ice_spider"],
+		"pool_ranged": ["frost_bomber", "ice_spider"],
+		"pool_special": ["laser_wraith", "frost_wolf", "frost_bomber"],
 	},
 	10: {
 		"map": 10,
@@ -823,9 +981,9 @@ const MAP_DEFS := {
 		"speed_mult": 1.22,
 		"gem_mult": 2.80,
 		"boss_type": "boss_dark_emperor",
-		"pool_basic": ["armored_guard", "barbarian_berserker", "bone_splitter"],
-		"pool_ranged": ["scythe_mage", "frost_bomber", "necromancer"],
-		"pool_special": ["laser_wraith", "shadow_assassin", "troll", "flame_mage"],
+		"pool_basic": ["armored_guard", "crimson_drake", "frost_wolf"],
+		"pool_ranged": ["void_drake", "scythe_mage", "necromancer"],
+		"pool_special": ["laser_wraith", "shadow_assassin", "crystal_golem", "crimson_drake"],
 	},
 }
 
@@ -1027,33 +1185,68 @@ const ROOM_DEFS := {
 }
 
 const SKILL_DEFS := {
-	# Saldırı
-	"double_arrow": {"category": "attack", "max_level": 3, "icon": "sk_multishot", "name_key": "hunt.skill.double_arrow.name", "desc_key": "hunt.skill.double_arrow.desc", "color": Color(0.98, 0.78, 0.32)},
-	"triple_arrow": {"category": "attack", "max_level": 3, "icon": "sk_multishot", "name_key": "hunt.skill.triple_arrow.name", "desc_key": "hunt.skill.triple_arrow.desc", "color": Color(1.0, 0.68, 0.28)},
-	"piercing_arrow": {"category": "attack", "max_level": 3, "icon": "sk_multishot", "name_key": "hunt.skill.piercing_arrow.name", "desc_key": "hunt.skill.piercing_arrow.desc", "color": Color(0.84, 0.94, 1.0)},
-	"bouncing_arrow": {"category": "attack", "max_level": 3, "icon": "sk_multishot", "name_key": "hunt.skill.bouncing_arrow.name", "desc_key": "hunt.skill.bouncing_arrow.desc", "color": Color(0.65, 0.92, 0.98)},
-	"fire_arrow": {"category": "attack", "max_level": 5, "icon": "sk_fire", "name_key": "hunt.skill.fire_arrow.name", "desc_key": "hunt.skill.fire_arrow.desc", "color": Color(1.0, 0.44, 0.20)},
-	"poison_arrow": {"category": "attack", "max_level": 5, "icon": "sk_poison", "name_key": "hunt.skill.poison_arrow.name", "desc_key": "hunt.skill.poison_arrow.desc", "color": Color(0.46, 0.94, 0.42)},
-	"power_shot": {"category": "attack", "max_level": 5, "icon": "sk_fire", "name_key": "hunt.skill.power_shot.name", "desc_key": "hunt.skill.power_shot.desc", "color": Color(0.98, 0.42, 0.36)},
-	"rapid_shot": {"category": "attack", "max_level": 5, "icon": "sk_multishot", "name_key": "hunt.skill.rapid_shot.name", "desc_key": "hunt.skill.rapid_shot.desc", "color": Color(0.98, 0.88, 0.42)},
-	"crit_strike": {"category": "attack", "max_level": 5, "icon": "sk_fire", "name_key": "hunt.skill.crit_strike.name", "desc_key": "hunt.skill.crit_strike.desc", "color": Color(1.0, 0.34, 0.44)},
-	"extra_projectile": {"category": "attack", "max_level": 3, "icon": "sk_multishot", "name_key": "hunt.skill.extra_projectile.name", "desc_key": "hunt.skill.extra_projectile.desc", "color": Color(0.96, 0.72, 0.46)},
-	# Savunma
-	"strong_armor": {"category": "defense", "max_level": 5, "icon": "sk_shield", "name_key": "hunt.skill.strong_armor.name", "desc_key": "hunt.skill.strong_armor.desc", "color": Color(0.62, 0.76, 0.94)},
-	"max_hp_up": {"category": "defense", "max_level": 5, "icon": "sk_heart", "name_key": "hunt.skill.max_hp_up.name", "desc_key": "hunt.skill.max_hp_up.desc", "color": Color(0.38, 0.92, 0.56)},
-	"hp_regen": {"category": "defense", "max_level": 5, "icon": "sk_heart", "name_key": "hunt.skill.hp_regen.name", "desc_key": "hunt.skill.hp_regen.desc", "color": Color(0.44, 0.98, 0.68)},
-	"protective_shield": {"category": "defense", "max_level": 3, "icon": "sk_shield", "name_key": "hunt.skill.protective_shield.name", "desc_key": "hunt.skill.protective_shield.desc", "color": Color(0.48, 0.82, 1.0)},
-	"damage_reduction": {"category": "defense", "max_level": 5, "icon": "sk_shield", "name_key": "hunt.skill.damage_reduction.name", "desc_key": "hunt.skill.damage_reduction.desc", "color": Color(0.76, 0.84, 0.96)},
-	# Hareket
-	"swift_step": {"category": "movement", "max_level": 5, "icon": "sk_boots", "name_key": "hunt.skill.swift_step.name", "desc_key": "hunt.skill.swift_step.desc", "color": Color(0.54, 0.95, 0.92)},
-	"agile_lord": {"category": "movement", "max_level": 4, "icon": "sk_boots", "name_key": "hunt.skill.agile_lord.name", "desc_key": "hunt.skill.agile_lord.desc", "color": Color(0.64, 0.88, 1.0)},
-	"phantom_step": {"category": "movement", "max_level": 3, "icon": "sk_boots", "name_key": "hunt.skill.phantom_step.name", "desc_key": "hunt.skill.phantom_step.desc", "color": Color(0.78, 0.66, 1.0)},
-	# Özel yetenekler
-	"deadly_explosion": {"category": "special", "max_level": 5, "icon": "sk_fire", "name_key": "hunt.skill.deadly_explosion.name", "desc_key": "hunt.skill.deadly_explosion.desc", "color": Color(1.0, 0.52, 0.24)},
-	"chain_lightning": {"category": "special", "max_level": 5, "icon": "sk_lightning", "name_key": "hunt.skill.chain_lightning.name", "desc_key": "hunt.skill.chain_lightning.desc", "color": Color(0.58, 0.84, 1.0)},
-	"frost_arrow": {"category": "special", "max_level": 5, "icon": "sk_frost", "name_key": "hunt.skill.frost_arrow.name", "desc_key": "hunt.skill.frost_arrow.desc", "color": Color(0.58, 0.94, 1.0)},
-	"holy_aura": {"category": "special", "max_level": 5, "icon": "sk_shield", "name_key": "hunt.skill.holy_aura.name", "desc_key": "hunt.skill.holy_aura.desc", "color": Color(1.0, 0.90, 0.44)},
-	"spirit_summon": {"category": "special", "max_level": 3, "icon": "sk_lightning", "name_key": "hunt.skill.spirit_summon.name", "desc_key": "hunt.skill.spirit_summon.desc", "color": Color(0.84, 0.68, 1.0)},
+	# Archero Ok Kabiliyetleri (Tek Seferlik Kilitli / Seçildikten Sonra Aynı Oyunda Çıkmaz)
+	"double_arrow": {"category": "arrow", "max_level": 1, "icon": "sk_multishot", "name_key": "hunt.skill.double_arrow.name", "desc_key": "hunt.skill.double_arrow.desc", "color": Color(0.98, 0.78, 0.32)},
+	"triple_arrow": {"category": "arrow", "max_level": 1, "icon": "sk_multishot", "name_key": "hunt.skill.triple_arrow.name", "desc_key": "hunt.skill.triple_arrow.desc", "color": Color(1.0, 0.68, 0.28)},
+	"multishot": {"category": "arrow", "max_level": 1, "icon": "sk_multishot", "name_key": "hunt.skill.multishot.name", "desc_key": "hunt.skill.multishot.desc", "color": Color(1.0, 0.84, 0.26)},
+	"side_arrows": {"category": "arrow", "max_level": 1, "icon": "sk_multishot", "name_key": "hunt.skill.side_arrows.name", "desc_key": "hunt.skill.side_arrows.desc", "color": Color(0.94, 0.74, 0.42)},
+	"rear_arrow": {"category": "arrow", "max_level": 1, "icon": "sk_multishot", "name_key": "hunt.skill.rear_arrow.name", "desc_key": "hunt.skill.rear_arrow.desc", "color": Color(0.90, 0.68, 0.36)},
+	"piercing_arrow": {"category": "arrow", "max_level": 1, "icon": "sk_multishot", "name_key": "hunt.skill.piercing_arrow.name", "desc_key": "hunt.skill.piercing_arrow.desc", "color": Color(0.84, 0.94, 1.0)},
+	"bouncing_arrow": {"category": "arrow", "max_level": 1, "icon": "sk_multishot", "name_key": "hunt.skill.bouncing_arrow.name", "desc_key": "hunt.skill.bouncing_arrow.desc", "color": Color(0.65, 0.92, 0.98)},
+	"ricochet": {"category": "arrow", "max_level": 1, "icon": "sk_lightning", "name_key": "hunt.skill.ricochet.name", "desc_key": "hunt.skill.ricochet.desc", "color": Color(0.72, 0.96, 0.86)},
+	"extra_projectile": {"category": "arrow", "max_level": 1, "icon": "sk_multishot", "name_key": "hunt.skill.extra_projectile.name", "desc_key": "hunt.skill.extra_projectile.desc", "color": Color(0.96, 0.72, 0.46)},
+	"slow_projectile": {"category": "defense", "max_level": 1, "icon": "sk_frost", "name_key": "hunt.skill.slow_projectile.name", "desc_key": "hunt.skill.slow_projectile.desc", "color": Color(0.56, 0.84, 1.0)},
+	# Elemental & Dokunuş Kabiliyetleri
+	"fire_arrow": {"category": "elemental", "max_level": 1, "icon": "sk_fire", "name_key": "hunt.skill.fire_arrow.name", "desc_key": "hunt.skill.fire_arrow.desc", "color": Color(1.0, 0.44, 0.20)},
+	"poison_arrow": {"category": "elemental", "max_level": 1, "icon": "sk_poison", "name_key": "hunt.skill.poison_arrow.name", "desc_key": "hunt.skill.poison_arrow.desc", "color": Color(0.46, 0.94, 0.42)},
+	"frost_arrow": {"category": "elemental", "max_level": 1, "icon": "sk_frost", "name_key": "hunt.skill.frost_arrow.name", "desc_key": "hunt.skill.frost_arrow.desc", "color": Color(0.58, 0.94, 1.0)},
+	"chain_lightning": {"category": "elemental", "max_level": 1, "icon": "sk_lightning", "name_key": "hunt.skill.chain_lightning.name", "desc_key": "hunt.skill.chain_lightning.desc", "color": Color(0.58, 0.84, 1.0)},
+	"holy_touch": {"category": "elemental", "max_level": 1, "icon": "sk_lightning", "name_key": "hunt.skill.holy_touch.name", "desc_key": "hunt.skill.holy_touch.desc", "color": Color(1.0, 0.94, 0.56)},
+	"dark_touch": {"category": "elemental", "max_level": 1, "icon": "sk_poison", "name_key": "hunt.skill.dark_touch.name", "desc_key": "hunt.skill.dark_touch.desc", "color": Color(0.76, 0.44, 1.0)},
+	"deadly_explosion": {"category": "elemental", "max_level": 1, "icon": "sk_fire", "name_key": "hunt.skill.deadly_explosion.name", "desc_key": "hunt.skill.deadly_explosion.desc", "color": Color(1.0, 0.52, 0.24)},
+	"death_nova": {"category": "elemental", "max_level": 1, "icon": "sk_fire", "name_key": "hunt.skill.death_nova.name", "desc_key": "hunt.skill.death_nova.desc", "color": Color(1.0, 0.36, 0.58)},
+	# Yörünge Çemberleri (Orbiting Circles)
+	"fire_circle": {"category": "circle", "max_level": 1, "icon": "sk_fire", "name_key": "hunt.skill.fire_circle.name", "desc_key": "hunt.skill.fire_circle.desc", "color": Color(1.0, 0.46, 0.18)},
+	"ice_circle": {"category": "circle", "max_level": 1, "icon": "sk_frost", "name_key": "hunt.skill.ice_circle.name", "desc_key": "hunt.skill.ice_circle.desc", "color": Color(0.48, 0.92, 1.0)},
+	"bolt_circle": {"category": "circle", "max_level": 1, "icon": "sk_lightning", "name_key": "hunt.skill.bolt_circle.name", "desc_key": "hunt.skill.bolt_circle.desc", "color": Color(0.56, 0.80, 1.0)},
+	"poison_circle": {"category": "circle", "max_level": 1, "icon": "sk_poison", "name_key": "hunt.skill.poison_circle.name", "desc_key": "hunt.skill.poison_circle.desc", "color": Color(0.42, 0.92, 0.44)},
+	"obsidian_circle": {"category": "circle", "max_level": 1, "icon": "sk_shield", "name_key": "hunt.skill.obsidian_circle.name", "desc_key": "hunt.skill.obsidian_circle.desc", "color": Color(0.72, 0.46, 0.96)},
+	# Uçan Kılıçlar (Flying Swords)
+	"blaze_sword": {"category": "swords", "max_level": 1, "icon": "sk_fire", "name_key": "hunt.skill.blaze_sword.name", "desc_key": "hunt.skill.blaze_sword.desc", "color": Color(1.0, 0.48, 0.24)},
+	"frost_sword": {"category": "swords", "max_level": 1, "icon": "sk_frost", "name_key": "hunt.skill.frost_sword.name", "desc_key": "hunt.skill.frost_sword.desc", "color": Color(0.54, 0.92, 1.0)},
+	"bolt_sword": {"category": "swords", "max_level": 1, "icon": "sk_lightning", "name_key": "hunt.skill.bolt_sword.name", "desc_key": "hunt.skill.bolt_sword.desc", "color": Color(0.62, 0.86, 1.0)},
+	"venom_sword": {"category": "swords", "max_level": 1, "icon": "sk_poison", "name_key": "hunt.skill.venom_sword.name", "desc_key": "hunt.skill.venom_sword.desc", "color": Color(0.46, 0.92, 0.48)},
+	# Gök Darbeleri, Meteor & Yıldızlar (Strikes, Meteors, Stars)
+	"blaze_strike": {"category": "strike", "max_level": 1, "icon": "sk_fire", "name_key": "hunt.skill.blaze_strike.name", "desc_key": "hunt.skill.blaze_strike.desc", "color": Color(1.0, 0.42, 0.18)},
+	"frost_strike": {"category": "strike", "max_level": 1, "icon": "sk_frost", "name_key": "hunt.skill.frost_strike.name", "desc_key": "hunt.skill.frost_strike.desc", "color": Color(0.50, 0.90, 1.0)},
+	"bolt_strike": {"category": "strike", "max_level": 1, "icon": "sk_lightning", "name_key": "hunt.skill.bolt_strike.name", "desc_key": "hunt.skill.bolt_strike.desc", "color": Color(0.60, 0.84, 1.0)},
+	"venom_strike": {"category": "strike", "max_level": 1, "icon": "sk_poison", "name_key": "hunt.skill.venom_strike.name", "desc_key": "hunt.skill.venom_strike.desc", "color": Color(0.44, 0.90, 0.44)},
+	"meteor_shower": {"category": "strike", "max_level": 1, "icon": "sk_fire", "name_key": "hunt.skill.meteor_shower.name", "desc_key": "hunt.skill.meteor_shower.desc", "color": Color(1.0, 0.56, 0.16)},
+	"star_fall": {"category": "strike", "max_level": 1, "icon": "sk_lightning", "name_key": "hunt.skill.star_fall.name", "desc_key": "hunt.skill.star_fall.desc", "color": Color(0.96, 0.88, 0.46)},
+	# Güçlendirme & Saldırı Artışları (Sınırlı Seviye)
+	"power_shot": {"category": "attack", "max_level": 3, "icon": "sk_fire", "name_key": "hunt.skill.power_shot.name", "desc_key": "hunt.skill.power_shot.desc", "color": Color(0.98, 0.42, 0.36)},
+	"rapid_shot": {"category": "attack", "max_level": 3, "icon": "sk_multishot", "name_key": "hunt.skill.rapid_shot.name", "desc_key": "hunt.skill.rapid_shot.desc", "color": Color(0.98, 0.88, 0.42)},
+	"crit_strike": {"category": "attack", "max_level": 3, "icon": "sk_fire", "name_key": "hunt.skill.crit_strike.name", "desc_key": "hunt.skill.crit_strike.desc", "color": Color(1.0, 0.34, 0.44)},
+	"rage": {"category": "special", "max_level": 1, "icon": "sk_fire", "name_key": "hunt.skill.rage.name", "desc_key": "hunt.skill.rage.desc", "color": Color(1.0, 0.28, 0.28)},
+	"headshot": {"category": "special", "max_level": 1, "icon": "sk_multishot", "name_key": "hunt.skill.headshot.name", "desc_key": "hunt.skill.headshot.desc", "color": Color(1.0, 0.24, 0.42)},
+	"giant": {"category": "special", "max_level": 1, "icon": "sk_shield", "name_key": "hunt.skill.giant.name", "desc_key": "hunt.skill.giant.desc", "color": Color(0.98, 0.62, 0.26)},
+	"dwarf": {"category": "special", "max_level": 1, "icon": "sk_boots", "name_key": "hunt.skill.dwarf.name", "desc_key": "hunt.skill.dwarf.desc", "color": Color(0.56, 0.96, 0.84)},
+	# Savunma & Hayatta Kalma
+	"strong_armor": {"category": "defense", "max_level": 3, "icon": "sk_shield", "name_key": "hunt.skill.strong_armor.name", "desc_key": "hunt.skill.strong_armor.desc", "color": Color(0.62, 0.76, 0.94)},
+	"max_hp_up": {"category": "defense", "max_level": 3, "icon": "sk_heart", "name_key": "hunt.skill.max_hp_up.name", "desc_key": "hunt.skill.max_hp_up.desc", "color": Color(0.38, 0.92, 0.56)},
+	"hp_regen": {"category": "defense", "max_level": 3, "icon": "sk_heart", "name_key": "hunt.skill.hp_regen.name", "desc_key": "hunt.skill.hp_regen.desc", "color": Color(0.44, 0.98, 0.68)},
+	"bloodthirst": {"category": "defense", "max_level": 1, "icon": "sk_heart", "name_key": "hunt.skill.bloodthirst.name", "desc_key": "hunt.skill.bloodthirst.desc", "color": Color(0.96, 0.30, 0.44)},
+	"protective_shield": {"category": "defense", "max_level": 1, "icon": "sk_shield", "name_key": "hunt.skill.protective_shield.name", "desc_key": "hunt.skill.protective_shield.desc", "color": Color(0.48, 0.82, 1.0)},
+	"invincibility_star": {"category": "defense", "max_level": 1, "icon": "sk_shield", "name_key": "hunt.skill.invincibility_star.name", "desc_key": "hunt.skill.invincibility_star.desc", "color": Color(1.0, 0.94, 0.42)},
+	"damage_reduction": {"category": "defense", "max_level": 3, "icon": "sk_shield", "name_key": "hunt.skill.damage_reduction.name", "desc_key": "hunt.skill.damage_reduction.desc", "color": Color(0.76, 0.84, 0.96)},
+	"extra_life": {"category": "defense", "max_level": 1, "icon": "sk_heart", "name_key": "hunt.skill.extra_life.name", "desc_key": "hunt.skill.extra_life.desc", "color": Color(0.48, 1.0, 0.72)},
+	# Hareket & Refakatçi
+	"swift_step": {"category": "movement", "max_level": 3, "icon": "sk_boots", "name_key": "hunt.skill.swift_step.name", "desc_key": "hunt.skill.swift_step.desc", "color": Color(0.54, 0.95, 0.92)},
+	"agile_lord": {"category": "movement", "max_level": 2, "icon": "sk_boots", "name_key": "hunt.skill.agile_lord.name", "desc_key": "hunt.skill.agile_lord.desc", "color": Color(0.64, 0.88, 1.0)},
+	"phantom_step": {"category": "movement", "max_level": 1, "icon": "sk_boots", "name_key": "hunt.skill.phantom_step.name", "desc_key": "hunt.skill.phantom_step.desc", "color": Color(0.78, 0.66, 1.0)},
+	"holy_aura": {"category": "special", "max_level": 1, "icon": "sk_shield", "name_key": "hunt.skill.holy_aura.name", "desc_key": "hunt.skill.holy_aura.desc", "color": Color(1.0, 0.90, 0.44)},
+	"spirit_summon": {"category": "special", "max_level": 2, "icon": "sk_lightning", "name_key": "hunt.skill.spirit_summon.name", "desc_key": "hunt.skill.spirit_summon.desc", "color": Color(0.84, 0.68, 1.0)},
+	"wingman": {"category": "defense", "max_level": 1, "icon": "sk_shield", "name_key": "hunt.skill.wingman.name", "desc_key": "hunt.skill.wingman.desc", "color": Color(0.68, 0.88, 1.0)},
 }
 
 
@@ -1444,23 +1637,53 @@ static func calculate_claim_award(outcome: String, pending_gems: int, rooms_clea
 
 
 static func roll_skill_choices(current_skills: Dictionary, rng: RandomNumberGenerator, count: int = 3) -> Array[Dictionary]:
-	var pool: Array[String] = []
-	for sid in SKILL_DEFS.keys():
+	# Aynı oynanışta alınmış tek-kilit (max_level=1) veya maksimum seviyeye ulaşmış yetenekler bir daha gelmez;
+	# öncelik henüz hiç alınmamış (cur_lvl == 0) yeni kabiliyetlere ve farklı kategorilere verilir.
+	var fresh_pool: Array[String] = []
+	var upgrade_pool: Array[String] = []
+	for sid_raw in SKILL_DEFS.keys():
+		var sid := str(sid_raw)
 		var sdef: Dictionary = SKILL_DEFS[sid]
 		var cur_lvl := int(current_skills.get(sid, 0))
-		if cur_lvl < int(sdef.get("max_level", 5)):
-			pool.append(str(sid))
-	if pool.is_empty():
+		var max_lvl := int(sdef.get("max_level", 1))
+		if cur_lvl >= max_lvl:
+			continue
+		if cur_lvl <= 0:
+			fresh_pool.append(sid)
+		else:
+			upgrade_pool.append(sid)
+	if fresh_pool.is_empty() and upgrade_pool.is_empty():
 		return []
-	# Deterministik/karışık seçim
-	for i in range(pool.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp := pool[i]
-		pool[i] = pool[j]
-		pool[j] = tmp
+	for arr_idx in range(2):
+		var arr: Array[String] = fresh_pool if arr_idx == 0 else upgrade_pool
+		for i in range(arr.size() - 1, 0, -1):
+			var j := rng.randi_range(0, i)
+			var tmp: String = arr[i]
+			arr[i] = arr[j]
+			arr[j] = tmp
+	var combined: Array[String] = []
+	combined.append_array(fresh_pool)
+	combined.append_array(upgrade_pool)
+
+	var chosen_ids: Array[String] = []
+	var used_cats := {}
+	# Önce farklı kategorilerden çeşitlilik seç (hep aynı kartlar çıkmasın)
+	for sid in combined:
+		if chosen_ids.size() >= count:
+			break
+		var cat := str((SKILL_DEFS[sid] as Dictionary).get("category", "attack"))
+		if not used_cats.has(cat):
+			used_cats[cat] = true
+			chosen_ids.append(sid)
+	# Gerekirse kalan slotları doldur
+	for sid in combined:
+		if chosen_ids.size() >= count:
+			break
+		if not chosen_ids.has(sid):
+			chosen_ids.append(sid)
+
 	var picked: Array[Dictionary] = []
-	for k in range(mini(count, pool.size())):
-		var sid := pool[k]
+	for sid in chosen_ids:
 		var sdef: Dictionary = SKILL_DEFS[sid]
 		var cur_lvl := int(current_skills.get(sid, 0))
 		picked.append({
@@ -1472,6 +1695,6 @@ static func roll_skill_choices(current_skills: Dictionary, rng: RandomNumberGene
 			"color": sdef.get("color", Color.WHITE),
 			"current_level": cur_lvl,
 			"next_level": cur_lvl + 1,
-			"max_level": int(sdef.get("max_level", 5)),
+			"max_level": int(sdef.get("max_level", 1)),
 		})
 	return picked

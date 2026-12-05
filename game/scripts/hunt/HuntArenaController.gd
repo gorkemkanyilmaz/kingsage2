@@ -76,6 +76,17 @@ var lord_spirit_timer: float = 0.0
 var lord_spirit_angle: float = 0.0
 var lord_shots_fired: int = 0
 var lord_dead: bool = false
+var extra_life_used: bool = false
+
+var _multishot_delay_t: float = -1.0
+var _multishot_pending_dir: Vector2 = Vector2.UP
+var _circle_angle: float = 0.0
+var _circle_hit_cds: Dictionary = {}
+var _sword_timer: float = 0.0
+var _strike_timer: float = 0.0
+var _meteor_timer: float = 0.0
+var _invuln_star_t: float = 0.0
+var _lord_slow_t: float = 0.0
 
 const DASH_CD_MAX: float = 3.5
 const VOLLEY_CD_MAX: float = 7.0
@@ -133,6 +144,17 @@ func start_run(p_run_id: String, combat_stats: Dictionary, seed_val: int = 0, p_
 	total_kills = 0
 	lord_shots_fired = 0
 	lord_dead = false
+	extra_life_used = false
+	_multishot_delay_t = -1.0
+	_circle_angle = 0.0
+	_circle_hit_cds.clear()
+	_sword_timer = 0.0
+	_strike_timer = 0.0
+	_meteor_timer = 0.0
+	_invuln_star_t = 0.0
+	_lord_slow_t = 0.0
+	lord_radius = 24.0
+	lord_invuln_t = 0.0
 	run_active = true
 	combat_paused = false
 	_finish_delay_t = -1.0
@@ -142,6 +164,7 @@ func start_run(p_run_id: String, combat_stats: Dictionary, seed_val: int = 0, p_
 	lord_hp = lord_max_hp
 	lord_shield_max = 0.0
 	lord_shield = 0.0
+	lord_rig.scale = Vector3.ONE
 	lord_rig.configure_lord(base_stats.get("visual_gear", {}) as Dictionary)
 	lord_rig.visible = true
 	_load_room(1)
@@ -361,6 +384,20 @@ func apply_skill_choice(skill_id: String) -> void:
 		var heal := 45.0
 		lord_hp = minf(lord_max_hp, lord_hp + heal)
 		vfx.add_floating_text(lord_pos, "+%d" % int(heal), Color(0.45, 0.98, 0.56), 1.05)
+	elif skill_id == "giant":
+		var add_g_hp := roundf(lord_max_hp * 0.15)
+		lord_max_hp += add_g_hp
+		lord_hp = minf(lord_max_hp, lord_hp + add_g_hp + 25.0)
+		lord_rig.scale = Vector3(1.14, 1.14, 1.14) if int(skills.get("dwarf", 0)) == 0 else Vector3.ONE
+		vfx.add_floating_text(lord_pos, "+%d HP" % int(round(add_g_hp)), Color(1.0, 0.72, 0.32), 1.08)
+	elif skill_id == "dwarf":
+		lord_radius = 18.0
+		lord_rig.scale = Vector3.ONE if int(skills.get("giant", 0)) > 0 else Vector3(0.86, 0.86, 0.86)
+		vfx.add_floating_text(lord_pos, "+18% CRIT", Color(0.56, 0.96, 0.84), 1.05)
+	elif skill_id == "invincibility_star":
+		_invuln_star_t = 9.0
+		lord_invuln_t = maxf(lord_invuln_t, 2.5)
+		vfx.add_burst(lord_pos, 64.0, Color(1.0, 0.94, 0.44), 0.32)
 
 	combat_paused = false
 	_open_north_gate()
@@ -398,6 +435,8 @@ func _effective_move_speed() -> float:
 	var swift := int(skills.get("swift_step", 0))
 	if swift > 0:
 		spd *= (1.0 + 0.12 * float(swift))
+	if _lord_slow_t > 0.0:
+		spd *= 0.68
 	return spd
 
 
@@ -414,6 +453,11 @@ func _effective_damage() -> float:
 	var pwr := int(skills.get("power_shot", 0))
 	if pwr > 0:
 		dmg *= (1.0 + 0.20 * float(pwr))
+	if int(skills.get("giant", 0)) > 0:
+		dmg *= 1.35
+	if int(skills.get("rage", 0)) > 0:
+		var miss_ratio := clampf(1.0 - (lord_hp / maxf(1.0, lord_max_hp)), 0.0, 1.0)
+		dmg *= (1.0 + miss_ratio * 0.45)
 	return dmg
 
 
@@ -428,7 +472,8 @@ func _effective_dmg_reduction() -> float:
 
 
 func _effective_crit_chance() -> float:
-	return clampf(float(base_stats.get("crit_chance", 0.08)) + float(int(skills.get("crit_strike", 0))) * 0.09, 0.05, 0.85)
+	var dw := 0.18 if int(skills.get("dwarf", 0)) > 0 else 0.0
+	return clampf(float(base_stats.get("crit_chance", 0.08)) + float(int(skills.get("crit_strike", 0))) * 0.09 + dw, 0.05, 0.85)
 
 
 func _effective_dodge_chance() -> float:
@@ -553,36 +598,40 @@ func step_simulation(delta: float) -> void:
 	else:
 		vfx.holy_aura_radius = 0.0
 
-	# Ruh Çağrısı
+	# Ruh Çağrısı + Kalkan Refakatçisi (Wingman)
 	var sp_lvl := int(skills.get("spirit_summon", 0))
-	if sp_lvl > 0:
+	var has_wingman := int(skills.get("wingman", 0)) > 0
+	if sp_lvl > 0 or has_wingman:
 		lord_spirit_angle += delta * 2.8
 		var sp_pos := lord_pos + Vector2(cos(lord_spirit_angle), sin(lord_spirit_angle)) * 58.0
 		vfx.spirit_active = true
 		vfx.spirit_pos = sp_pos
-		lord_spirit_timer -= delta
-		if lord_spirit_timer <= 0.0:
-			var stgt := _find_best_target()
-			if not stgt.is_empty():
-				lord_spirit_timer = maxf(0.45, 1.15 - float(sp_lvl) * 0.22)
-				var sdir: Vector2 = ((stgt["pos"] as Vector2) - sp_pos).normalized()
-				vfx.projectiles.append({
-					"pos": sp_pos,
-					"vel": sdir * 580.0,
-					"damage": _effective_damage() * (0.45 + float(sp_lvl) * 0.16),
-					"enemy": false,
-					"kind": "spirit_bolt",
-					"pierce": 0,
-					"bounce": 0,
-					"hit_ids": [],
-					"fire": false,
-					"poison": false,
-					"frost": false,
-					"ttl": 2.0,
-				})
+		if sp_lvl > 0:
+			lord_spirit_timer -= delta
+			if lord_spirit_timer <= 0.0:
+				var stgt := _find_best_target()
+				if not stgt.is_empty():
+					lord_spirit_timer = maxf(0.45, 1.15 - float(sp_lvl) * 0.22)
+					var sdir: Vector2 = ((stgt["pos"] as Vector2) - sp_pos).normalized()
+					vfx.projectiles.append({
+						"pos": sp_pos,
+						"vel": sdir * 580.0,
+						"damage": _effective_damage() * (0.45 + float(sp_lvl) * 0.16),
+						"enemy": false,
+						"kind": "spirit_bolt",
+						"pierce": 0,
+						"bounce": 0,
+						"ricochet": 0,
+						"hit_ids": [],
+						"fire": false,
+						"poison": false,
+						"frost": false,
+						"ttl": 2.0,
+					})
 	else:
 		vfx.spirit_active = false
 
+	_step_archero_abilities(delta)
 	_step_enemies(delta)
 	_step_projectiles(delta)
 	_step_bombs_and_zones(delta)
@@ -628,11 +677,19 @@ func _fire_lord_volley(dir: Vector2) -> void:
 	lord_shots_fired += 1
 	var mf_col := Color(1.0, 0.48, 0.18) if int(skills.get("fire_arrow", 0)) > 0 else (Color(0.42, 0.92, 1.0) if int(skills.get("frost_arrow", 0)) > 0 else Color(1.0, 0.88, 0.40))
 	vfx.add_muzzle_flash(lord_pos + dir.normalized() * 24.0, mf_col)
+	_fire_single_arrow_fan(dir, 1.0)
+	if int(skills.get("multishot", 0)) > 0:
+		_multishot_delay_t = 0.09
+		_multishot_pending_dir = dir
 
-	var dmg := _effective_damage()
+
+func _fire_single_arrow_fan(dir: Vector2, mult_scale: float) -> void:
+	var dmg := _effective_damage() * mult_scale
 	var dbl := int(skills.get("double_arrow", 0))
 	var trp := int(skills.get("triple_arrow", 0))
 	var ext := int(skills.get("extra_projectile", 0))
+	var sid_arr := int(skills.get("side_arrows", 0))
+	var rear_arr := int(skills.get("rear_arrow", 0))
 	var prc := int(skills.get("piercing_arrow", 0))
 	var bnc := int(skills.get("bouncing_arrow", 0))
 	var has_fire := int(skills.get("fire_arrow", 0)) > 0
@@ -658,6 +715,198 @@ func _fire_lord_volley(dir: Vector2) -> void:
 			_spawn_player_projectile(lord_pos + dir * 18.0, dir.rotated(sang), dmg * 0.72, prc, bnc, has_fire, has_pois, has_frost)
 			_spawn_player_projectile(lord_pos + dir * 18.0, dir.rotated(-sang), dmg * 0.72, prc, bnc, has_fire, has_pois, has_frost)
 
+	if sid_arr > 0:
+		_spawn_player_projectile(lord_pos + perp * 18.0, perp, dmg * 0.75, prc, bnc, has_fire, has_pois, has_frost)
+		_spawn_player_projectile(lord_pos - perp * 18.0, -perp, dmg * 0.75, prc, bnc, has_fire, has_pois, has_frost)
+
+	if rear_arr > 0:
+		_spawn_player_projectile(lord_pos - dir * 18.0, -dir, dmg * 0.80, prc, bnc, has_fire, has_pois, has_frost)
+
+
+func _step_archero_abilities(delta: float) -> void:
+	if _lord_slow_t > 0.0:
+		_lord_slow_t = maxf(0.0, _lord_slow_t - delta)
+
+	if _multishot_delay_t > 0.0:
+		_multishot_delay_t -= delta
+		if _multishot_delay_t <= 0.0:
+			_multishot_delay_t = -1.0
+			if not lord_dead and not combat_paused:
+				_fire_single_arrow_fan(_multishot_pending_dir, 0.86)
+
+	if int(skills.get("invincibility_star", 0)) > 0:
+		_invuln_star_t += delta
+		if _invuln_star_t >= 10.0:
+			_invuln_star_t = 0.0
+			lord_invuln_t = maxf(lord_invuln_t, 2.5)
+			vfx.add_burst(lord_pos, 66.0, Color(1.0, 0.94, 0.42), 0.34)
+			vfx.add_floating_text(lord_pos, tr("hunt.skill.invincibility_star.name"), Color(1.0, 0.94, 0.44), 0.95)
+
+	# Yörünge Çemberleri + Uçan Kılıçlar
+	vfx.orbit_nodes.clear()
+	_circle_angle = fmod(_circle_angle + delta * 3.1, TAU)
+	for ck in _circle_hit_cds.keys():
+		var left_cd := float(_circle_hit_cds[ck]) - delta
+		if left_cd <= 0.0:
+			_circle_hit_cds.erase(ck)
+		else:
+			_circle_hit_cds[ck] = left_cd
+
+	var active_circles: Array[Dictionary] = []
+	if int(skills.get("fire_circle", 0)) > 0:
+		active_circles.append({"id": "fire_circle", "col": Color(1.0, 0.46, 0.16), "kind": "fire"})
+	if int(skills.get("ice_circle", 0)) > 0:
+		active_circles.append({"id": "ice_circle", "col": Color(0.42, 0.92, 1.0), "kind": "frost"})
+	if int(skills.get("bolt_circle", 0)) > 0:
+		active_circles.append({"id": "bolt_circle", "col": Color(0.56, 0.84, 1.0), "kind": "bolt"})
+	if int(skills.get("poison_circle", 0)) > 0:
+		active_circles.append({"id": "poison_circle", "col": Color(0.42, 0.96, 0.42), "kind": "poison"})
+	if int(skills.get("obsidian_circle", 0)) > 0:
+		active_circles.append({"id": "obsidian_circle", "col": Color(0.76, 0.38, 1.0), "kind": "obsidian"})
+
+	if not active_circles.is_empty():
+		var total_orbs := active_circles.size() * 2
+		var c_idx := 0
+		var orb_dmg := _effective_damage() * 0.62
+		for cd_def in active_circles:
+			for pair_i in range(2):
+				var ang := _circle_angle + float(c_idx) * (TAU / float(total_orbs))
+				c_idx += 1
+				var opos := lord_pos + Vector2(cos(ang), sin(ang)) * 84.0
+				vfx.orbit_nodes.append({"pos": opos, "color": cd_def["col"], "kind": "orb", "yaw": ang})
+				for en in enemies:
+					if str(en["state"]) == "dead" or bool(en.get("is_stealthed", false)):
+						continue
+					var hkey := str(cd_def["id"]) + "_" + str(en["id"])
+					if _circle_hit_cds.has(hkey):
+						continue
+					if opos.distance_to(en["pos"] as Vector2) <= float(en["radius"]) + 18.0:
+						_circle_hit_cds[hkey] = 0.42
+						var ekind := str(cd_def["kind"])
+						if ekind == "fire":
+							en["burn_t"] = 2.6; en["burn_dps"] = 14.0
+						elif ekind == "frost":
+							en["frost_t"] = 2.0
+						elif ekind == "poison":
+							en["poison_t"] = 3.2; en["poison_dps"] = 12.0
+						elif ekind == "bolt":
+							_trigger_chain_lightning(en, orb_dmg * 0.65, 2)
+						_damage_enemy(en, orb_dmg * (1.28 if ekind == "obsidian" else 1.0), false, cd_def["col"] as Color, (en["pos"] as Vector2 - lord_pos).normalized())
+				if str(cd_def["kind"]) == "obsidian":
+					for pi in range(vfx.projectiles.size() - 1, -1, -1):
+						var epr: Dictionary = vfx.projectiles[pi]
+						if bool(epr.get("enemy", false)) and opos.distance_to(epr["pos"] as Vector2) <= 24.0:
+							vfx.add_burst(epr["pos"] as Vector2, 20.0, Color(0.76, 0.42, 1.0), 0.16)
+							vfx.projectiles.remove_at(pi)
+
+	# Uçan Kılıçlar (Blaze, Frost, Bolt, Venom Swords)
+	var sword_specs: Array[Dictionary] = []
+	if int(skills.get("blaze_sword", 0)) > 0:
+		sword_specs.append({"col": Color(1.0, 0.48, 0.18), "kind": "fire"})
+	if int(skills.get("frost_sword", 0)) > 0:
+		sword_specs.append({"col": Color(0.46, 0.92, 1.0), "kind": "frost"})
+	if int(skills.get("bolt_sword", 0)) > 0:
+		sword_specs.append({"col": Color(0.60, 0.86, 1.0), "kind": "bolt"})
+	if int(skills.get("venom_sword", 0)) > 0:
+		sword_specs.append({"col": Color(0.46, 0.94, 0.46), "kind": "poison"})
+	if not sword_specs.is_empty():
+		for si in range(sword_specs.size()):
+			var sw_s: Dictionary = sword_specs[si]
+			var side_ang := lord_facing.angle() + (PI * 0.45 if si % 2 == 0 else -PI * 0.45) + float(si / 2) * 0.35
+			var sw_pos := lord_pos + Vector2.RIGHT.rotated(side_ang) * (54.0 + float(si / 2) * 14.0)
+			vfx.orbit_nodes.append({"pos": sw_pos, "color": sw_s["col"], "kind": "sword", "yaw": atan2(lord_facing.x, lord_facing.y)})
+		_sword_timer -= delta
+		if _sword_timer <= 0.0:
+			var stgt := _find_best_target()
+			if not stgt.is_empty():
+				_sword_timer = 1.40
+				for si in range(sword_specs.size()):
+					var sw_s: Dictionary = sword_specs[si]
+					var side_ang := lord_facing.angle() + (PI * 0.45 if si % 2 == 0 else -PI * 0.45)
+					var sw_pos := lord_pos + Vector2.RIGHT.rotated(side_ang) * 54.0
+					var sdir := ((stgt["pos"] as Vector2) - sw_pos).normalized()
+					var skind := str(sw_s["kind"])
+					vfx.projectiles.append({
+						"pos": sw_pos,
+						"vel": sdir * 720.0,
+						"damage": _effective_damage() * 0.92,
+						"enemy": false,
+						"kind": "sword_shot",
+						"color": sw_s["col"],
+						"pierce": 0,
+						"bounce": 0,
+						"ricochet": 0,
+						"hit_ids": [],
+						"fire": skind == "fire",
+						"poison": skind == "poison",
+						"frost": skind == "frost",
+						"ttl": 1.6,
+					})
+
+	# Gök Darbeleri (Strikes)
+	var strike_specs: Array[Dictionary] = []
+	if int(skills.get("blaze_strike", 0)) > 0:
+		strike_specs.append({"col": Color(1.0, 0.42, 0.16), "kind": "fire"})
+	if int(skills.get("frost_strike", 0)) > 0:
+		strike_specs.append({"col": Color(0.45, 0.92, 1.0), "kind": "frost"})
+	if int(skills.get("bolt_strike", 0)) > 0:
+		strike_specs.append({"col": Color(0.60, 0.86, 1.0), "kind": "bolt"})
+	if int(skills.get("venom_strike", 0)) > 0:
+		strike_specs.append({"col": Color(0.42, 0.95, 0.44), "kind": "poison"})
+	if not strike_specs.is_empty():
+		_strike_timer -= delta
+		if _strike_timer <= 0.0:
+			var live_ens: Array[Dictionary] = []
+			for en in enemies:
+				if str(en["state"]) != "dead" and not bool(en.get("is_stealthed", false)):
+					live_ens.append(en)
+			if not live_ens.is_empty():
+				_strike_timer = 2.15
+				for sp_def in strike_specs:
+					var ten := live_ens[rng.randi_range(0, live_ens.size() - 1)]
+					var tp: Vector2 = ten["pos"]
+					var sk_col: Color = sp_def["col"]
+					vfx.add_beam(tp + Vector2(0, -180.0), tp, 24.0, sk_col)
+					vfx.add_burst(tp, 76.0, sk_col, 0.30)
+					var sk_kind := str(sp_def["kind"])
+					if sk_kind == "fire":
+						ten["burn_t"] = 3.0; ten["burn_dps"] = 18.0
+					elif sk_kind == "frost":
+						ten["frost_t"] = 2.4
+					elif sk_kind == "poison":
+						ten["poison_t"] = 3.4; ten["poison_dps"] = 16.0
+					_damage_enemy(ten, _effective_damage() * 1.15, false, sk_col, Vector2.ZERO)
+
+	# Meteor Yağmuru & Düşen Yıldız
+	if int(skills.get("meteor_shower", 0)) > 0 or int(skills.get("star_fall", 0)) > 0:
+		_meteor_timer -= delta
+		if _meteor_timer <= 0.0:
+			var live_m: Array[Dictionary] = []
+			for en in enemies:
+				if str(en["state"]) != "dead" and not bool(en.get("is_stealthed", false)):
+					live_m.append(en)
+			if not live_m.is_empty():
+				_meteor_timer = 2.45
+				if int(skills.get("meteor_shower", 0)) > 0:
+					for _mi in range(2):
+						var ten_m := live_m[rng.randi_range(0, live_m.size() - 1)]
+						var mpos: Vector2 = ten_m["pos"]
+						vfx.add_beam(mpos + Vector2(-45, -210.0), mpos, 30.0, Color(1.0, 0.48, 0.16))
+						vfx.add_burst(mpos, 110.0, Color(1.0, 0.44, 0.14), 0.38)
+						for other in live_m:
+							if mpos.distance_to(other["pos"] as Vector2) <= 110.0:
+								other["burn_t"] = 2.8; other["burn_dps"] = 16.0
+								_damage_enemy(other, _effective_damage() * 1.35, false, Color(1.0, 0.56, 0.22), Vector2.ZERO)
+				if int(skills.get("star_fall", 0)) > 0:
+					for _si in range(2):
+						var ten_s := live_m[rng.randi_range(0, live_m.size() - 1)]
+						var spos: Vector2 = ten_s["pos"]
+						vfx.add_beam(spos + Vector2(30, -210.0), spos, 24.0, Color(0.98, 0.90, 0.42))
+						vfx.add_burst(spos, 96.0, Color(0.98, 0.92, 0.52), 0.34)
+						for other in live_m:
+							if spos.distance_to(other["pos"] as Vector2) <= 96.0:
+								_damage_enemy(other, _effective_damage() * 1.18, true, Color(1.0, 0.92, 0.46), Vector2.ZERO)
+
 
 func trigger_dash() -> bool:
 	if not run_active or combat_paused or lord_dead or dash_cd > 0.0:
@@ -668,7 +917,8 @@ func trigger_dash() -> bool:
 	if dash_dir.length_squared() < 0.01:
 		dash_dir = Vector2.UP
 	dash_active_t = 0.22
-	dash_cd = DASH_CD_MAX
+	var ag_lvl := int(skills.get("agile_lord", 0))
+	dash_cd = DASH_CD_MAX * maxf(0.55, 1.0 - 0.14 * float(ag_lvl))
 	lord_invuln_t = maxf(lord_invuln_t, 0.28)
 	vfx.add_muzzle_flash(lord_pos, Color(0.42, 0.85, 1.0))
 	vfx.add_burst(lord_pos, 46.0, Color(0.38, 0.82, 1.0), 0.28)
@@ -716,6 +966,7 @@ func _spawn_player_projectile(pos: Vector2, dir: Vector2, dmg: float, pierce: in
 		"kind": "arrow",
 		"pierce": pierce,
 		"bounce": bounce,
+		"ricochet": 3 if int(skills.get("ricochet", 0)) > 0 else 0,
 		"hit_ids": [],
 		"fire": fire,
 		"poison": poison,
@@ -725,10 +976,11 @@ func _spawn_player_projectile(pos: Vector2, dir: Vector2, dmg: float, pierce: in
 
 
 func _spawn_enemy_projectile(pos: Vector2, dir: Vector2, speed: float, dmg: float, kind: String, homing: bool = false, bounces: int = 0) -> void:
+	var eff_spd := speed * (0.70 if int(skills.get("slow_projectile", 0)) > 0 else 1.0)
 	vfx.projectiles.append({
 		"pos": pos,
-		"vel": dir.normalized() * speed,
-		"speed": speed,
+		"vel": dir.normalized() * eff_spd,
+		"speed": eff_spd,
 		"damage": dmg,
 		"enemy": true,
 		"kind": kind,
@@ -763,6 +1015,14 @@ func _step_enemies(delta: float) -> void:
 			en["poison_t"] = float(en["poison_t"]) - delta
 			rig.poison_tint = 0.2
 			en["hp"] = float(en["hp"]) - float(en["poison_dps"]) * delta
+		if float(en.get("dark_mark_t", 0.0)) > 0.0:
+			en["dark_mark_t"] = float(en["dark_mark_t"]) - delta
+			if float(en["dark_mark_t"]) <= 0.0:
+				var dmd := float(en.get("dark_mark_dmg", _effective_damage() * 0.85))
+				vfx.add_burst(ep, 82.0, Color(0.76, 0.36, 1.0), 0.30)
+				for other in enemies:
+					if str(other["state"]) != "dead" and ep.distance_to(other["pos"] as Vector2) <= 82.0:
+						_damage_enemy(other, dmd, false, Color(0.80, 0.44, 1.0), Vector2.ZERO)
 		if float(en["hp"]) <= 0.0:
 			_kill_enemy(en)
 			continue
@@ -938,7 +1198,7 @@ func _step_enemies(delta: float) -> void:
 				var min_d := float(edef.get("preferred_min_dist", 0.0))
 				var blocked_los := (not is_fly) and _segment_hits_pillar(ep, lord_pos)
 				var blocked_walk := (not is_fly) and _segment_hits_walk_rect(ep, lord_pos, erad + 6.0)
-				if beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb"]:
+				if beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb", "poison_fan", "drake_breath", "ice_web_shot", "void_spiral"]:
 					if dist < min_d:
 						_move_enemy_smart(en, -dir_to_lord, spd, delta, is_fly)
 						ep = en["pos"] as Vector2
@@ -966,7 +1226,7 @@ func _step_enemies(delta: float) -> void:
 						rig.set_anim("walk")
 				elif dist > atk_r or (blocked_walk and not bool(edef.get("is_boss", false))):
 					var move_dir := _get_nav_dir(ep, lord_pos, is_fly, erad)
-					if not blocked_walk and dist > atk_r + 30.0 and (beh == "flank_melee" or beh == "wolf_pounce" or beh == "splitter_melee"):
+					if not blocked_walk and dist > atk_r + 30.0 and (beh == "flank_melee" or beh == "wolf_pounce" or beh == "frost_pounce" or beh == "splitter_melee" or beh == "plague_splitter" or beh == "void_swoop"):
 						var flank_p := Vector2(-dir_to_lord.y, dir_to_lord.x) * float(en["flank_sign"])
 						var fl_dir := (move_dir + flank_p * 0.34).normalized()
 						if not _segment_hits_walk_rect(ep, ep + fl_dir * 64.0, erad + 6.0):
@@ -979,7 +1239,7 @@ func _step_enemies(delta: float) -> void:
 					rig.set_anim("idle")
 
 				# Hazırsa hazırlık (windup) başlat
-				var shot_clear := (not blocked_los) if (beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb"] or bool(edef.get("is_boss", false))) else (not blocked_walk)
+				var shot_clear := (not blocked_los) if (beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb", "poison_fan", "drake_breath", "ice_web_shot", "void_spiral"] or bool(edef.get("is_boss", false))) else (not blocked_walk)
 				if float(en["cooldown_t"]) <= 0.0 and dist <= atk_r + 16.0 and shot_clear and not bool(en.get("is_stealthed", false)):
 					_begin_enemy_windup(en, edef, dir_to_lord, dist)
 
@@ -1028,6 +1288,21 @@ func _begin_enemy_windup(en: Dictionary, edef: Dictionary, dir_to_lord: Vector2,
 			en["pending_action"] = "dash" if dist > 95.0 else "melee"
 		"wolf_pounce":
 			en["pending_action"] = "leap" if dist > 82.0 else "melee"
+		"frost_pounce":
+			en["pending_action"] = "frost_leap" if dist > 82.0 else "melee"
+		"poison_fan":
+			en["pending_action"] = "poison_fan"
+		"crystal_slam":
+			en["pending_action"] = "crystal_slam"
+			en["pending_target"] = en["pos"]
+		"void_swoop":
+			en["pending_action"] = "void_swoop"
+		"drake_breath":
+			en["pending_action"] = "drake_breath"
+		"ice_web_shot":
+			en["pending_action"] = "ice_web_shot"
+		"void_spiral":
+			en["pending_action"] = "void_spiral"
 		"boss_skeleton_commander":
 			var p1 := int(en["boss_pattern_idx"]) % 4
 			en["boss_pattern_idx"] = p1 + 1
@@ -1305,6 +1580,71 @@ func _execute_enemy_action(en: Dictionary, edef: Dictionary) -> void:
 			en["state"] = "idle"
 			en["cooldown_t"] = cd
 
+		"poison_fan":
+			var pf_dir := (lord_pos - ep).normalized()
+			for pi_f in [-0.26, 0.0, 0.26]:
+				_spawn_enemy_projectile(ep + pf_dir * 22.0, pf_dir.rotated(pi_f), float(edef.get("proj_speed", 370.0)), dmg * 0.85, "poison_bolt", false, 0)
+			vfx.add_muzzle_flash(ep + pf_dir * 22.0, Color(0.36, 0.96, 0.42))
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"crystal_slam":
+			var cs_r := float(edef.get("aoe_radius", 136.0))
+			vfx.add_burst(ep, cs_r, Color(0.36, 0.90, 1.0), 0.38)
+			vfx.add_shake(8.0)
+			if ep.distance_to(lord_pos) <= cs_r + lord_radius * 0.5:
+				_damage_lord(dmg * 1.10)
+			for ci_f in range(4):
+				var c_dir := Vector2.RIGHT.rotated(float(ci_f) * PI * 0.5 + PI * 0.25)
+				_spawn_enemy_projectile(ep + c_dir * 28.0, c_dir, float(edef.get("proj_speed", 320.0)), dmg * 0.82, "ice_shard", false, 0)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"void_swoop":
+			var vd_dir := (lord_pos - ep).normalized()
+			_spawn_enemy_projectile(ep + vd_dir * 22.0, vd_dir.rotated(-0.18), float(edef.get("proj_speed", 380.0)), dmg * 0.82, "dark_orb", false, 0)
+			_spawn_enemy_projectile(ep + vd_dir * 22.0, vd_dir.rotated(0.18), float(edef.get("proj_speed", 380.0)), dmg * 0.82, "dark_orb", false, 0)
+			en["dash_dir"] = vd_dir
+			en["state"] = "dash"
+			en["state_t"] = float(edef.get("dash_duration", 0.24))
+			en["charges_left"] = 0
+			rig.set_anim("special", true)
+
+		"drake_breath":
+			var db_dir := (lord_pos - ep).normalized()
+			vfx.add_muzzle_flash(ep + db_dir * 26.0, Color(1.0, 0.44, 0.16))
+			for di_b in range(-2, 3):
+				_spawn_enemy_projectile(ep + db_dir * 26.0, db_dir.rotated(float(di_b) * deg_to_rad(13.0)), float(edef.get("proj_speed", 395.0)), dmg * 0.86, "fireball", false, 0)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"frost_leap":
+			var fl_dir := (lord_pos - ep).normalized()
+			for fi_s in [-0.30, 0.0, 0.30]:
+				_spawn_enemy_projectile(ep + fl_dir * 22.0, fl_dir.rotated(fi_s), float(edef.get("proj_speed", 370.0)), dmg * 0.78, "ice_shard", false, 0)
+			en["dash_dir"] = fl_dir
+			en["state"] = "leap"
+			en["state_t"] = float(edef.get("dash_duration", 0.25))
+			en["charges_left"] = 0
+			rig.set_anim("special", true)
+
+		"ice_web_shot":
+			var iw_dir := (lord_pos - ep).normalized()
+			_spawn_enemy_projectile(ep + iw_dir * 22.0, iw_dir.rotated(-0.14), float(edef.get("proj_speed", 375.0)), dmg * 0.86, "ice_shard", false, 0)
+			_spawn_enemy_projectile(ep + iw_dir * 22.0, iw_dir.rotated(0.14), float(edef.get("proj_speed", 375.0)), dmg * 0.86, "ice_shard", false, 0)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"void_spiral":
+			var vs_base := (lord_pos - ep).angle() + float(en.get("boss_pattern_idx", 0)) * 0.45
+			en["boss_pattern_idx"] = int(en.get("boss_pattern_idx", 0)) + 1
+			for si_v in range(6):
+				var vdir := Vector2.RIGHT.rotated(vs_base + float(si_v) * (TAU / 6.0))
+				_spawn_enemy_projectile(ep + vdir * 26.0, vdir, float(edef.get("proj_speed", 345.0)), dmg * 0.84, "dark_orb", false, 0)
+			vfx.add_burst(ep, 64.0, Color(0.76, 0.34, 1.0), 0.28)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
 
 func _step_projectiles(delta: float) -> void:
 	for i in range(vfx.projectiles.size() - 1, -1, -1):
@@ -1338,7 +1678,13 @@ func _step_projectiles(delta: float) -> void:
 			continue
 
 		if bool(pr.get("enemy", false)):
+			if int(skills.get("wingman", 0)) > 0 and vfx.spirit_active and next_pos.distance_to(vfx.spirit_pos) <= 34.0:
+				vfx.add_burst(next_pos, 22.0, Color(0.62, 0.90, 1.0), 0.16)
+				vfx.projectiles.remove_at(i)
+				continue
 			if next_pos.distance_to(lord_pos) <= lord_radius + 7.0:
+				if str(pr.get("kind", "")) == "ice_shard":
+					_lord_slow_t = 1.6
 				_damage_lord(float(pr.get("damage", 16.0)))
 				vfx.projectiles.remove_at(i)
 			continue
@@ -1356,6 +1702,25 @@ func _step_projectiles(delta: float) -> void:
 				hit_ids.append(eid)
 				pr["hit_ids"] = hit_ids
 				_on_player_projectile_hit_enemy(pr, en)
+				if int(pr.get("ricochet", 0)) > 0:
+					var r_next := {}
+					var r_best_d := 310.0
+					for ren in enemies:
+						if str(ren["state"]) == "dead" or bool(ren.get("is_stealthed", false)):
+							continue
+						if int(ren["id"]) in hit_ids:
+							continue
+						var rd := next_pos.distance_to(ren["pos"] as Vector2)
+						if rd < r_best_d:
+							r_best_d = rd
+							r_next = ren
+					if not r_next.is_empty():
+						pr["ricochet"] = int(pr["ricochet"]) - 1
+						var r_spd := maxf(460.0, (pr["vel"] as Vector2).length())
+						pr["vel"] = ((r_next["pos"] as Vector2) - next_pos).normalized() * r_spd
+						pr["damage"] = float(pr["damage"]) * 0.82
+						vfx.add_burst(next_pos, 20.0, Color(0.74, 0.96, 1.0), 0.15)
+						break
 				if int(pr.get("pierce", 0)) > 0:
 					pr["pierce"] = int(pr["pierce"]) - 1
 				else:
@@ -1400,7 +1765,40 @@ func _on_player_projectile_hit_enemy(pr: Dictionary, en: Dictionary) -> void:
 	if frost_lvl > 0:
 		en["frost_t"] = 2.2 + float(frost_lvl) * 0.4
 
+	# Kafadan Vuruş (Headshot — normal düşmanlarda %12 tek vuruş ihtimali)
+	if not bool(edef.get("is_boss", false)) and int(skills.get("headshot", 0)) > 0 and rng.randf() < 0.12:
+		vfx.add_floating_text(en["pos"] as Vector2, "HEADSHOT!", Color(1.0, 0.24, 0.42), 1.32)
+		_damage_enemy(en, float(en["hp"]) + 100.0, true, Color(1.0, 0.24, 0.42), vel_dir)
+		return
+
 	_damage_enemy(en, dmg, is_crit, Color(1.0, 0.34, 0.34) if is_crit else Color(1.0, 0.94, 0.72), vel_dir)
+
+	# Kutsal Dokunuş (Holy Touch — sağa ve sola kutsal enerji küreleri fırlatır)
+	if int(skills.get("holy_touch", 0)) > 0 and str(pr.get("kind", "arrow")) == "arrow":
+		var ep_h: Vector2 = en["pos"]
+		var eid_h := int(en["id"])
+		for sgn_h in [-1.0, 1.0]:
+			var hdir := vel_dir.rotated(sgn_h * PI * 0.5)
+			vfx.projectiles.append({
+				"pos": ep_h + hdir * 16.0,
+				"vel": hdir * 620.0,
+				"damage": dmg * 0.46,
+				"enemy": false,
+				"kind": "holy_orb",
+				"pierce": 0,
+				"bounce": 0,
+				"ricochet": 0,
+				"hit_ids": [eid_h],
+				"fire": false,
+				"poison": false,
+				"frost": false,
+				"ttl": 1.1,
+			})
+
+	# Karanlık Dokunuş (Dark Touch — 1.5 sn sonra alan patlaması)
+	if int(skills.get("dark_touch", 0)) > 0 and str(en["state"]) != "dead" and float(en.get("dark_mark_t", 0.0)) <= 0.0:
+		en["dark_mark_t"] = 1.5
+		en["dark_mark_dmg"] = dmg * 0.85
 
 	# Yıldırım Zinciri
 	var lt_lvl := int(skills.get("chain_lightning", 0))
@@ -1495,6 +1893,33 @@ func _kill_enemy(en: Dictionary) -> void:
 			if str(other["state"]) != "dead" and ep.distance_to(other["pos"] as Vector2) <= er:
 				_damage_enemy(other, edmg, false, Color(1.0, 0.56, 0.22), Vector2.ZERO)
 
+	# Ölüm Halkası (Death Nova — ölen düşman etrafa 6 enerji oku saçar)
+	if int(skills.get("death_nova", 0)) > 0:
+		var nv_dmg := _effective_damage() * 0.68
+		for ni in range(6):
+			var nd := Vector2.RIGHT.rotated(float(ni) * (TAU / 6.0))
+			vfx.projectiles.append({
+				"pos": ep + nd * 16.0,
+				"vel": nd * 600.0,
+				"damage": nv_dmg,
+				"enemy": false,
+				"kind": "dark_bolt",
+				"pierce": 0,
+				"bounce": 0,
+				"ricochet": 0,
+				"hit_ids": [int(en["id"])],
+				"fire": false,
+				"poison": false,
+				"frost": false,
+				"ttl": 1.4,
+			})
+
+	# Kan Susamışlığı (Bloodthirst — öldürmede %3 Maks Can iyileştirir)
+	if int(skills.get("bloodthirst", 0)) > 0 and not lord_dead:
+		var b_heal := maxf(5.0, lord_max_hp * 0.03)
+		lord_hp = minf(lord_max_hp, lord_hp + b_heal)
+		vfx.add_floating_text(lord_pos, "+%d" % int(round(b_heal)), Color(0.96, 0.38, 0.48), 0.90)
+
 	_check_room_progression()
 
 
@@ -1567,10 +1992,20 @@ func _damage_lord(raw_dmg: float) -> void:
 		lord_invuln_t = 0.65
 
 	if lord_hp <= 0.0:
-		lord_dead = true
-		lord_rig.set_anim("death", true)
-		_pending_outcome = "death"
-		_finish_delay_t = 0.95
+		if int(skills.get("extra_life", 0)) > 0 and not extra_life_used:
+			extra_life_used = true
+			lord_hp = maxf(20.0, lord_max_hp * 0.50)
+			lord_invuln_t = 2.2
+			vfx.add_burst(lord_pos, 140.0, Color(0.48, 1.0, 0.72), 0.45)
+			vfx.add_floating_text(lord_pos, tr("hunt.skill.extra_life.name"), Color(0.48, 1.0, 0.72), 1.35)
+			for other in enemies:
+				if str(other["state"]) != "dead" and lord_pos.distance_to(other["pos"] as Vector2) <= 180.0:
+					other["knock_vel"] = ((other["pos"] as Vector2) - lord_pos).normalized() * 480.0
+		else:
+			lord_dead = true
+			lord_rig.set_anim("death", true)
+			_pending_outcome = "death"
+			_finish_delay_t = 0.95
 	_hud_dirty = false
 	_hud_accum = 0.0
 	_emit_hud()

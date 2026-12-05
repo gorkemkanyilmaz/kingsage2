@@ -35,6 +35,7 @@ var lightnings: Array[Dictionary] = []
 var slash_arcs: Array[Dictionary] = []
 var telegraphs: Array[Dictionary] = []
 var floating_texts: Array[Dictionary] = []
+var orbit_nodes: Array[Dictionary] = []
 
 var holy_aura_radius: float = 0.0
 var holy_aura_center: Vector2 = Vector2.ZERO
@@ -165,7 +166,7 @@ func _ready() -> void:
 func _init_pools() -> void:
 	if not _proj_pool.is_empty():
 		return
-	for i in range(72):
+	for i in range(96):
 		var p := MeshInstance3D.new()
 		p.rotation_order = EulerOrder.EULER_ORDER_YXZ
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -238,6 +239,7 @@ func clear_all() -> void:
 	slash_arcs.clear()
 	telegraphs.clear()
 	floating_texts.clear()
+	orbit_nodes.clear()
 	holy_aura_radius = 0.0
 	spirit_active = false
 	shake_strength = 0.0
@@ -326,15 +328,20 @@ func _projectile_trail_color(pr: Dictionary) -> Color:
 	if bool(pr.get("enemy", false)):
 		var k := str(pr.get("kind", "arrow"))
 		if k == "scythe": return Color(0.84, 0.36, 1.0)
-		if k == "frost_shard": return Color(0.45, 0.94, 1.0)
-		if k == "fire_orb": return Color(1.0, 0.46, 0.14)
-		if k == "necro_bolt": return Color(0.32, 0.96, 0.62)
+		if k == "frost_shard" or k == "ice_shard": return Color(0.45, 0.94, 1.0)
+		if k == "fire_orb" or k == "fireball": return Color(1.0, 0.46, 0.14)
+		if k == "necro_bolt" or k == "poison_bolt": return Color(0.32, 0.96, 0.56)
 		if k == "dagger": return Color(0.72, 0.42, 1.0)
 		return Color(1.0, 0.30, 0.24)
+	var pk := str(pr.get("kind", "arrow"))
+	if pk == "holy_orb": return Color(1.0, 0.94, 0.50)
+	if pk == "dark_bolt": return Color(0.76, 0.42, 1.0)
+	if pk == "sword_shot":
+		return pr.get("color", Color(1.0, 0.80, 0.36)) as Color
 	if bool(pr.get("fire", false)): return Color(1.0, 0.46, 0.14)
 	if bool(pr.get("frost", false)): return Color(0.42, 0.92, 1.0)
 	if bool(pr.get("poison", false)): return Color(0.42, 0.96, 0.42)
-	if str(pr.get("kind", "")) == "spirit_bolt": return Color(0.80, 0.56, 1.0)
+	if pk == "spirit_bolt": return Color(0.80, 0.56, 1.0)
 	return Color(1.0, 0.86, 0.34)
 
 
@@ -471,13 +478,13 @@ func _sync_pools() -> void:
 				mi.rotation = Vector3(PI * 0.5, yaw, 0.0)
 				mi.scale = Vector3.ONE * 1.15
 				_set_mi(mi, dg_m if dg_m != null else ML.get_box("vfx_dag", Vector3(0.10, 0.10, 0.58)), null if dg_m != null else ML.get_mat("vfx_m_dg", Color(0.76, 0.36, 1.0), 0.2, 0.2, Color(0.76, 0.36, 1.0), 1.8), _get_glow_overlay("ov_dag", Color(0.78, 0.36, 1.0), 1.8))
-			elif kind == "frost_shard":
+			elif kind == "frost_shard" or kind == "ice_shard":
 				var fs_m := _get_proj_mesh("dagger")
 				mi.rotation = Vector3(PI * 0.5, yaw, 0.0)
 				mi.scale = Vector3.ONE * 1.10
 				_set_mi(mi, fs_m if fs_m != null else ML.get_box("vfx_frost_s", Vector3(0.14, 0.14, 0.56)), null if fs_m != null else ML.get_mat("vfx_m_frs", Color(0.45, 0.94, 1.0), 0.2, 0.2, Color(0.35, 0.90, 1.0), 2.5), _get_glow_overlay("ov_frost", Color(0.42, 0.92, 1.0), 2.0))
-			elif kind == "dark_orb" or kind == "necro_bolt" or kind == "fire_orb":
-				var oc := Color(1.0, 0.42, 0.14) if kind == "fire_orb" else (Color(0.76, 0.34, 1.0) if kind == "dark_orb" else Color(0.30, 0.96, 0.62))
+			elif kind == "dark_orb" or kind == "necro_bolt" or kind == "fire_orb" or kind == "fireball" or kind == "poison_bolt":
+				var oc := Color(1.0, 0.42, 0.14) if (kind == "fire_orb" or kind == "fireball") else (Color(0.38, 0.96, 0.44) if kind == "poison_bolt" else (Color(0.76, 0.34, 1.0) if kind == "dark_orb" else Color(0.30, 0.96, 0.62)))
 				mi.rotation = Vector3(0.0, yaw, 0.0)
 				mi.scale = Vector3.ONE * 0.92
 				_set_mi(mi, _get_quad(), _get_add_tex_mat("vfx_q_" + kind, TexImpactStar, Color(oc.r, oc.g, oc.b, 0.98), true), null)
@@ -487,10 +494,19 @@ func _sync_pools() -> void:
 				mi.scale = Vector3(1.55, 1.35, 1.55)
 				_set_mi(mi, ea_m if ea_m != null else ML.get_box("vfx_en_ar", Vector3(0.10, 0.10, 0.56)), null if ea_m != null else ML.get_mat("vfx_m_ea", Color(1.0, 0.30, 0.24), 0.0, 0.2, Color(1.0, 0.24, 0.20), 2.0), _get_glow_overlay("ov_e_ar", Color(1.0, 0.26, 0.22), 1.8))
 		else:
-			if kind == "spirit_bolt":
+			if kind == "spirit_bolt" or kind == "holy_orb" or kind == "dark_bolt":
+				var pbc := Color(1.0, 0.94, 0.52, 0.98) if kind == "holy_orb" else (Color(0.76, 0.42, 1.0, 0.96) if kind == "dark_bolt" else Color(0.84, 0.64, 1.0, 0.96))
 				mi.rotation = Vector3(0.0, yaw, 0.0)
-				mi.scale = Vector3.ONE * 0.85
-				_set_mi(mi, _get_quad(), _get_add_tex_mat("vfx_q_spb", TexImpactStar, Color(0.84, 0.64, 1.0, 0.96), true), null)
+				mi.scale = Vector3.ONE * 0.88
+				_set_mi(mi, _get_quad(), _get_add_tex_mat("vfx_q_" + kind, TexImpactStar, pbc, true), null)
+			elif kind == "sword_shot":
+				var sw_m := _get_proj_mesh("Skeleton_Blade")
+				var sw_c: Color = pr.get("color", Color(1.0, 0.72, 0.26))
+				var sw_k := "ov_sw_" + sw_c.to_html(false)
+				mi.position.y = 0.95
+				mi.rotation = Vector3(-PI * 0.5, yaw, 0.0)
+				mi.scale = Vector3.ONE * 1.15
+				_set_mi(mi, sw_m if sw_m != null else ML.get_box("vfx_sw_s", Vector3(0.10, 0.10, 0.72)), null if sw_m != null else ML.get_mat(sw_k, sw_c, 0.3, 0.2, sw_c, 1.8), _get_glow_overlay(sw_k, sw_c, 2.0))
 			else:
 				var arr_m := _get_proj_mesh("arrow")
 				var col := Color(1.0, 0.86, 0.32)
@@ -505,6 +521,27 @@ func _sync_pools() -> void:
 				mi.rotation = Vector3(-PI * 0.5, yaw, 0.0)
 				mi.scale = Vector3(1.85, 1.60, 1.85)
 				_set_mi(mi, arr_m if arr_m != null else ML.get_box("vfx_proj_arrow", Vector3(0.08, 0.07, 0.68)), null if arr_m != null else ML.get_mat(okey, col, 0.2, 0.2, col, 1.6), _get_glow_overlay(okey, col, 2.2))
+
+	# 1b) Yörünge Çemberleri & Uçan Kılıçlar (Archero Circles & Flying Swords)
+	for ob in orbit_nodes:
+		if pi >= _proj_pool.size():
+			break
+		var omi := _proj_pool[pi]; pi += 1
+		var owp := Arena3DScript.arena_to_world(ob.get("pos", Vector2.ZERO) as Vector2)
+		var okind := str(ob.get("kind", "orb"))
+		var ocol: Color = ob.get("color", Color(1.0, 0.6, 0.2))
+		var okey := "ov_ob_" + ocol.to_html(false)
+		omi.visible = true
+		omi.position = Vector3(owp.x, 1.05 if okind == "sword" else 0.95, owp.z)
+		if okind == "sword":
+			var bld_m := _get_proj_mesh("Skeleton_Blade")
+			omi.rotation = Vector3(-PI * 0.5, float(ob.get("yaw", 0.0)), 0.0)
+			omi.scale = Vector3.ONE * 0.95
+			_set_mi(omi, bld_m if bld_m != null else ML.get_box("vfx_ob_sw", Vector3(0.09, 0.09, 0.60)), null if bld_m != null else ML.get_mat(okey, ocol, 0.3, 0.2, ocol, 1.8), _get_glow_overlay(okey, ocol, 2.0))
+		else:
+			omi.rotation = Vector3(0.0, anim_time * 3.0, 0.0)
+			omi.scale = Vector3.ONE
+			_set_mi(omi, ML.get_sphere("vfx_orb_sph", 0.22), ML.get_mat("mat_" + okey, ocol, 0.2, 0.15, ocol, 2.2), null)
 
 	# 2) Uçan Bombalar (smokebomb.gltf) + Dokulu Additive Uyarı Halkası
 	for bm in bombs:
