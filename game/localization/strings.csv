@@ -2072,6 +2072,8 @@ hunt.stat.dmg,Hasar,Damage,Schaden,Dégâts
 hunt.stat.def,Savunma,Defense,Verteidigung,Défense
 hunt.stat.atk_spd,Saldırı Hızı,Atk Speed,Angriffstempo,Vit. d'attaque
 hunt.stat.move_spd,Hareket Hızı,Move Speed,Bewegung,Vit. déplacement
+hunt.stat.crit,Kritik,Crit,Krit.,Crit.
+hunt.stat.crit_dmg,Kritik Hasar,Crit DMG,Krit-Sch.,Dég. crit.
 hunt.err.insufficient_energy,"Yetersiz enerji! Maceraya başlamak için en az 20 Enerji gerekir.","Insufficient energy! At least 20 Energy is required to enter.","Nicht genügend Energie! Mindestens 20 Energie benötigt.","Énergie insuffisante ! Au moins 20 Énergie requise."
 hunt.err.insufficient_gems,"Yetersiz Değerli Taş! En az 10 Değerli Taş gerekir.","Insufficient Valuable Gems! At least 10 Gems required.","Nicht genügend Edelsteine! Mindestens 10 benötigt.","Gemmes insuffisantes ! Au moins 10 Gemmes requises."
 hunt.hud.room,Oda %d / %d,Room %d / %d,Raum %d / %d,Salle %d / %d
