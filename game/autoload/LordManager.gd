@@ -751,6 +751,35 @@ func refill_hunt_energy(now_u: int = 0) -> Dictionary:
 	}
 
 
+func revive_hunt_lord() -> Dictionary:
+	var gs := _autoload("GameState")
+	if gs == null or typeof(gs.get("player")) != TYPE_DICTIONARY:
+		return {"ok": false, "error": tr("common.loading")}
+	var p := gs.get("player") as Dictionary
+	var cur_d := maxi(0, int(p.get("diamonds", 0)))
+	var cost := LordHuntModelScript.REVIVE_DIAMOND_COST
+	if cur_d < cost:
+		return {
+			"ok": false,
+			"need_diamonds": true,
+			"diamonds": cur_d,
+			"cost": cost,
+			"error": tr("hunt.revive.need_diamonds") % [cost, cur_d],
+		}
+	var next_d := cur_d - cost
+	p["diamonds"] = next_d
+	var sm := _autoload("StoreManager")
+	if sm != null and sm.has_signal("diamonds_changed"):
+		sm.set("_last_seen_diamonds", next_d)
+		sm.emit_signal("diamonds_changed", next_d)
+	_persist_and_notify(true)
+	return {
+		"ok": true,
+		"diamonds": next_d,
+		"cost": cost,
+	}
+
+
 func claim_hunt_run(run_id: String, outcome: String, rooms_cleared: int, pending_gems: int, map_index: int = 0) -> Dictionary:
 	var ld := ensure_lord_state()
 	var rid := run_id.strip_edges()

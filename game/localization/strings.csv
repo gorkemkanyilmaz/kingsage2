@@ -2337,3 +2337,10 @@ hunt.enemy.crimson_drake,Kızıl Ejdercik,Crimson Drake,Purpurdrache,Drake écar
 hunt.enemy.frost_wolf,Buzul Kurdu,Frost Wolf,Frostwolf,Loup des glaces
 hunt.enemy.ice_spider,Buz Örümceği,Ice Spider,Eisspinne,Araignée de glace
 hunt.enemy.void_drake,Hiçlik Ejderi,Void Drake,Leerendrache,Drake du vide
+hunt.revive.title,20 Elmas ile Tekrar Canlan?,Revive for 20 Diamonds?,Für 20 Diamanten wiederbeleben?,Réanimer pour 20 diamants ?
+hunt.revive.desc,Full can ile kaldığın yerden savaşa devam et!,Continue fighting from where you fell with full HP!,Kämpfe mit voller LP genau dort weiter!,Reprends le combat là où tu es tombé avec tous tes PV !
+hunt.revive.cur_diamonds,Mevcut Elmas: %d,Current Diamonds: %d,Aktuelle Diamanten: %d,Diamants actuels : %d
+hunt.revive.yes_btn,Evet (20 Elmas),Yes (20 Diamonds),Ja (20 Diamanten),Oui (20 diamants)
+hunt.revive.no_btn,Hayır,No,Nein,Non
+hunt.revive.need_diamonds,Yetersiz elmas! Gereken: %d · Mevcut: %d,Not enough diamonds! Need: %d · Have: %d,Nicht genug Diamanten! Benötigt: %d · Vorhanden: %d,Diamants insuffisants ! Requis : %d · Actuels : %d
+hunt.revive.vfx,TAM CAN İLE CANLANDI!,REVIVED FULL HP!,MIT VOLLER LP WIEDERBELEBT!,RÉANIMÉ À PLEINS PV !

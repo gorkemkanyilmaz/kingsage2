@@ -106,6 +106,10 @@ var _campaign_active_callout: PanelContainer
 var _campaign_callout_title: Label
 var _campaign_callout_sub: Label
 var _showing_campaign: bool = false
+var _map_touch_idx: int = -1
+var _map_touch_start_y: float = 0.0
+var _map_touch_scroll_start: int = 0
+var _map_touch_dragged: bool = false
 
 var _tut_overlay: Control
 var _tut_card: PanelContainer
@@ -193,6 +197,16 @@ var _result_sub_lbl: Label
 var _result_award_lbl: Label
 var _result_total_lbl: Label
 var _result_ok_btn: Button
+var _revive_overlay: Control
+var _revive_title_lbl: Label
+var _revive_desc_lbl: Label
+var _revive_diamonds_lbl: Label
+var _revive_status_lbl: Label
+var _revive_yes_btn: Button
+var _revive_no_btn: Button
+var _revive_declined: bool = false
+var _pending_death_rc: int = 0
+var _pending_death_pg: int = 0
 var _craft_overlay: Control
 var _forge_title_lbl: Label
 var _forge_desc_lbl: Label
@@ -258,6 +272,7 @@ func _store_mgr() -> Node:
 
 func _on_store_diamonds_changed(_amt: int = 0) -> void:
 	_refresh_header_diamonds()
+	_refresh_revive_diamonds_ui()
 
 
 func _on_locale_changed(_loc: String = "") -> void:
@@ -436,6 +451,7 @@ func _build_ui() -> void:
 	_build_confirm_exit_overlay()
 	_build_room_clear_overlay()
 	_build_skill_overlay()
+	_build_revive_overlay()
 	_build_result_overlay()
 	_build_craft_overlay()
 	_build_refill_overlay()
@@ -1132,6 +1148,7 @@ func _build_campaign_map_panel(parent_vb: VBoxContainer) -> void:
 	_campaign_canvas.name = "CampaignPathCanvas"
 	_campaign_canvas.custom_minimum_size = Vector2(1080, 1740)
 	_campaign_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_campaign_canvas.mouse_filter = Control.MOUSE_FILTER_PASS
 	_campaign_scroll.add_child(_campaign_canvas)
 
 	var bg_rect := TextureRect.new()
@@ -1171,12 +1188,15 @@ func _build_campaign_map_panel(parent_vb: VBoxContainer) -> void:
 		sbtn.size = Vector2(116, 126)
 		sbtn.custom_minimum_size = Vector2(116, 126)
 		sbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		sbtn.mouse_filter = Control.MOUSE_FILTER_PASS
 		sbtn.text = ""
 		var emp_sb := StyleBoxEmpty.new()
 		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
 			sbtn.add_theme_stylebox_override(st, emp_sb)
 		var idx_cap := stage_idx
 		sbtn.pressed.connect(func():
+			if _map_touch_dragged:
+				return
 			if idx_cap == _unlocked_map:
 				_selected_map = idx_cap
 				_lobby_toast_lbl.visible = false
@@ -1664,13 +1684,13 @@ func _build_arena_ui() -> void:
 	_joy_base_draw.resized.connect(_joy_base_draw.queue_redraw)
 	_joystick_zone.add_child(_joy_base_draw)
 
-	# Alt Aktif Yetenek Küreleri (Atıl & Yaylım) - joystick üzerinde dokunulabilir
+	# Alt Aktif Yetenek Küreleri (Atıl & Yaylım) - parmakla rahat basılacak konum ve boyut
 	_hud_dash_btn = Button.new()
 	_hud_dash_btn.name = "BtnHuntDash"
 	_hud_dash_btn.anchor_left = 0.0; _hud_dash_btn.anchor_top = 1.0
 	_hud_dash_btn.anchor_right = 0.0; _hud_dash_btn.anchor_bottom = 1.0
-	_hud_dash_btn.offset_left = 34; _hud_dash_btn.offset_top = -158
-	_hud_dash_btn.offset_right = 150; _hud_dash_btn.offset_bottom = -42
+	_hud_dash_btn.offset_left = 32; _hud_dash_btn.offset_top = -254
+	_hud_dash_btn.offset_right = 192; _hud_dash_btn.offset_bottom = -94
 	_hud_dash_btn.text = ""
 	_hud_dash_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var d_sb := StyleBoxTexture.new(); d_sb.texture = TexDashOrb
@@ -1689,15 +1709,15 @@ func _build_arena_ui() -> void:
 	_hud_dash_cd_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hud_dash_cd_lbl.text = ""
 	_hud_dash_cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label_outline(_hud_dash_cd_lbl, Color.WHITE, 28, FontNunitoBold)
+	_style_label_outline(_hud_dash_cd_lbl, Color.WHITE, 34, FontNunitoBold)
 	_hud_dash_btn.add_child(_hud_dash_cd_lbl)
 
 	_hud_volley_btn = Button.new()
 	_hud_volley_btn.name = "BtnHuntVolley"
 	_hud_volley_btn.anchor_left = 1.0; _hud_volley_btn.anchor_top = 1.0
 	_hud_volley_btn.anchor_right = 1.0; _hud_volley_btn.anchor_bottom = 1.0
-	_hud_volley_btn.offset_left = -160; _hud_volley_btn.offset_top = -168
-	_hud_volley_btn.offset_right = -34; _hud_volley_btn.offset_bottom = -42
+	_hud_volley_btn.offset_left = -196; _hud_volley_btn.offset_top = -258
+	_hud_volley_btn.offset_right = -32; _hud_volley_btn.offset_bottom = -94
 	_hud_volley_btn.text = ""
 	_hud_volley_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var v_sb := StyleBoxTexture.new(); v_sb.texture = TexVolleyOrb
@@ -1716,7 +1736,7 @@ func _build_arena_ui() -> void:
 	_hud_volley_cd_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_hud_volley_cd_lbl.text = ""
 	_hud_volley_cd_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label_outline(_hud_volley_cd_lbl, Color.WHITE, 28, FontNunitoBold)
+	_style_label_outline(_hud_volley_cd_lbl, Color.WHITE, 34, FontNunitoBold)
 	_hud_volley_btn.add_child(_hud_volley_cd_lbl)
 
 	_build_tutorial_overlay()
@@ -2193,6 +2213,220 @@ func _build_skill_overlay() -> void:
 	_skill_overlay.add_child(_skill_confirm_btn)
 
 
+func _build_revive_overlay() -> void:
+	_revive_overlay = Control.new()
+	_revive_overlay.name = "ReviveOverlay"
+	_revive_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_revive_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_revive_overlay.hide()
+	_root_ctrl.add_child(_revive_overlay)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.03, 0.02, 0.05, 0.84)
+	_revive_overlay.add_child(dim)
+
+	var pc := PanelContainer.new()
+	pc.set_anchors_preset(Control.PRESET_CENTER)
+	pc.offset_left = -430; pc.offset_top = -340; pc.offset_right = 430; pc.offset_bottom = 340
+	pc.add_theme_stylebox_override("panel", _make_card_sb(Color(0.09, 0.07, 0.14, 0.98), Color(0.96, 0.78, 0.34, 0.96), 3, 24))
+	_revive_overlay.add_child(pc)
+
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 18)
+	pc.add_child(vb)
+
+	var ico := TextureRect.new()
+	ico.custom_minimum_size = Vector2(96, 96)
+	ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ico.texture = TexDiamondIcon
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	vb.add_child(ico)
+
+	_revive_title_lbl = Label.new()
+	_revive_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_revive_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_revive_title_lbl.text = tr("hunt.revive.title")
+	_style_label_outline(_revive_title_lbl, Color(1.0, 0.86, 0.38), 32, FontCinzelBold)
+	vb.add_child(_revive_title_lbl)
+
+	_revive_desc_lbl = Label.new()
+	_revive_desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_revive_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_revive_desc_lbl.text = tr("hunt.revive.desc")
+	_style_label_outline(_revive_desc_lbl, Color(0.92, 0.94, 0.98), 22, FontNunitoSemiBold)
+	vb.add_child(_revive_desc_lbl)
+
+	var d_badge := PanelContainer.new()
+	d_badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	d_badge.add_theme_stylebox_override("panel", _make_card_sb(Color(0.08, 0.14, 0.24, 0.95), Color(0.42, 0.76, 0.98, 0.85), 2, 14))
+	vb.add_child(d_badge)
+	var d_hb := HBoxContainer.new()
+	d_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	d_hb.add_theme_constant_override("separation", 10)
+	d_badge.add_child(d_hb)
+	var d_sm := TextureRect.new()
+	d_sm.custom_minimum_size = Vector2(36, 36)
+	d_sm.texture = TexDiamondIcon
+	d_sm.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	d_sm.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	d_hb.add_child(d_sm)
+	_revive_diamonds_lbl = Label.new()
+	_revive_diamonds_lbl.name = "LblReviveDiamonds"
+	_revive_diamonds_lbl.text = tr("hunt.revive.cur_diamonds") % 0
+	_style_label_outline(_revive_diamonds_lbl, Color(0.62, 0.92, 1.0), 24, FontNunitoBold)
+	d_hb.add_child(_revive_diamonds_lbl)
+
+	_revive_status_lbl = Label.new()
+	_revive_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_revive_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_revive_status_lbl.text = ""
+	_revive_status_lbl.visible = false
+	_style_label_outline(_revive_status_lbl, Color(1.0, 0.46, 0.38), 20, FontNunitoBold)
+	vb.add_child(_revive_status_lbl)
+
+	var btn_hb := HBoxContainer.new()
+	btn_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_hb.add_theme_constant_override("separation", 22)
+	vb.add_child(btn_hb)
+
+	_revive_no_btn = Button.new()
+	_revive_no_btn.name = "BtnReviveNo"
+	_revive_no_btn.custom_minimum_size = Vector2(280, 92)
+	_revive_no_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_revive_no_btn.text = tr("hunt.revive.no_btn")
+	_make_game_btn(_revive_no_btn, Color(0.46, 0.14, 0.16), Color(0.88, 0.40, 0.38), FontNunitoBold, 26, Color.WHITE, 20, 10)
+	_revive_no_btn.pressed.connect(_on_revive_no_pressed)
+	btn_hb.add_child(_revive_no_btn)
+
+	_revive_yes_btn = Button.new()
+	_revive_yes_btn.name = "BtnReviveYes"
+	_revive_yes_btn.custom_minimum_size = Vector2(360, 92)
+	_revive_yes_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_revive_yes_btn.text = tr("hunt.revive.yes_btn")
+	_make_game_btn(_revive_yes_btn, Color(0.11, 0.50, 0.30), Color(0.46, 0.94, 0.62), FontNunitoBold, 26, Color.WHITE, 20, 10)
+	_revive_yes_btn.pressed.connect(_on_revive_yes_pressed)
+	btn_hb.add_child(_revive_yes_btn)
+
+
+func _current_player_diamonds() -> int:
+	var sm := _store_mgr()
+	if sm != null and sm.has_method("get_diamonds"):
+		return maxi(0, int(sm.call("get_diamonds")))
+	var loop := Engine.get_main_loop()
+	var gs: Node = (loop as SceneTree).root.get_node_or_null("GameState") if loop is SceneTree else null
+	if gs != null and typeof(gs.get("player")) == TYPE_DICTIONARY:
+		return maxi(0, int((gs.get("player") as Dictionary).get("diamonds", 0)))
+	return 0
+
+
+func _refresh_revive_diamonds_ui() -> void:
+	if _revive_overlay == null or not _revive_overlay.visible:
+		return
+	var cur_d := _current_player_diamonds()
+	if _revive_diamonds_lbl != null:
+		_revive_diamonds_lbl.text = tr("hunt.revive.cur_diamonds") % cur_d
+	if _revive_status_lbl != null and cur_d >= LordHuntModelScript.REVIVE_DIAMOND_COST:
+		_revive_status_lbl.text = ""
+		_revive_status_lbl.visible = false
+
+
+func _on_revive_yes_pressed() -> void:
+	var cur_d := _current_player_diamonds()
+	if cur_d < LordHuntModelScript.REVIVE_DIAMOND_COST:
+		if _revive_status_lbl != null:
+			_revive_status_lbl.text = tr("hunt.revive.need_diamonds") % [LordHuntModelScript.REVIVE_DIAMOND_COST, cur_d]
+			_revive_status_lbl.visible = true
+		_on_open_market_pressed()
+		return
+	var lm := _lord_mgr()
+	if lm == null or not lm.has_method("revive_hunt_lord"):
+		return
+	var res: Dictionary = lm.call("revive_hunt_lord") as Dictionary
+	if not bool(res.get("ok", false)):
+		if _revive_status_lbl != null:
+			_revive_status_lbl.text = str(res.get("error", ""))
+			_revive_status_lbl.visible = not _revive_status_lbl.text.is_empty()
+		if bool(res.get("need_diamonds", false)):
+			_on_open_market_pressed()
+		return
+	_revive_overlay.hide()
+	_refresh_header_diamonds()
+	_in_arena = true
+	if _is_mobile_platform():
+		_set_realtime_fps(true)
+	if _arena_vp != null:
+		_arena_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if _arena_ctrl != null and _arena_ctrl.has_method("revive_lord"):
+		_arena_ctrl.call("revive_lord")
+
+
+func _on_revive_no_pressed() -> void:
+	if _revive_overlay != null:
+		_revive_overlay.hide()
+	_revive_declined = true
+	_finalize_run("death", _pending_death_rc, _pending_death_pg, true)
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or _in_arena or _lobby_panel == null or not _lobby_panel.visible:
+		return
+	if _campaign_scroll == null or _campaign_canvas == null:
+		return
+	if (_craft_overlay != null and _craft_overlay.visible) or (_refill_overlay != null and _refill_overlay.visible) or (_revive_overlay != null and _revive_overlay.visible):
+		return
+	if _standalone_lord_modal != null and is_instance_valid(_standalone_lord_modal) and _standalone_lord_modal.visible:
+		return
+	var map_rect := _campaign_scroll.get_global_rect()
+	if event is InputEventScreenTouch:
+		var st := event as InputEventScreenTouch
+		if st.pressed and map_rect.has_point(st.position):
+			_map_touch_idx = st.index
+			_map_touch_start_y = st.position.y
+			_map_touch_scroll_start = _campaign_scroll.scroll_vertical
+			_map_touch_dragged = false
+		elif not st.pressed and st.index == _map_touch_idx:
+			_map_touch_idx = -1
+			if _map_touch_dragged:
+				call_deferred("set", "_map_touch_dragged", false)
+				get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		var sd := event as InputEventScreenDrag
+		if sd.index == _map_touch_idx:
+			var dy := sd.position.y - _map_touch_start_y
+			if absf(dy) > 8.0:
+				_map_touch_dragged = true
+			if _map_touch_dragged:
+				var max_sc := maxi(0, int(_campaign_canvas.size.y - _campaign_scroll.size.y))
+				_campaign_scroll.scroll_vertical = clampi(_map_touch_scroll_start - int(round(dy)), 0, max_sc)
+				get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed and map_rect.has_point(mb.position):
+				_map_touch_idx = 999
+				_map_touch_start_y = mb.position.y
+				_map_touch_scroll_start = _campaign_scroll.scroll_vertical
+				_map_touch_dragged = false
+			elif not mb.pressed and _map_touch_idx == 999:
+				_map_touch_idx = -1
+				if _map_touch_dragged:
+					call_deferred("set", "_map_touch_dragged", false)
+					get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _map_touch_idx == 999 and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			var dy_m := mm.position.y - _map_touch_start_y
+			if absf(dy_m) > 8.0:
+				_map_touch_dragged = true
+			if _map_touch_dragged:
+				var max_sc_m := maxi(0, int(_campaign_canvas.size.y - _campaign_scroll.size.y))
+				_campaign_scroll.scroll_vertical = clampi(_map_touch_scroll_start - int(round(dy_m)), 0, max_sc_m)
+				get_viewport().set_input_as_handled()
+
+
 func _build_result_overlay() -> void:
 	_result_overlay = Control.new()
 	_result_overlay.name = "ResultOverlay"
@@ -2563,6 +2797,8 @@ func _show_lobby_view() -> void:
 	_confirm_exit_overlay.hide()
 	_room_clear_overlay.hide()
 	_skill_overlay.hide()
+	if _revive_overlay != null:
+		_revive_overlay.hide()
 	_result_overlay.hide()
 	_craft_overlay.hide()
 	if _refill_overlay != null:
@@ -2627,6 +2863,15 @@ func _apply_locale() -> void:
 	_refresh_campaign_map()
 	if _result_ok_btn != null:
 		_result_ok_btn.text = tr("hunt.result.return_lobby")
+	if _revive_title_lbl != null:
+		_revive_title_lbl.text = tr("hunt.revive.title")
+	if _revive_desc_lbl != null:
+		_revive_desc_lbl.text = tr("hunt.revive.desc")
+	if _revive_yes_btn != null:
+		_revive_yes_btn.text = tr("hunt.revive.yes_btn")
+	if _revive_no_btn != null:
+		_revive_no_btn.text = tr("hunt.revive.no_btn")
+	_refresh_revive_diamonds_ui()
 	if _forge_title_lbl != null:
 		_forge_title_lbl.text = tr("hunt.forge.title")
 	if _forge_desc_lbl != null:
@@ -2893,6 +3138,9 @@ func _on_enter_hunt_pressed() -> void:
 	_active_map_index = int(res.get("map_index", _selected_map))
 	_current_run_id = str(res.get("run_id", ""))
 	_run_claimed = false
+	_revive_declined = false
+	_pending_death_rc = 0
+	_pending_death_pg = 0
 	_room_cleared_ready_exit = false
 	_in_arena = true
 	_last_hud_room = -1
@@ -2922,6 +3170,8 @@ func _on_enter_hunt_pressed() -> void:
 	_confirm_exit_overlay.hide()
 	_room_clear_overlay.hide()
 	_skill_overlay.hide()
+	if _revive_overlay != null:
+		_revive_overlay.hide()
 	_result_overlay.hide()
 	_reset_joystick()
 	if _room_clear_overlay != null:
@@ -3275,6 +3525,22 @@ func _on_arena_gate_opened(_r_idx: int) -> void:
 
 
 func _on_arena_run_finished(outcome: String, rc: int, pg: int) -> void:
+	if outcome == "death" and not _revive_declined and _revive_overlay != null:
+		_pending_death_rc = rc
+		_pending_death_pg = pg
+		_in_arena = false
+		if _is_mobile_platform():
+			_set_realtime_fps(false)
+		_set_skill_camera(false)
+		if _arena_vp != null:
+			_arena_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_reset_joystick()
+		if _revive_status_lbl != null:
+			_revive_status_lbl.text = ""
+			_revive_status_lbl.visible = false
+		_revive_overlay.show()
+		_refresh_revive_diamonds_ui()
+		return
 	_finalize_run(outcome, rc, pg, true)
 
 

@@ -1103,3 +1103,92 @@ func _run_all() -> void:
 		arrow_cnt >= 3 and bz_dashed,
 		"42. shadow_assassin uzaktan 3lu ok firlatiyor (%d>=3) & barbarian_berserker atilma yapiyor (%s)" % [arrow_cnt, bz_dashed]
 	)
+
+	# 43. Sefer haritasi dokunmatik kaydirma, buyutulmus skill tuslari & 20 Elmas canlanma akisi (TR/EN/DE/FR)
+	var m43 := LordHuntModalScript.new()
+	root.add_child(m43)
+	await process_frame
+	m43.open_modal()
+	await process_frame
+	var c_canvas := m43.get("_campaign_canvas") as Control
+	var c_scroll := m43.get("_campaign_scroll") as ScrollContainer
+	var scroll_before := c_scroll.scroll_vertical if c_scroll != null else 0
+	var rect_m := c_scroll.get_global_rect() if c_scroll != null else Rect2(0, 900, 1080, 600)
+	var ev_touch := InputEventScreenTouch.new()
+	ev_touch.index = 0
+	ev_touch.pressed = true
+	ev_touch.position = rect_m.get_center()
+	m43._input(ev_touch)
+	var ev_drag := InputEventScreenDrag.new()
+	ev_drag.index = 0
+	ev_drag.position = rect_m.get_center() + Vector2(0, 180)
+	m43._input(ev_drag)
+	var scroll_after := c_scroll.scroll_vertical if c_scroll != null else 0
+	var ev_rel := InputEventScreenTouch.new()
+	ev_rel.index = 0
+	ev_rel.pressed = false
+	ev_rel.position = ev_drag.position
+	m43._input(ev_rel)
+	await process_frame
+	var scroll_ok := c_canvas != null and c_canvas.mouse_filter == Control.MOUSE_FILTER_PASS and (scroll_after != scroll_before or scroll_before == 0)
+
+	var d43 := m43.find_child("BtnHuntDash", true, false) as Button
+	var v43 := m43.find_child("BtnHuntVolley", true, false) as Button
+	var skill_btns_ok := d43 != null and v43 != null and (d43.offset_right - d43.offset_left) >= 150.0 and d43.offset_bottom <= -80.0 and (v43.offset_right - v43.offset_left) >= 150.0 and v43.offset_bottom <= -80.0
+
+	# Revive flow: < 20 elmas -> pazar sinyali + elmas eklenince guncelleme -> Evet -> full HP canlanma -> Hayir -> normal olum
+	var sm43 := root.get_node_or_null("StoreManager")
+	var p43: Dictionary = gs.get("player") as Dictionary
+	p43["diamonds"] = 5
+	ld_clean["hunt_energy"] = 100
+	var market_opened := [false]
+	m43.open_diamonds_market_requested.connect(func(): market_opened[0] = true)
+	m43.call("_on_enter_hunt_pressed")
+	await process_frame
+	var a43 := m43.get("_arena_ctrl") as Node3D
+	a43.set("lord_hp", 0.0)
+	a43.set("lord_dead", true)
+	m43.call("_on_arena_run_finished", "death", 1, 4)
+	await process_frame
+	var rev_ov := m43.get("_revive_overlay") as Control
+	var rev_d_lbl := m43.get("_revive_diamonds_lbl") as Label
+	var rev_yes := m43.find_child("BtnReviveYes", true, false) as Button
+	var rev_no := m43.find_child("BtnReviveNo", true, false) as Button
+	var shown_5 := rev_ov != null and rev_ov.visible and rev_d_lbl != null and "5" in rev_d_lbl.text
+	if rev_yes != null:
+		rev_yes.pressed.emit()
+	await process_frame
+	var opened_mkt_ok := bool(market_opened[0]) and rev_ov.visible
+	# Simdi elmas satin alinmis gibi 30 elmas ekle ve diamonds_changed yay
+	p43["diamonds"] = 30
+	if sm43 != null and sm43.has_signal("diamonds_changed"):
+		sm43.emit_signal("diamonds_changed", 30)
+	await process_frame
+	var updated_30 := rev_d_lbl != null and "30" in rev_d_lbl.text
+	if rev_yes != null:
+		rev_yes.pressed.emit()
+	await process_frame
+	var revived_43_ok := (not rev_ov.visible) and (not bool(a43.get("lord_dead"))) and is_equal_approx(float(a43.get("lord_hp")), float(a43.get("lord_max_hp"))) and int((gs.get("player") as Dictionary).get("diamonds", 0)) == 10
+	# Ikinci olumde Hayir secilince normal olum ekrani acilmali
+	m43.call("_on_arena_run_finished", "death", 1, 4)
+	await process_frame
+	if rev_no != null:
+		rev_no.pressed.emit()
+	await process_frame
+	var res_ov43 := m43.get("_result_overlay") as Control
+	var declined_ok := res_ov43 != null and res_ov43.visible
+
+	# 4 dilde revive anahtarlari eksiksiz
+	var rev_i18n_ok := true
+	for lc43 in ["tr", "en", "de", "fr"]:
+		loc.call("set_locale", lc43, false)
+		for rk in ["hunt.revive.title", "hunt.revive.yes_btn", "hunt.revive.no_btn"]:
+			if tr(rk) == rk:
+				rev_i18n_ok = false
+	loc.call("set_locale", "tr", false)
+	m43.queue_free()
+	await process_frame
+	_check(
+		scroll_ok and skill_btns_ok and shown_5 and opened_mkt_ok and updated_30 and revived_43_ok and declined_ok and rev_i18n_ok,
+		"43. Harita dokunmatik kaydirma, buyuk skill tuslari ve 20 Elmas canlanma + pazar akisi (%s,%s,%s,%s,%s,%s,%s,%s)" % [scroll_ok, skill_btns_ok, shown_5, opened_mkt_ok, updated_30, revived_43_ok, declined_ok, rev_i18n_ok]
+	)

@@ -9,6 +9,7 @@ const LordModelScript := preload("res://scripts/model/LordModel.gd")
 const MAX_ENERGY := 100
 const ENTRY_COST := 20
 const ENERGY_REFILL_DIAMOND_COST := 25
+const REVIVE_DIAMOND_COST := 20
 const ROOM_TRANSITION_COST := 0
 const REGEN_AMOUNT := 20
 const REGEN_INTERVAL_SEC := 3600

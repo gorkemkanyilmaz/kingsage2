@@ -2024,6 +2024,32 @@ func _damage_lord(raw_dmg: float) -> void:
 	_emit_hud()
 
 
+func revive_lord() -> void:
+	lord_dead = false
+	lord_hp = lord_max_hp
+	lord_invuln_t = 2.6
+	combat_paused = false
+	_pending_outcome = ""
+	_finish_delay_t = 0.0
+	if vfx != null:
+		vfx.projectiles.clear()
+		vfx.bombs.clear()
+		vfx.zones.clear()
+		vfx.add_burst(lord_pos, 175.0, Color(0.46, 0.96, 1.0), 0.55)
+		vfx.add_floating_text(lord_pos, tr("hunt.revive.vfx"), Color(0.46, 1.0, 0.72), 1.35)
+	for other in enemies:
+		if str(other.get("state", "")) != "dead" and lord_pos.distance_to(other.get("pos", Vector2.ZERO) as Vector2) <= 210.0:
+			var push_dir := ((other.get("pos", Vector2.ZERO) as Vector2) - lord_pos).normalized()
+			if push_dir.length_squared() < 0.01:
+				push_dir = Vector2.UP
+			other["knock_vel"] = push_dir * 520.0
+	if lord_rig != null:
+		lord_rig.set_anim("idle", true)
+	_hud_dirty = false
+	_hud_accum = 0.0
+	_emit_hud()
+
+
 func _step_bombs_and_zones(delta: float) -> void:
 	for i in range(vfx.bombs.size() - 1, -1, -1):
 		var bm: Dictionary = vfx.bombs[i]
