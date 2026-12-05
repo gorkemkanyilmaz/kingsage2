@@ -82,26 +82,18 @@ var _regen_ui_accum: float = 0.0
 var _selected_map: int = 1
 var _unlocked_map: int = 1
 var _active_map_index: int = 1
-var _map_prev_btn: Button
-var _map_next_btn: Button
-var _map_title_lbl: Label
-var _map_boss_lbl: Label
-var _map_diff_lbl: Label
-var _map_sub_lbl: Label
-var _map_badge_lbl: Label
 var _force_replay_tutorial: bool = false
 var _lobby_main_vb: VBoxContainer
-var _lobby_bottom_nav: PanelContainer
 var _ember_accum: float = 0.0
 var _campaign_panel: Control
-var _campaign_top_vignette: ColorRect
-var _campaign_hdr_bar: HBoxContainer
-var _campaign_title_lbl: Label
+var _campaign_scroll: ScrollContainer
+var _campaign_canvas: Control
+var _campaign_path_draw: Control
 var _campaign_stage_btns: Array[Button] = []
-var _campaign_info_lbl: Label
-var _campaign_play_btn: Button
-var _nav_lobby_btn: Button
-var _nav_campaign_btn: Button
+var _campaign_stage_coords: Array[Vector2] = []
+var _campaign_active_callout: PanelContainer
+var _campaign_callout_title: Label
+var _campaign_callout_sub: Label
 var _showing_campaign: bool = false
 
 var _tut_overlay: Control
@@ -314,20 +306,10 @@ func _get_safe_bottom_px() -> float:
 func _apply_safe_area_insets() -> void:
 	var safe_top := _get_safe_top_px()
 	var safe_bot := _get_safe_bottom_px()
-	var lobby_top := maxf(42.0, safe_top + 16.0)
+	var lobby_top := maxf(42.0, safe_top + 14.0)
 	if _lobby_main_vb != null:
 		_lobby_main_vb.offset_top = lobby_top
-		_lobby_main_vb.offset_bottom = -(96.0 + safe_bot)
-	if _lobby_bottom_nav != null:
-		_lobby_bottom_nav.offset_top = -(84.0 + safe_bot)
-		_lobby_bottom_nav.offset_bottom = -safe_bot
-	if _campaign_panel != null:
-		_campaign_panel.offset_bottom = -(84.0 + safe_bot)
-	if _campaign_hdr_bar != null:
-		_campaign_hdr_bar.offset_top = lobby_top
-		_campaign_hdr_bar.offset_bottom = lobby_top + 70.0
-	if _campaign_top_vignette != null:
-		_campaign_top_vignette.offset_bottom = lobby_top + 86.0
+		_lobby_main_vb.offset_bottom = -(14.0 + safe_bot)
 	var arena_top := maxf(38.0, safe_top + 12.0)
 	if _arena_hud_panel != null:
 		_arena_hud_panel.offset_top = arena_top
@@ -691,34 +673,150 @@ func _build_lobby_ui() -> void:
 	_lobby_panel.clip_contents = true
 	_root_ctrl.add_child(_lobby_panel)
 
-	# 1) AAA 3D Kahraman Sahne Arka Planı (sıfır 3D SubViewport yükü, 60 FPS akıcı)
-	_hero_stage_rect = TextureRect.new()
-	_hero_stage_rect.name = "HeroStageBg"
-	_hero_stage_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_hero_stage_rect.texture = TexHeroStage
-	_hero_stage_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_hero_stage_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	_hero_stage_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lobby_panel.add_child(_hero_stage_rect)
-
-	# Hafif altın köz parçacıkları
-	_lobby_fx_overlay = Control.new()
-	_lobby_fx_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_lobby_fx_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lobby_fx_overlay.draw.connect(_draw_lobby_fx)
-	_lobby_panel.add_child(_lobby_fx_overlay)
+	# Koyu kraliyet taş arka plan (Dinamik Ada ve harita kenarlarıyla kusursuz bütünleşir)
+	var base_bg := ColorRect.new()
+	base_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	base_bg.color = Color(0.05, 0.06, 0.10, 1.0)
+	base_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lobby_panel.add_child(base_bg)
 
 	var outer_vb := VBoxContainer.new()
 	_lobby_main_vb = outer_vb
 	outer_vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	outer_vb.offset_left = 18
+	outer_vb.offset_left = 16
 	outer_vb.offset_top = 42
-	outer_vb.offset_right = -18
-	outer_vb.offset_bottom = -96
+	outer_vb.offset_right = -16
+	outer_vb.offset_bottom = -14
 	outer_vb.add_theme_constant_override("separation", 8)
 	_lobby_panel.add_child(outer_vb)
 
-	# 2) ÜST KRALİYET BAŞLIĞI: Geri (←) · Taçlı Kurdele (LORD'UN AVI) · Yardım (?) · Çık (✕)
+	# 1) ÜST KAYNAK ŞERİDİ: Enerji (80/100 +) · Taşlar (+) · Elmas & Pazar
+	var diam_hdr_pc := PanelContainer.new()
+	diam_hdr_pc.name = "HeaderDiamondsBar"
+	_attach_chamfer_bg(diam_hdr_pc, Color(0.07, 0.10, 0.18, 0.96), Color(0.04, 0.06, 0.11, 0.98), Color(0.86, 0.68, 0.30, 0.90), Color(0.96, 0.88, 0.56), 12.0)
+	outer_vb.add_child(diam_hdr_pc)
+
+	var top_res_vb := VBoxContainer.new()
+	top_res_vb.add_theme_constant_override("separation", 4)
+	diam_hdr_pc.add_child(top_res_vb)
+
+	var dhb := HBoxContainer.new()
+	dhb.add_theme_constant_override("separation", 8)
+	top_res_vb.add_child(dhb)
+
+	# Enerji Kapsülü (⚡ 100/100 +)
+	var e_bolt := Label.new()
+	e_bolt.text = "⚡"
+	_style_label_outline(e_bolt, Color(1.0, 0.84, 0.24), 21, FontNunitoBold)
+	dhb.add_child(e_bolt)
+
+	_energy_title_lbl = Label.new()
+	_energy_title_lbl.visible = false
+	_energy_title_lbl.text = tr("hunt.energy_label")
+	dhb.add_child(_energy_title_lbl)
+
+	_energy_badge_num_lbl = Label.new()
+	_energy_badge_num_lbl.visible = false
+	_energy_badge_num_lbl.text = "1/10"
+	dhb.add_child(_energy_badge_num_lbl)
+
+	_energy_val_lbl = Label.new()
+	_energy_val_lbl.text = "100 / 100"
+	_style_label_outline(_energy_val_lbl, Color.WHITE, 21, FontNunitoBold)
+	dhb.add_child(_energy_val_lbl)
+
+	_refill_energy_btn = Button.new()
+	_refill_energy_btn.name = "BtnRefillEnergy"
+	_refill_energy_btn.custom_minimum_size = Vector2(36, 34)
+	_refill_energy_btn.text = "+"
+	_refill_energy_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_make_chamfer_btn(_refill_energy_btn, Color(0.14, 0.56, 0.32), Color(0.08, 0.36, 0.20), Color(0.52, 0.94, 0.64), Color(0.84, 1.0, 0.90), FontNunitoBold, 20, Color.WHITE, 8.0, 4)
+	_refill_energy_btn.pressed.connect(_open_refill_overlay)
+	dhb.add_child(_refill_energy_btn)
+
+	_energy_regen_lbl = Label.new()
+	_energy_regen_lbl.clip_text = true
+	_energy_regen_lbl.custom_minimum_size = Vector2(76, 0)
+	_energy_regen_lbl.text = ""
+	_style_label_outline(_energy_regen_lbl, Color(0.68, 0.84, 0.96), 14, FontNunitoBold)
+	dhb.add_child(_energy_regen_lbl)
+
+	var res_sep1 := ColorRect.new()
+	res_sep1.custom_minimum_size = Vector2(1, 26)
+	res_sep1.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	res_sep1.color = Color(0.86, 0.68, 0.30, 0.35)
+	dhb.add_child(res_sep1)
+
+	# Av Taşları
+	var g_ico := TextureRect.new()
+	g_ico.custom_minimum_size = Vector2(30, 30)
+	g_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	g_ico.texture = TexGemIcon
+	g_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dhb.add_child(g_ico)
+
+	_gems_hdr_lbl = Label.new()
+	_gems_hdr_lbl.visible = false
+	_gems_hdr_lbl.text = tr("hunt.gems_label")
+	dhb.add_child(_gems_hdr_lbl)
+
+	_gems_val_lbl = Label.new()
+	_gems_val_lbl.text = "0"
+	_style_label_outline(_gems_val_lbl, Color(1.0, 0.92, 0.64), 21, FontNunitoBold)
+	dhb.add_child(_gems_val_lbl)
+
+	var res_sep2 := ColorRect.new()
+	res_sep2.custom_minimum_size = Vector2(1, 26)
+	res_sep2.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	res_sep2.color = Color(0.86, 0.68, 0.30, 0.35)
+	dhb.add_child(res_sep2)
+
+	# Elmaslar + Pazar Butonu
+	var d_ico := TextureRect.new()
+	d_ico.custom_minimum_size = Vector2(30, 30)
+	d_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	d_ico.texture = TexDiamondIcon
+	d_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	d_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dhb.add_child(d_ico)
+
+	_diamonds_hdr_lbl = Label.new()
+	_diamonds_hdr_lbl.visible = false
+	_diamonds_hdr_lbl.text = tr("hunt.lobby.diamonds_label")
+	dhb.add_child(_diamonds_hdr_lbl)
+
+	_diamonds_val_lbl = Label.new()
+	_diamonds_val_lbl.name = "LblHeaderDiamonds"
+	_diamonds_val_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_diamonds_val_lbl.text = "0"
+	_style_label_outline(_diamonds_val_lbl, Color.WHITE, 22, FontNunitoBold)
+	dhb.add_child(_diamonds_val_lbl)
+
+	_market_btn = Button.new()
+	_market_btn.name = "BtnHuntMarket"
+	_market_btn.custom_minimum_size = Vector2(150, 38)
+	_market_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_market_btn.text = tr("hunt.lobby.market_btn")
+	_market_btn.icon = TexMarketIcon
+	_market_btn.expand_icon = true
+	_make_chamfer_btn(_market_btn, Color(0.14, 0.36, 0.56), Color(0.08, 0.22, 0.38), Color(0.92, 0.74, 0.34), Color(0.70, 0.92, 1.0), FontNunitoBold, 17, Color(1.0, 0.96, 0.82), 8.0, 5)
+	_market_btn.pressed.connect(_on_open_market_pressed)
+	dhb.add_child(_market_btn)
+
+	# İnce enerji dolum çubuğu (kaynak barının alt kenarında)
+	_energy_bar = ProgressBar.new()
+	_energy_bar.custom_minimum_size = Vector2(0, 6)
+	_energy_bar.max_value = 100.0
+	_energy_bar.value = 100.0
+	_energy_bar.show_percentage = false
+	var eb_bg := StyleBoxFlat.new(); eb_bg.bg_color = Color(0.03, 0.04, 0.08, 1.0); eb_bg.set_corner_radius_all(3)
+	var eb_fill := StyleBoxFlat.new(); eb_fill.bg_color = Color(0.24, 0.78, 1.0, 1.0); eb_fill.set_corner_radius_all(3)
+	_energy_bar.add_theme_stylebox_override("background", eb_bg)
+	_energy_bar.add_theme_stylebox_override("fill", eb_fill)
+	top_res_vb.add_child(_energy_bar)
+
+	# 2) KRALİYET BAŞLIK ÇUBUĞU: Geri (←) · Taçlı Kurdele (LORD'UN AVI) · Yardım (?) · Çık (✕)
 	var top_bar_hb := HBoxContainer.new()
 	top_bar_hb.name = "MedievalHuntHeader"
 	top_bar_hb.add_theme_constant_override("separation", 10)
@@ -728,10 +826,10 @@ func _build_lobby_ui() -> void:
 	var back_btn := Button.new()
 	back_btn.name = "BtnBackLobby"
 	back_btn.text = "←"
-	back_btn.custom_minimum_size = Vector2(54, 54)
+	back_btn.custom_minimum_size = Vector2(50, 50)
 	back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	back_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_game_btn(back_btn, Color(0.10, 0.13, 0.22, 0.96), Color(0.86, 0.68, 0.30), FontNunitoBold, 26, Color(1.0, 0.94, 0.72), 27, 4)
+	_make_game_btn(back_btn, Color(0.10, 0.13, 0.22, 0.96), Color(0.86, 0.68, 0.30), FontNunitoBold, 24, Color(1.0, 0.94, 0.72), 14, 4)
 	back_btn.pressed.connect(close_modal)
 	top_bar_hb.add_child(back_btn)
 
@@ -740,16 +838,16 @@ func _build_lobby_ui() -> void:
 	top_bar_hb.add_child(spacer_l)
 
 	var ribbon_pc := PanelContainer.new()
-	ribbon_pc.custom_minimum_size = Vector2(520, 68)
+	ribbon_pc.custom_minimum_size = Vector2(490, 56)
 	ribbon_pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_attach_chamfer_bg(ribbon_pc, Color(0.24, 0.14, 0.08, 0.98), Color(0.11, 0.06, 0.04, 0.98), Color(0.92, 0.74, 0.32), Color(1.0, 0.94, 0.68), 18.0, true, true)
+	_attach_chamfer_bg(ribbon_pc, Color(0.24, 0.14, 0.08, 0.98), Color(0.11, 0.06, 0.04, 0.98), Color(0.92, 0.74, 0.32), Color(1.0, 0.94, 0.68), 16.0, true, true)
 	top_bar_hb.add_child(ribbon_pc)
 
 	_title_lbl = Label.new()
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_lbl.text = tr("hunt.title")
-	_style_label_outline(_title_lbl, Color(1.0, 0.92, 0.56), 31, FontCinzelBold)
+	_style_label_outline(_title_lbl, Color(1.0, 0.92, 0.56), 27, FontCinzelBold)
 	ribbon_pc.add_child(_title_lbl)
 
 	var spacer_r := Control.new()
@@ -759,12 +857,13 @@ func _build_lobby_ui() -> void:
 	var help_btn := Button.new()
 	help_btn.name = "BtnHuntTutorialReplay"
 	help_btn.text = "?"
-	help_btn.custom_minimum_size = Vector2(54, 54)
+	help_btn.custom_minimum_size = Vector2(50, 50)
 	help_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	help_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_game_btn(help_btn, Color(0.11, 0.14, 0.24, 0.96), Color(0.86, 0.68, 0.30), FontNunitoBold, 25, Color(1.0, 0.92, 0.60), 27, 4)
+	_make_game_btn(help_btn, Color(0.11, 0.14, 0.24, 0.96), Color(0.86, 0.68, 0.30), FontNunitoBold, 23, Color(1.0, 0.92, 0.60), 14, 4)
 	help_btn.pressed.connect(func():
 		_force_replay_tutorial = true
+		_lobby_toast_lbl.visible = true
 		_lobby_toast_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.44))
 		_lobby_toast_lbl.text = tr("hunt.tut.step1_title")
 	)
@@ -773,184 +872,82 @@ func _build_lobby_ui() -> void:
 	var close_btn := Button.new()
 	close_btn.name = "BtnCloseLobby"
 	close_btn.text = "✕"
-	close_btn.custom_minimum_size = Vector2(54, 54)
+	close_btn.custom_minimum_size = Vector2(50, 50)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_game_btn(close_btn, Color(0.58, 0.14, 0.18, 0.98), Color(0.96, 0.56, 0.44), FontNunitoBold, 24, Color.WHITE, 27, 4)
+	_make_game_btn(close_btn, Color(0.58, 0.14, 0.18, 0.98), Color(0.96, 0.56, 0.44), FontNunitoBold, 22, Color.WHITE, 14, 4)
 	close_btn.pressed.connect(close_modal)
 	top_bar_hb.add_child(close_btn)
 
-	# HEADER ELMAS & PAZAR ŞERİDİ
-	var diam_hdr_pc := PanelContainer.new()
-	diam_hdr_pc.name = "HeaderDiamondsBar"
-	_attach_chamfer_bg(diam_hdr_pc, Color(0.06, 0.10, 0.19, 0.92), Color(0.04, 0.06, 0.12, 0.94), Color(0.86, 0.68, 0.30, 0.85), Color(0.60, 0.88, 1.0), 12.0)
-	outer_vb.add_child(diam_hdr_pc)
+	# 3) ÜST KAHRAMAN VİTRİNİ (3D Aslan Armalı Lord + 4 Sol / 4 Sağ Ekipman Yuvası)
+	var hero_stage_card := PanelContainer.new()
+	hero_stage_card.name = "HeroStageCard"
+	hero_stage_card.custom_minimum_size = Vector2(0, 396)
+	hero_stage_card.clip_contents = true
+	var hsc_sb := StyleBoxFlat.new()
+	hsc_sb.bg_color = Color(0.05, 0.06, 0.10, 1.0)
+	hsc_sb.border_color = Color(0.86, 0.68, 0.30, 0.92)
+	hsc_sb.set_border_width_all(2)
+	hsc_sb.set_corner_radius_all(18)
+	hsc_sb.set_content_margin_all(0)
+	hero_stage_card.add_theme_stylebox_override("panel", hsc_sb)
+	outer_vb.add_child(hero_stage_card)
 
-	var dhb := HBoxContainer.new()
-	dhb.add_theme_constant_override("separation", 10)
-	diam_hdr_pc.add_child(dhb)
+	var hero_stage_clip := Control.new()
+	hero_stage_clip.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hero_stage_clip.clip_contents = true
+	hero_stage_card.add_child(hero_stage_clip)
 
-	var d_ico := TextureRect.new()
-	d_ico.custom_minimum_size = Vector2(36, 36)
-	d_ico.texture = TexDiamondIcon
-	d_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	d_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	dhb.add_child(d_ico)
+	var hero_stage_bg := ColorRect.new()
+	hero_stage_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hero_stage_bg.color = Color(0.05, 0.07, 0.12, 1.0)
+	hero_stage_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_stage_clip.add_child(hero_stage_bg)
 
-	_diamonds_hdr_lbl = Label.new()
-	_diamonds_hdr_lbl.text = tr("hunt.lobby.diamonds_label")
-	_style_label_outline(_diamonds_hdr_lbl, Color(0.76, 0.90, 1.0), 19, FontNunitoBold)
-	dhb.add_child(_diamonds_hdr_lbl)
+	_hero_stage_rect = TextureRect.new()
+	_hero_stage_rect.name = "HeroStageBg"
+	_hero_stage_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hero_stage_rect.offset_top = 4
+	_hero_stage_rect.offset_bottom = -4
+	_hero_stage_rect.texture = TexHeroStage
+	_hero_stage_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hero_stage_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_hero_stage_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hero_stage_clip.add_child(_hero_stage_rect)
 
-	_diamonds_val_lbl = Label.new()
-	_diamonds_val_lbl.name = "LblHeaderDiamonds"
-	_diamonds_val_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_diamonds_val_lbl.text = "0"
-	_style_label_outline(_diamonds_val_lbl, Color.WHITE, 25, FontNunitoBold)
-	dhb.add_child(_diamonds_val_lbl)
+	var portrait_fade := Control.new()
+	portrait_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	portrait_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait_fade.draw.connect(func():
+		var w := portrait_fade.size.x
+		var h := portrait_fade.size.y
+		var pw := minf(w * 0.42, h * 0.68)
+		var lx := (w - pw) * 0.5
+		var rx := (w + pw) * 0.5
+		for k in range(14):
+			var a := (1.0 - float(k) / 14.0) * 0.92
+			var step_w := 5.0
+			portrait_fade.draw_rect(Rect2(lx + float(k) * step_w, 0.0, step_w + 1.0, h), Color(0.05, 0.07, 0.12, a))
+			portrait_fade.draw_rect(Rect2(rx - float(k + 1) * step_w, 0.0, step_w + 1.0, h), Color(0.05, 0.07, 0.12, a))
+	)
+	hero_stage_clip.add_child(portrait_fade)
 
-	_market_btn = Button.new()
-	_market_btn.name = "BtnHuntMarket"
-	_market_btn.custom_minimum_size = Vector2(188, 44)
-	_market_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_market_btn.text = tr("hunt.lobby.market_btn")
-	_market_btn.icon = TexMarketIcon
-	_market_btn.expand_icon = true
-	_make_chamfer_btn(_market_btn, Color(0.14, 0.36, 0.56), Color(0.08, 0.22, 0.38), Color(0.92, 0.74, 0.34), Color(0.70, 0.92, 1.0), FontNunitoBold, 20, Color(1.0, 0.96, 0.82), 10.0, 6)
-	_market_btn.pressed.connect(_on_open_market_pressed)
-	dhb.add_child(_market_btn)
+	_lobby_fx_overlay = Control.new()
+	_lobby_fx_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_lobby_fx_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lobby_fx_overlay.draw.connect(_draw_lobby_fx)
+	hero_stage_clip.add_child(_lobby_fx_overlay)
 
-	# 3) ENERJİ & DEĞERLİ TAŞ KARTLARI (Görseldeki Seviye Kalkanı + EXP Bar + Sağ Kart Düzeni)
-	var res_hb := HBoxContainer.new()
-	res_hb.add_theme_constant_override("separation", 10)
-	outer_vb.add_child(res_hb)
-
-	var e_card := PanelContainer.new()
-	e_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_attach_chamfer_bg(e_card, Color(0.07, 0.10, 0.18, 0.92), Color(0.04, 0.06, 0.12, 0.94), Color(0.86, 0.68, 0.30, 0.90), Color(1.0, 0.90, 0.58), 14.0)
-	res_hb.add_child(e_card)
-
-	var e_outer_hb := HBoxContainer.new()
-	e_outer_hb.add_theme_constant_override("separation", 12)
-	e_card.add_child(e_outer_hb)
-
-	# Sol Altın Bölüm / Enerji Kalkanı
-	var e_crest := PanelContainer.new()
-	e_crest.custom_minimum_size = Vector2(66, 74)
-	e_crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_attach_chamfer_bg(e_crest, Color(0.24, 0.18, 0.10, 0.96), Color(0.13, 0.09, 0.05, 0.98), Color(0.94, 0.76, 0.34), Color(1.0, 0.94, 0.68), 12.0)
-	e_outer_hb.add_child(e_crest)
-	var cr_vb := VBoxContainer.new()
-	cr_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	cr_vb.add_theme_constant_override("separation", 0)
-	e_crest.add_child(cr_vb)
-	var cr_top := Label.new()
-	cr_top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cr_top.text = "⚡"
-	_style_label_outline(cr_top, Color(0.42, 0.88, 1.0), 17, FontNunitoBold)
-	cr_vb.add_child(cr_top)
-	_energy_badge_num_lbl = Label.new()
-	_energy_badge_num_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_energy_badge_num_lbl.text = "1/10"
-	_style_label_outline(_energy_badge_num_lbl, Color(1.0, 0.92, 0.56), 21, FontNunitoBold)
-	cr_vb.add_child(_energy_badge_num_lbl)
-
-	var e_vb := VBoxContainer.new()
-	e_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	e_vb.add_theme_constant_override("separation", 6)
-	e_outer_hb.add_child(e_vb)
-
-	var e_top := HBoxContainer.new()
-	e_vb.add_child(e_top)
-	_energy_title_lbl = Label.new()
-	_energy_title_lbl.text = tr("hunt.energy_label")
-	_energy_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label_outline(_energy_title_lbl, Color(0.94, 0.86, 0.62), 20, FontNunitoBold)
-	e_top.add_child(_energy_title_lbl)
-
-	_energy_val_lbl = Label.new()
-	_energy_val_lbl.text = "100 / 100"
-	_style_label_outline(_energy_val_lbl, Color.WHITE, 25, FontNunitoBold)
-	e_top.add_child(_energy_val_lbl)
-
-	_energy_bar = ProgressBar.new()
-	_energy_bar.custom_minimum_size = Vector2(0, 16)
-	_energy_bar.max_value = 100.0
-	_energy_bar.value = 100.0
-	_energy_bar.show_percentage = false
-	var eb_bg := StyleBoxFlat.new(); eb_bg.bg_color = Color(0.03, 0.04, 0.08, 1.0); eb_bg.border_color = Color(0.32, 0.42, 0.58, 0.8); eb_bg.set_border_width_all(1); eb_bg.set_corner_radius_all(8)
-	var eb_fill := StyleBoxFlat.new(); eb_fill.bg_color = Color(0.24, 0.78, 1.0, 1.0); eb_fill.set_corner_radius_all(8)
-	_energy_bar.add_theme_stylebox_override("background", eb_bg)
-	_energy_bar.add_theme_stylebox_override("fill", eb_fill)
-	e_vb.add_child(_energy_bar)
-
-	var e_bot := HBoxContainer.new()
-	e_bot.add_theme_constant_override("separation", 8)
-	e_vb.add_child(e_bot)
-
-	_energy_regen_lbl = Label.new()
-	_energy_regen_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_energy_regen_lbl.text = tr("hunt.energy_full")
-	_style_label_outline(_energy_regen_lbl, Color(0.84, 0.88, 0.96), 17, FontNunitoBold)
-	e_bot.add_child(_energy_regen_lbl)
-
-	_refill_energy_btn = Button.new()
-	_refill_energy_btn.name = "BtnRefillEnergy"
-	_refill_energy_btn.custom_minimum_size = Vector2(184, 38)
-	_refill_energy_btn.text = tr("hunt.refill_btn_short")
-	_make_chamfer_btn(_refill_energy_btn, Color(0.11, 0.52, 0.31), Color(0.06, 0.34, 0.20), Color(0.52, 0.94, 0.64), Color(0.82, 1.0, 0.88), FontNunitoBold, 17, Color.WHITE, 10.0, 4)
-	_refill_energy_btn.pressed.connect(_open_refill_overlay)
-	e_bot.add_child(_refill_energy_btn)
-
-	# Sağ Değerli Taş Kapsülü (Taş İkonu + Rakam + Hızlı Birleştir +)
-	var g_card := PanelContainer.new()
-	g_card.custom_minimum_size = Vector2(268, 0)
-	_attach_chamfer_bg(g_card, Color(0.09, 0.08, 0.14, 0.92), Color(0.06, 0.04, 0.09, 0.95), Color(0.88, 0.68, 0.28, 0.90), Color(1.0, 0.88, 0.56), 14.0)
-	res_hb.add_child(g_card)
-	var g_hb := HBoxContainer.new()
-	g_hb.add_theme_constant_override("separation", 8)
-	g_card.add_child(g_hb)
-
-	var g_ico := TextureRect.new()
-	g_ico.custom_minimum_size = Vector2(54, 54)
-	g_ico.texture = TexGemIcon
-	g_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	g_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	g_hb.add_child(g_ico)
-
-	var g_vb := VBoxContainer.new()
-	g_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	g_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	g_vb.add_theme_constant_override("separation", 0)
-	g_hb.add_child(g_vb)
-	_gems_hdr_lbl = Label.new()
-	_gems_hdr_lbl.text = tr("hunt.gems_label")
-	_style_label_outline(_gems_hdr_lbl, Color(0.96, 0.86, 0.64), 16, FontNunitoBold)
-	g_vb.add_child(_gems_hdr_lbl)
-	_gems_val_lbl = Label.new()
-	_gems_val_lbl.text = "0"
-	_style_label_outline(_gems_val_lbl, Color(1.0, 0.96, 0.78), 32, FontNunitoBold)
-	g_vb.add_child(_gems_val_lbl)
-
-	var q_forge_btn := Button.new()
-	q_forge_btn.custom_minimum_size = Vector2(40, 40)
-	q_forge_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	q_forge_btn.text = "+"
-	q_forge_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_chamfer_btn(q_forge_btn, Color(0.32, 0.22, 0.10), Color(0.18, 0.11, 0.05), Color(0.92, 0.74, 0.34), Color(1.0, 0.94, 0.68), FontNunitoBold, 24, Color(1.0, 0.92, 0.56), 8.0, 2)
-	q_forge_btn.pressed.connect(_open_craft_overlay)
-	g_hb.add_child(q_forge_btn)
-
-	# 4) ORTA ALAN: Kahraman Vitrinini Çevreleyen 4+4 Pahlı Sekizgen Altın Ekipman Slotları
 	var hero_row := HBoxContainer.new()
-	hero_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hero_row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hero_row.offset_left = 18; hero_row.offset_top = 12; hero_row.offset_right = -18; hero_row.offset_bottom = -12
 	hero_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	outer_vb.add_child(hero_row)
+	hero_stage_clip.add_child(hero_row)
 
 	_gear_left_box = VBoxContainer.new()
 	_gear_left_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_gear_left_box.add_theme_constant_override("separation", 14)
-	_gear_left_box.custom_minimum_size = Vector2(104, 0)
+	_gear_left_box.add_theme_constant_override("separation", 10)
+	_gear_left_box.custom_minimum_size = Vector2(92, 0)
 	hero_row.add_child(_gear_left_box)
 
 	var hero_spacer := Control.new()
@@ -960,143 +957,56 @@ func _build_lobby_ui() -> void:
 
 	_gear_right_box = VBoxContainer.new()
 	_gear_right_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_gear_right_box.add_theme_constant_override("separation", 14)
-	_gear_right_box.custom_minimum_size = Vector2(104, 0)
+	_gear_right_box.add_theme_constant_override("separation", 10)
+	_gear_right_box.custom_minimum_size = Vector2(92, 0)
 	hero_row.add_child(_gear_right_box)
 
 	_acc_badge_lbl = Label.new()
 	_acc_badge_lbl.visible = false
 	outer_vb.add_child(_acc_badge_lbl)
 
-	# 5) 5 Sütunlu Pahlı Savaş İstatistik Şeridi
+	# 4) 5 SÜTUNLU SAVAŞ İSTATİSTİK ŞERİDİ
 	var stats_card := PanelContainer.new()
-	_attach_chamfer_bg(stats_card, Color(0.06, 0.09, 0.16, 0.93), Color(0.04, 0.06, 0.11, 0.95), Color(0.86, 0.68, 0.30, 0.86), Color(1.0, 0.90, 0.58), 14.0)
+	_attach_chamfer_bg(stats_card, Color(0.06, 0.09, 0.16, 0.95), Color(0.04, 0.06, 0.11, 0.97), Color(0.86, 0.68, 0.30, 0.90), Color(1.0, 0.90, 0.58), 12.0)
 	outer_vb.add_child(stats_card)
 	_stats_grid = HBoxContainer.new()
 	_stats_grid.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stats_grid.add_theme_constant_override("separation", 0)
 	stats_card.add_child(_stats_grid)
 
-	# 6) 10 Bölümlük Pahlı Harita Seçici Kartı (Kale Görseli + Boss & Zorluk Rozetleri)
-	var map_card := PanelContainer.new()
-	map_card.name = "MapSelectorCard"
-	_attach_chamfer_bg(map_card, Color(0.07, 0.10, 0.18, 0.94), Color(0.04, 0.06, 0.11, 0.96), Color(0.88, 0.70, 0.32, 0.88), Color(1.0, 0.90, 0.58), 14.0)
-	outer_vb.add_child(map_card)
-
-	var map_hb := HBoxContainer.new()
-	map_hb.add_theme_constant_override("separation", 12)
-	map_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	map_card.add_child(map_hb)
-
-	_map_prev_btn = Button.new()
-	_map_prev_btn.name = "BtnPrevMap"
-	_map_prev_btn.custom_minimum_size = Vector2(56, 68)
-	_map_prev_btn.text = "◀"
-	_map_prev_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_chamfer_btn(_map_prev_btn, Color(0.12, 0.16, 0.28), Color(0.07, 0.09, 0.18), Color(0.86, 0.68, 0.32), Color(1.0, 0.92, 0.60), FontNunitoBold, 24, Color(1.0, 0.92, 0.58), 10.0, 6)
-	_map_prev_btn.pressed.connect(func(): _change_selected_map(-1))
-	map_hb.add_child(_map_prev_btn)
-
-	var thumb_frame := PanelContainer.new()
-	thumb_frame.custom_minimum_size = Vector2(118, 68)
-	thumb_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var tsb := StyleBoxFlat.new()
-	tsb.bg_color = Color(0.08, 0.09, 0.14)
-	tsb.border_color = Color(0.88, 0.70, 0.32)
-	tsb.set_border_width_all(2)
-	tsb.set_corner_radius_all(8)
-	tsb.set_content_margin_all(2)
-	thumb_frame.add_theme_stylebox_override("panel", tsb)
-	map_hb.add_child(thumb_frame)
-
-	var ch_thumb := TextureRect.new()
-	ch_thumb.texture = TexChapterThumb
-	ch_thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	ch_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	thumb_frame.add_child(ch_thumb)
-
-	var map_mid_vb := VBoxContainer.new()
-	map_mid_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_mid_vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	map_mid_vb.add_theme_constant_override("separation", 4)
-	map_hb.add_child(map_mid_vb)
-
-	var map_hdr_hb := HBoxContainer.new()
-	map_hdr_hb.add_theme_constant_override("separation", 8)
-	map_mid_vb.add_child(map_hdr_hb)
-
-	_map_title_lbl = Label.new()
-	_map_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_map_title_lbl.clip_text = true
-	_map_title_lbl.text = tr("hunt.map.1.name")
-	_style_label_outline(_map_title_lbl, Color(1.0, 0.92, 0.56), 22, FontNunitoBold)
-	map_hdr_hb.add_child(_map_title_lbl)
-
-	_map_badge_lbl = Label.new()
-	_map_badge_lbl.text = ""
-	_style_label_outline(_map_badge_lbl, Color(0.46, 0.98, 0.62), 16, FontNunitoBold)
-	map_hdr_hb.add_child(_map_badge_lbl)
-
-	var chips_hb := HBoxContainer.new()
-	chips_hb.add_theme_constant_override("separation", 14)
-	map_mid_vb.add_child(chips_hb)
-
-	_map_boss_lbl = Label.new()
-	_map_boss_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_map_boss_lbl.clip_text = true
-	_map_boss_lbl.text = ""
-	_style_label_outline(_map_boss_lbl, Color(0.56, 0.96, 0.72), 17, FontNunitoBold)
-	chips_hb.add_child(_map_boss_lbl)
-
-	_map_diff_lbl = Label.new()
-	_map_diff_lbl.text = ""
-	_style_label_outline(_map_diff_lbl, Color(0.84, 0.90, 1.0), 17, FontNunitoBold)
-	chips_hb.add_child(_map_diff_lbl)
-
-	_map_sub_lbl = Label.new()
-	_map_sub_lbl.visible = false
-	_map_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label_outline(_map_sub_lbl, Color(1.0, 0.58, 0.48), 17, FontNunitoBold)
-	map_mid_vb.add_child(_map_sub_lbl)
-
-	_map_next_btn = Button.new()
-	_map_next_btn.name = "BtnNextMap"
-	_map_next_btn.custom_minimum_size = Vector2(56, 68)
-	_map_next_btn.text = "▶"
-	_map_next_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_chamfer_btn(_map_next_btn, Color(0.12, 0.16, 0.28), Color(0.07, 0.09, 0.18), Color(0.86, 0.68, 0.32), Color(1.0, 0.92, 0.60), FontNunitoBold, 24, Color(1.0, 0.92, 0.58), 10.0, 6)
-	_map_next_btn.pressed.connect(func(): _change_selected_map(1))
-	map_hb.add_child(_map_next_btn)
+	# 5) ENTEGRE 10 BÖLÜMLÜK KAYDIRILABİLİR SEFER HARİTASI (Tek Ekranda Doğrudan Görünür)
+	_build_campaign_map_panel(outer_vb)
 
 	_lobby_toast_lbl = Label.new()
 	_lobby_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lobby_toast_lbl.text = ""
-	_style_label_outline(_lobby_toast_lbl, Color(1.0, 0.48, 0.42), 19, FontNunitoBold)
+	_lobby_toast_lbl.visible = false
+	_style_label_outline(_lobby_toast_lbl, Color(1.0, 0.48, 0.42), 18, FontNunitoBold)
 	outer_vb.add_child(_lobby_toast_lbl)
 
-	# 7) ALT AKSİYON BUTONLARI: Kanatlı Altın ODAYA GİR + Safir ENVANTER + Zümrüt TAŞ BİRLEŞTİR
+	# 6) ALT SABİT AKSİYON ALANI: ODAYA GİR (⚡ 20 ENERJİ) + ENVANTER + TAŞ BİRLEŞTİR
 	var act_vb := VBoxContainer.new()
-	act_vb.add_theme_constant_override("separation", 12)
+	act_vb.add_theme_constant_override("separation", 10)
 	outer_vb.add_child(act_vb)
 
 	_enter_btn = Button.new()
 	_enter_btn.name = "BtnEnterHunt"
-	_enter_btn.custom_minimum_size = Vector2(0, 98)
+	_enter_btn.custom_minimum_size = Vector2(0, 86)
 	_enter_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_enter_btn.text = ""
-	_make_chamfer_btn(_enter_btn, Color(0.92, 0.52, 0.10), Color(0.72, 0.32, 0.04), Color(1.0, 0.86, 0.40), Color(1.0, 0.96, 0.72), FontNunitoBold, 26, Color.WHITE, 22.0, 12, true)
+	_make_chamfer_btn(_enter_btn, Color(0.92, 0.52, 0.10), Color(0.72, 0.32, 0.04), Color(1.0, 0.86, 0.40), Color(1.0, 0.96, 0.72), FontNunitoBold, 26, Color.WHITE, 20.0, 10, true)
 	_enter_btn.pressed.connect(_on_enter_hunt_pressed)
 	act_vb.add_child(_enter_btn)
 
 	_enter_content_hb = HBoxContainer.new()
 	_enter_content_hb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_enter_content_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	_enter_content_hb.add_theme_constant_override("separation", 18)
+	_enter_content_hb.add_theme_constant_override("separation", 16)
 	_enter_content_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_enter_btn.add_child(_enter_content_hb)
 
 	var ent_ico := TextureRect.new()
-	ent_ico.custom_minimum_size = Vector2(44, 44)
+	ent_ico.custom_minimum_size = Vector2(40, 40)
 	ent_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ent_ico.texture = TexBtnIcon
 	ent_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1107,26 +1017,26 @@ func _build_lobby_ui() -> void:
 	_enter_cta_lbl = Label.new()
 	_enter_cta_lbl.text = tr("hunt.lobby.enter_cta")
 	_enter_cta_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label_outline(_enter_cta_lbl, Color.WHITE, 30, FontNunitoBold)
+	_style_label_outline(_enter_cta_lbl, Color.WHITE, 28, FontNunitoBold)
 	_enter_content_hb.add_child(_enter_cta_lbl)
 
 	_enter_cost_lbl = Label.new()
 	_enter_cost_lbl.text = "⚡ " + (tr("hunt.lobby.energy_cost_fmt") % LordHuntModelScript.ENTRY_COST)
 	_enter_cost_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label_outline(_enter_cost_lbl, Color(1.0, 0.94, 0.56), 24, FontNunitoBold)
+	_style_label_outline(_enter_cost_lbl, Color(1.0, 0.94, 0.56), 22, FontNunitoBold)
 	_enter_content_hb.add_child(_enter_cost_lbl)
 
 	var sub_act_hb := HBoxContainer.new()
-	sub_act_hb.add_theme_constant_override("separation", 14)
+	sub_act_hb.add_theme_constant_override("separation", 12)
 	act_vb.add_child(sub_act_hb)
 
 	_inventory_btn = Button.new()
 	_inventory_btn.name = "BtnHuntInventory"
 	_inventory_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_inventory_btn.custom_minimum_size = Vector2(0, 80)
+	_inventory_btn.custom_minimum_size = Vector2(0, 70)
 	_inventory_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_inventory_btn.text = ""
-	_make_chamfer_btn(_inventory_btn, Color(0.16, 0.30, 0.56), Color(0.09, 0.17, 0.34), Color(0.64, 0.80, 0.98), Color(0.84, 0.94, 1.0), FontNunitoBold, 23, Color.WHITE, 14.0, 8)
+	_make_chamfer_btn(_inventory_btn, Color(0.16, 0.30, 0.56), Color(0.09, 0.17, 0.34), Color(0.64, 0.80, 0.98), Color(0.84, 0.94, 1.0), FontNunitoBold, 22, Color.WHITE, 14.0, 8)
 	_inventory_btn.pressed.connect(_on_open_inventory_pressed)
 	sub_act_hb.add_child(_inventory_btn)
 
@@ -1137,7 +1047,7 @@ func _build_lobby_ui() -> void:
 	inv_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_inventory_btn.add_child(inv_hb)
 	var inv_ico := TextureRect.new()
-	inv_ico.custom_minimum_size = Vector2(36, 36)
+	inv_ico.custom_minimum_size = Vector2(32, 32)
 	inv_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	inv_ico.texture = load(LordModelScript.icon_path_for("chest"))
 	inv_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1147,27 +1057,27 @@ func _build_lobby_ui() -> void:
 	_inventory_btn_lbl = Label.new()
 	_inventory_btn_lbl.text = tr("hunt.lobby.inventory_btn")
 	_inventory_btn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label_outline(_inventory_btn_lbl, Color.WHITE, 23, FontNunitoBold)
+	_style_label_outline(_inventory_btn_lbl, Color.WHITE, 22, FontNunitoBold)
 	inv_hb.add_child(_inventory_btn_lbl)
 
 	_craft_open_btn = Button.new()
 	_craft_open_btn.name = "BtnOpenForge"
 	_craft_open_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_craft_open_btn.custom_minimum_size = Vector2(0, 80)
+	_craft_open_btn.custom_minimum_size = Vector2(0, 70)
 	_craft_open_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_craft_open_btn.text = ""
-	_make_chamfer_btn(_craft_open_btn, Color(0.11, 0.48, 0.28), Color(0.06, 0.30, 0.18), Color(0.46, 0.92, 0.62), Color(0.80, 1.0, 0.88), FontNunitoBold, 21, Color.WHITE, 14.0, 8)
+	_make_chamfer_btn(_craft_open_btn, Color(0.32, 0.18, 0.54), Color(0.10, 0.44, 0.30), Color(0.62, 0.92, 0.72), Color(0.86, 0.96, 1.0), FontNunitoBold, 19, Color.WHITE, 14.0, 8)
 	_craft_open_btn.pressed.connect(_open_craft_overlay)
 	sub_act_hb.add_child(_craft_open_btn)
 
 	var cr_hb := HBoxContainer.new()
 	cr_hb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cr_hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	cr_hb.add_theme_constant_override("separation", 10)
+	cr_hb.add_theme_constant_override("separation", 8)
 	cr_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_craft_open_btn.add_child(cr_hb)
 	var cr_ico := TextureRect.new()
-	cr_ico.custom_minimum_size = Vector2(36, 36)
+	cr_ico.custom_minimum_size = Vector2(32, 32)
 	cr_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cr_ico.texture = TexGemIcon
 	cr_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -1177,21 +1087,37 @@ func _build_lobby_ui() -> void:
 	_craft_open_btn_lbl = Label.new()
 	_craft_open_btn_lbl.text = tr("hunt.lobby.forge_short_btn")
 	_craft_open_btn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label_outline(_craft_open_btn_lbl, Color.WHITE, 20, FontNunitoBold)
+	_style_label_outline(_craft_open_btn_lbl, Color.WHITE, 18, FontNunitoBold)
 	cr_hb.add_child(_craft_open_btn_lbl)
 
-	_build_campaign_map_panel()
-	_build_lobby_bottom_nav()
 
+func _build_campaign_map_panel(parent_vb: VBoxContainer) -> void:
+	var map_card := PanelContainer.new()
+	map_card.name = "CampaignMapPanel"
+	map_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_card.custom_minimum_size = Vector2(0, 420)
+	map_card.clip_contents = true
+	var msb := StyleBoxFlat.new()
+	msb.bg_color = Color(0.05, 0.07, 0.11, 1.0)
+	msb.border_color = Color(0.86, 0.68, 0.30, 0.92)
+	msb.set_border_width_all(2)
+	msb.set_corner_radius_all(18)
+	msb.set_content_margin_all(0)
+	map_card.add_theme_stylebox_override("panel", msb)
+	parent_vb.add_child(map_card)
+	_campaign_panel = map_card
 
-func _build_campaign_map_panel() -> void:
-	_campaign_panel = Control.new()
-	_campaign_panel.name = "CampaignMapPanel"
-	_campaign_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_campaign_panel.offset_bottom = -84
-	_campaign_panel.clip_contents = true
-	_campaign_panel.hide()
-	_lobby_panel.add_child(_campaign_panel)
+	_campaign_scroll = ScrollContainer.new()
+	_campaign_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_campaign_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_campaign_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	map_card.add_child(_campaign_scroll)
+
+	_campaign_canvas = Control.new()
+	_campaign_canvas.name = "CampaignPathCanvas"
+	_campaign_canvas.custom_minimum_size = Vector2(1010, 1460)
+	_campaign_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_campaign_scroll.add_child(_campaign_canvas)
 
 	var bg_rect := TextureRect.new()
 	bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1199,262 +1125,226 @@ func _build_campaign_map_panel() -> void:
 	bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_campaign_panel.add_child(bg_rect)
+	_campaign_canvas.add_child(bg_rect)
 
-	var top_vignette := ColorRect.new()
-	_campaign_top_vignette = top_vignette
-	top_vignette.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_vignette.offset_bottom = 128
-	top_vignette.color = Color(0.04, 0.05, 0.10, 0.62)
-	top_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_campaign_panel.add_child(top_vignette)
+	var map_tint := ColorRect.new()
+	map_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	map_tint.color = Color(0.03, 0.04, 0.08, 0.22)
+	map_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_campaign_canvas.add_child(map_tint)
 
-	var hdr_bar := HBoxContainer.new()
-	_campaign_hdr_bar = hdr_bar
-	hdr_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	hdr_bar.offset_left = 18; hdr_bar.offset_top = 42; hdr_bar.offset_right = -18; hdr_bar.offset_bottom = 112
-	hdr_bar.add_theme_constant_override("separation", 10)
-	_campaign_panel.add_child(hdr_bar)
+	_campaign_path_draw = Control.new()
+	_campaign_path_draw.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_campaign_path_draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_campaign_path_draw.draw.connect(_draw_campaign_path)
+	_campaign_canvas.add_child(_campaign_path_draw)
 
-	var back_c := Button.new()
-	back_c.custom_minimum_size = Vector2(54, 54)
-	back_c.text = "←"
-	back_c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_game_btn(back_c, Color(0.10, 0.13, 0.22, 0.96), Color(0.86, 0.68, 0.30), FontNunitoBold, 25, Color(1.0, 0.94, 0.72), 24, 4)
-	back_c.pressed.connect(func(): _set_lobby_tab(false))
-	hdr_bar.add_child(back_c)
-
-	var title_pc := PanelContainer.new()
-	title_pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_pc.custom_minimum_size = Vector2(0, 62)
-	_attach_chamfer_bg(title_pc, Color(0.24, 0.13, 0.08, 0.95), Color(0.11, 0.06, 0.04, 0.96), Color(0.92, 0.74, 0.32), Color(1.0, 0.94, 0.68), 16.0, true, false)
-	hdr_bar.add_child(title_pc)
-
-	_campaign_title_lbl = Label.new()
-	_campaign_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_campaign_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_campaign_title_lbl.text = tr("hunt.campaign.title")
-	_style_label_outline(_campaign_title_lbl, Color(1.0, 0.92, 0.56), 27, FontCinzelBold)
-	title_pc.add_child(_campaign_title_lbl)
-
-	var x_c := Button.new()
-	x_c.custom_minimum_size = Vector2(54, 54)
-	x_c.text = "✕"
-	x_c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_game_btn(x_c, Color(0.58, 0.14, 0.18, 0.98), Color(0.96, 0.56, 0.44), FontNunitoBold, 24, Color.WHITE, 24, 4)
-	x_c.pressed.connect(close_modal)
-	hdr_bar.add_child(x_c)
-
-	# Vadi yolu ve kale burçları boyunca 10 bölüm düğümü
-	var stage_coords: Array[Vector2] = [
-		Vector2(0.24, 0.72),
-		Vector2(0.45, 0.59),
-		Vector2(0.62, 0.48),
-		Vector2(0.43, 0.36),
-		Vector2(0.73, 0.27),
-		Vector2(0.25, 0.29),
-		Vector2(0.50, 0.21),
-		Vector2(0.77, 0.16),
-		Vector2(0.36, 0.14),
-		Vector2(0.60, 0.11),
+	# Alttan (Bölüm 1) üste (Bölüm 10) doğru kıvrılan vadi yolu koordinatları
+	_campaign_stage_coords = [
+		Vector2(240, 1340),
+		Vector2(470, 1190),
+		Vector2(700, 1035),
+		Vector2(430, 880),
+		Vector2(250, 725),
+		Vector2(540, 575),
+		Vector2(750, 430),
+		Vector2(420, 295),
+		Vector2(270, 195),
+		Vector2(540, 105),
 	]
 	_campaign_stage_btns.clear()
 	for i in range(LordHuntModelScript.TOTAL_MAPS):
 		var stage_idx: int = i + 1
-		var coord: Vector2 = stage_coords[i] if i < stage_coords.size() else Vector2(0.5, 0.5)
+		var coord: Vector2 = _campaign_stage_coords[i]
 		var sbtn := Button.new()
 		sbtn.name = "CampaignStageBtn_%d" % stage_idx
-		sbtn.anchor_left = coord.x
-		sbtn.anchor_right = coord.x
-		sbtn.anchor_top = coord.y
-		sbtn.anchor_bottom = coord.y
-		sbtn.offset_left = -46; sbtn.offset_top = -46; sbtn.offset_right = 46; sbtn.offset_bottom = 46
+		sbtn.position = coord - Vector2(44, 44)
+		sbtn.size = Vector2(88, 88)
+		sbtn.custom_minimum_size = Vector2(88, 88)
 		sbtn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		sbtn.text = ""
 		var idx_cap := stage_idx
 		sbtn.pressed.connect(func():
 			if idx_cap == _unlocked_map:
 				_selected_map = idx_cap
+				_lobby_toast_lbl.visible = false
+				_lobby_toast_lbl.text = ""
 				_update_map_selector_ui()
-				_refresh_campaign_map()
 			elif idx_cap < _unlocked_map:
-				var msg := tr("hunt.err.map_already_cleared") % [idx_cap, _unlocked_map]
-				_lobby_toast_lbl.text = msg
-				if _campaign_info_lbl != null:
-					_campaign_info_lbl.text = msg
+				_lobby_toast_lbl.visible = true
+				_lobby_toast_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.42))
+				_lobby_toast_lbl.text = tr("hunt.err.map_already_cleared") % [idx_cap, _unlocked_map]
 			else:
+				_lobby_toast_lbl.visible = true
+				_lobby_toast_lbl.add_theme_color_override("font_color", Color(1.0, 0.48, 0.42))
 				_lobby_toast_lbl.text = tr("hunt.err.map_locked") % (idx_cap - 1)
-				if _campaign_info_lbl != null:
-					_campaign_info_lbl.text = tr("hunt.map.locked_req") % (idx_cap - 1)
 		)
-		_campaign_panel.add_child(sbtn)
+		_campaign_canvas.add_child(sbtn)
 
 		var svb := VBoxContainer.new()
 		svb.set_anchors_preset(Control.PRESET_FULL_RECT)
 		svb.alignment = BoxContainer.ALIGNMENT_CENTER
 		svb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		svb.add_theme_constant_override("separation", 1)
+		svb.add_theme_constant_override("separation", 0)
 		sbtn.add_child(svb)
-
-		var slbl := Label.new()
-		slbl.name = "StageNumLbl"
-		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		slbl.text = "1-%d" % stage_idx
-		slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_label_outline(slbl, Color(1.0, 0.96, 0.84), 22, FontNunitoBold)
-		svb.add_child(slbl)
 
 		var star_l := Label.new()
 		star_l.name = "StageStarLbl"
 		star_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		star_l.text = "★★★"
+		star_l.text = "⚔"
 		star_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_label_outline(star_l, Color(1.0, 0.86, 0.30), 14, FontNunitoBold)
+		_style_label_outline(star_l, Color(1.0, 0.90, 0.36), 20, FontNunitoBold)
 		svb.add_child(star_l)
+
+		var slbl := Label.new()
+		slbl.name = "StageNumLbl"
+		slbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		slbl.text = "%d" % stage_idx
+		slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_label_outline(slbl, Color(1.0, 0.98, 0.90), 21, FontNunitoBold)
+		svb.add_child(slbl)
 
 		_campaign_stage_btns.append(sbtn)
 
-	# Alt sefer bilgi & giriş kartı
-	var foot_pc := PanelContainer.new()
-	foot_pc.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	foot_pc.offset_left = 18; foot_pc.offset_right = -18; foot_pc.offset_top = -144; foot_pc.offset_bottom = -12
-	_attach_chamfer_bg(foot_pc, Color(0.06, 0.08, 0.14, 0.95), Color(0.03, 0.05, 0.09, 0.97), Color(0.90, 0.72, 0.30), Color(1.0, 0.94, 0.68), 16.0, false, false)
-	_campaign_panel.add_child(foot_pc)
+	# Aktif Bölüm Callout Bilgi Şeridi (Bölüm 2: Kemik Mahzeni · Boss: Kemik Lordu)
+	_campaign_active_callout = PanelContainer.new()
+	_campaign_active_callout.name = "CampaignActiveCallout"
+	_campaign_active_callout.custom_minimum_size = Vector2(360, 74)
+	_campaign_active_callout.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_attach_chamfer_bg(_campaign_active_callout, Color(0.22, 0.16, 0.08, 0.96), Color(0.11, 0.08, 0.04, 0.98), Color(0.96, 0.78, 0.34), Color(1.0, 0.94, 0.68), 10.0, false, false)
+	_campaign_canvas.add_child(_campaign_active_callout)
 
-	var fhb := HBoxContainer.new()
-	fhb.add_theme_constant_override("separation", 14)
-	foot_pc.add_child(fhb)
+	var c_vb := VBoxContainer.new()
+	c_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	c_vb.add_theme_constant_override("separation", 2)
+	c_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_campaign_active_callout.add_child(c_vb)
 
-	_campaign_info_lbl = Label.new()
-	_campaign_info_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_campaign_info_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_campaign_info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_campaign_info_lbl.text = ""
-	_style_label_outline(_campaign_info_lbl, Color(0.98, 0.94, 0.82), 20, FontNunitoBold)
-	fhb.add_child(_campaign_info_lbl)
+	_campaign_callout_title = Label.new()
+	_campaign_callout_title.clip_text = true
+	_campaign_callout_title.text = ""
+	_campaign_callout_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_label_outline(_campaign_callout_title, Color(1.0, 0.92, 0.56), 19, FontNunitoBold)
+	c_vb.add_child(_campaign_callout_title)
 
-	_campaign_play_btn = Button.new()
-	_campaign_play_btn.name = "BtnCampaignPlay"
-	_campaign_play_btn.custom_minimum_size = Vector2(260, 82)
-	_campaign_play_btn.text = tr("hunt.lobby.play_now")
-	_campaign_play_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_chamfer_btn(_campaign_play_btn, Color(0.92, 0.52, 0.10), Color(0.72, 0.32, 0.04), Color(1.0, 0.86, 0.40), Color(1.0, 0.96, 0.72), FontNunitoBold, 25, Color.WHITE, 16.0, 8, true)
-	_campaign_play_btn.pressed.connect(_on_enter_hunt_pressed)
-	fhb.add_child(_campaign_play_btn)
-
-
-func _build_lobby_bottom_nav() -> void:
-	var nav_pc := PanelContainer.new()
-	_lobby_bottom_nav = nav_pc
-	nav_pc.name = "HuntBottomNav"
-	nav_pc.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	nav_pc.offset_top = -84; nav_pc.offset_bottom = 0
-	nav_pc.add_theme_stylebox_override("panel", _make_card_sb(Color(0.08, 0.06, 0.05, 0.98), Color(0.84, 0.64, 0.28, 0.92), 2, 0))
-	_lobby_panel.add_child(nav_pc)
-
-	var nhb := HBoxContainer.new()
-	nhb.add_theme_constant_override("separation", 14)
-	nhb.alignment = BoxContainer.ALIGNMENT_CENTER
-	nav_pc.add_child(nhb)
-
-	_nav_lobby_btn = Button.new()
-	_nav_lobby_btn.name = "BtnNavLobby"
-	_nav_lobby_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_nav_lobby_btn.custom_minimum_size = Vector2(0, 62)
-	_nav_lobby_btn.text = "🛡 " + tr("hunt.nav.lobby")
-	_nav_lobby_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_chamfer_btn(_nav_lobby_btn, Color(0.24, 0.18, 0.12), Color(0.12, 0.09, 0.06), Color(0.96, 0.78, 0.34), Color(1.0, 0.92, 0.60), FontNunitoBold, 22, Color(1.0, 0.94, 0.74), 12.0, 6)
-	_nav_lobby_btn.pressed.connect(func(): _set_lobby_tab(false))
-	nhb.add_child(_nav_lobby_btn)
-
-	_nav_campaign_btn = Button.new()
-	_nav_campaign_btn.name = "BtnNavCampaign"
-	_nav_campaign_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_nav_campaign_btn.custom_minimum_size = Vector2(0, 62)
-	_nav_campaign_btn.text = "⚔ " + tr("hunt.nav.campaign")
-	_nav_campaign_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_make_chamfer_btn(_nav_campaign_btn, Color(0.12, 0.14, 0.22), Color(0.07, 0.08, 0.14), Color(0.62, 0.56, 0.42), Color(0.84, 0.78, 0.62), FontNunitoBold, 22, Color(0.88, 0.88, 0.94), 12.0, 6)
-	_nav_campaign_btn.pressed.connect(func(): _set_lobby_tab(true))
-	nhb.add_child(_nav_campaign_btn)
+	_campaign_callout_sub = Label.new()
+	_campaign_callout_sub.clip_text = true
+	_campaign_callout_sub.text = ""
+	_campaign_callout_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_label_outline(_campaign_callout_sub, Color(0.86, 0.96, 0.88), 16, FontNunitoBold)
+	c_vb.add_child(_campaign_callout_sub)
 
 
-func _set_lobby_tab(show_campaign: bool) -> void:
-	_showing_campaign = show_campaign
+func _draw_campaign_path() -> void:
+	if _campaign_path_draw == null or _campaign_stage_coords.size() < 2:
+		return
+	for i in range(_campaign_stage_coords.size() - 1):
+		var a := _campaign_stage_coords[i]
+		var b := _campaign_stage_coords[i + 1]
+		var is_cleared_seg := (i + 1) < _unlocked_map
+		var dash_col := Color(1.0, 0.88, 0.36, 0.96) if is_cleared_seg else Color(0.86, 0.76, 0.48, 0.65)
+		var dist_ab := a.distance_to(b)
+		var steps := maxi(6, int(dist_ab / 22.0))
+		for s in range(steps):
+			if s % 2 == 1:
+				continue
+			var t0 := float(s) / float(steps)
+			var t1 := minf(1.0, float(s + 1) / float(steps))
+			var p0 := a.lerp(b, t0)
+			var p1 := a.lerp(b, t1)
+			_campaign_path_draw.draw_line(p0, p1, Color(0.08, 0.05, 0.02, 0.70), 10.0, true)
+			_campaign_path_draw.draw_line(p0, p1, dash_col, 5.5, true)
+
+
+func _set_lobby_tab(_show_campaign: bool) -> void:
+	_showing_campaign = false
 	if _lobby_main_vb != null:
-		_lobby_main_vb.visible = not show_campaign
+		_lobby_main_vb.visible = true
 	if _campaign_panel != null:
-		_campaign_panel.visible = show_campaign
-	if _hero_stage_rect != null:
-		_hero_stage_rect.visible = not show_campaign
-	if _nav_lobby_btn != null:
-		_nav_lobby_btn.modulate = Color(1.12, 1.06, 0.94) if not show_campaign else Color(0.72, 0.74, 0.80)
-	if _nav_campaign_btn != null:
-		_nav_campaign_btn.modulate = Color(1.18, 1.06, 0.88) if show_campaign else Color(0.72, 0.74, 0.80)
-	if show_campaign:
-		_refresh_campaign_map()
+		_campaign_panel.visible = true
+	_refresh_campaign_map()
+
+
+func _scroll_campaign_to_active() -> void:
+	if _campaign_scroll == null or not is_instance_valid(_campaign_scroll) or _campaign_stage_coords.is_empty():
+		return
+	var idx := clampi(_unlocked_map - 1, 0, _campaign_stage_coords.size() - 1)
+	var node_y := _campaign_stage_coords[idx].y
+	var vp_h := _campaign_scroll.size.y
+	if vp_h <= 10.0:
+		vp_h = 460.0
+	var desired := int(round(clampf(node_y - vp_h * 0.62, 0.0, maxf(0.0, _campaign_canvas.custom_minimum_size.y - vp_h))))
+	_campaign_scroll.scroll_vertical = desired
 
 
 func _refresh_campaign_map() -> void:
 	if _campaign_stage_btns.is_empty():
 		return
+	if _campaign_path_draw != null:
+		_campaign_path_draw.queue_redraw()
 	for i in range(_campaign_stage_btns.size()):
 		var stage_idx := i + 1
 		var btn := _campaign_stage_btns[i]
+		var coord := _campaign_stage_coords[i]
 		var cleared := stage_idx < _unlocked_map
 		var unlocked := stage_idx <= _unlocked_map
-		var selected := stage_idx == _selected_map
+		var is_active := stage_idx == _unlocked_map
+		var sz := 96.0 if is_active else 80.0
+		btn.position = coord - Vector2(sz * 0.5, sz * 0.5)
+		btn.size = Vector2(sz, sz)
+		btn.custom_minimum_size = Vector2(sz, sz)
 		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(46)
-		sb.set_border_width_all(4 if selected else 3)
+		sb.set_corner_radius_all(int(sz * 0.5))
+		sb.set_border_width_all(4 if is_active else 3)
 		if not unlocked:
-			sb.bg_color = Color(0.14, 0.14, 0.18, 0.88)
-			sb.border_color = Color(0.42, 0.44, 0.50, 0.85)
-		elif selected:
-			sb.bg_color = Color(0.76, 0.24, 0.14, 0.96)
-			sb.border_color = Color(1.0, 0.90, 0.34, 1.0)
-			sb.shadow_color = Color(1.0, 0.78, 0.20, 0.72)
-			sb.shadow_size = 10
-		elif cleared:
-			sb.bg_color = Color(0.56, 0.16, 0.12, 0.94)
-			sb.border_color = Color(0.95, 0.76, 0.30, 0.96)
+			sb.bg_color = Color(0.15, 0.17, 0.22, 0.92)
+			sb.border_color = Color(0.45, 0.48, 0.56, 0.85)
+		elif is_active:
+			sb.bg_color = Color(0.88, 0.44, 0.08, 0.98)
+			sb.border_color = Color(1.0, 0.92, 0.36, 1.0)
+			sb.shadow_color = Color(1.0, 0.78, 0.18, 0.78)
+			sb.shadow_size = 12
 		else:
-			sb.bg_color = Color(0.68, 0.22, 0.14, 0.95)
-			sb.border_color = Color(1.0, 0.82, 0.36, 0.95)
+			sb.bg_color = Color(0.16, 0.46, 0.24, 0.96)
+			sb.border_color = Color(0.96, 0.78, 0.32, 0.98)
 		var hsb := sb.duplicate() as StyleBoxFlat
 		hsb.bg_color = sb.bg_color.lightened(0.14)
 		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
 			btn.add_theme_stylebox_override(st, hsb if st == "hover" or st == "pressed" else sb)
-		var star_l := btn.get_node_or_null("VBoxContainer/StageStarLbl") as Label
-		if star_l == null:
-			star_l = btn.find_child("StageStarLbl", true, false) as Label
+		var star_l := btn.find_child("StageStarLbl", true, false) as Label
 		if star_l != null:
 			if cleared:
 				star_l.text = "★★★"
-				star_l.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
-			elif unlocked:
+				star_l.add_theme_color_override("font_color", Color(1.0, 0.88, 0.28))
+			elif is_active:
 				star_l.text = "⚔"
-				star_l.add_theme_color_override("font_color", Color(1.0, 0.94, 0.70))
+				star_l.add_theme_color_override("font_color", Color(1.0, 0.96, 0.78))
 			else:
-				star_l.text = "🔒"
-				star_l.add_theme_color_override("font_color", Color(0.72, 0.76, 0.84))
-	if _campaign_info_lbl != null:
-		var mdef: Dictionary = LordHuntModelScript.get_map_def(_selected_map)
+				star_l.text = "👑" if stage_idx == LordHuntModelScript.TOTAL_MAPS else ("🎁" if stage_idx in [4, 7] else "🔒")
+				star_l.add_theme_color_override("font_color", Color(0.96, 0.84, 0.42) if stage_idx in [4, 7, 10] else Color(0.74, 0.78, 0.86))
+
+	if _campaign_active_callout != null and not _campaign_stage_coords.is_empty():
+		var act_i := clampi(_unlocked_map - 1, 0, _campaign_stage_coords.size() - 1)
+		var acoord := _campaign_stage_coords[act_i]
+		var cx := acoord.x + 56.0 if acoord.x < 560.0 else acoord.x - 416.0
+		_campaign_active_callout.position = Vector2(clampf(cx, 16.0, 620.0), clampf(acoord.y - 38.0, 12.0, 1360.0))
+		var mdef: Dictionary = LordHuntModelScript.get_map_def(_unlocked_map)
 		var bdef: Dictionary = LordHuntModelScript.ENEMY_DEFS.get(str(mdef.get("boss_type", "dark_knight")), {}) as Dictionary
 		var bname := tr(str(bdef.get("name_key", "hunt.enemy.dark_knight")))
 		var mname := tr(str(mdef.get("name_key", "hunt.map.1.name")))
-		_campaign_info_lbl.text = "%s\n%s" % [
-			tr("hunt.map.header_fmt") % [_selected_map, LordHuntModelScript.TOTAL_MAPS, mname],
-			tr("hunt.lobby.boss_chip_fmt") % [bname, float(mdef.get("hp_mult", 1.0))],
-		]
-	if _campaign_play_btn != null:
-		_campaign_play_btn.disabled = (_selected_map != _unlocked_map)
+		if _campaign_callout_title != null:
+			_campaign_callout_title.text = tr("hunt.map.header_fmt") % [_unlocked_map, LordHuntModelScript.TOTAL_MAPS, mname]
+		if _campaign_callout_sub != null:
+			_campaign_callout_sub.text = "Boss: %s · %s" % [bname, tr(_diff_key_for_map(_unlocked_map))]
+	call_deferred("_scroll_campaign_to_active")
 
 
 func _draw_lobby_fx() -> void:
 	if _lobby_fx_overlay == null:
 		return
+	var h := maxf(240.0, _lobby_fx_overlay.size.y)
 	for em in _embers:
-		var pos := Vector2(float(em["x"]), float(em["y"]))
+		var pos := Vector2(fposmod(float(em["x"]), maxf(300.0, _lobby_fx_overlay.size.x)), fposmod(float(em["y"]), h))
 		var r := float(em["r"])
 		var pulse := 0.45 + 0.40 * sin(_lobby_fx_time * 3.0 + float(em["phase"]))
 		_lobby_fx_overlay.draw_circle(pos, r * 1.9, Color(1.0, 0.56, 0.16, 0.18 * pulse))
@@ -2716,14 +2606,6 @@ func _apply_locale() -> void:
 		_skill_sub_lbl.text = tr("hunt.skill.subtitle")
 	if _skill_confirm_btn != null:
 		_skill_confirm_btn.text = tr("hunt.skill.select_btn")
-	if _nav_lobby_btn != null:
-		_nav_lobby_btn.text = "🛡 " + tr("hunt.nav.lobby")
-	if _nav_campaign_btn != null:
-		_nav_campaign_btn.text = "⚔ " + tr("hunt.nav.campaign")
-	if _campaign_title_lbl != null:
-		_campaign_title_lbl.text = tr("hunt.campaign.title")
-	if _campaign_play_btn != null:
-		_campaign_play_btn.text = tr("hunt.lobby.play_now")
 	_refresh_campaign_map()
 	if _result_ok_btn != null:
 		_result_ok_btn.text = tr("hunt.result.return_lobby")
@@ -2786,7 +2668,7 @@ func _make_gear_slot_card(slot_key: String, gear: Dictionary) -> Control:
 
 	var btn := Button.new()
 	btn.name = "GearSlot_" + slot_key
-	btn.custom_minimum_size = Vector2(96, 96)
+	btn.custom_minimum_size = Vector2(82, 82)
 	btn.text = ""
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_make_chamfer_btn(
@@ -2798,8 +2680,8 @@ func _make_gear_slot_card(slot_key: String, gear: Dictionary) -> Control:
 		FontNunitoBold,
 		18,
 		Color.WHITE,
-		14.0,
-		6
+		12.0,
+		5
 	)
 	btn.pressed.connect(_on_open_inventory_pressed)
 
@@ -2809,7 +2691,7 @@ func _make_gear_slot_card(slot_key: String, gear: Dictionary) -> Control:
 	btn.add_child(cc)
 
 	var tex_r := TextureRect.new()
-	tex_r.custom_minimum_size = Vector2(58, 58)
+	tex_r.custom_minimum_size = Vector2(50, 50)
 	tex_r.texture = load(LordModelScript.icon_path_for(slot_key))
 	tex_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -2828,7 +2710,7 @@ func _make_accessories_slot_card(acc_cnt: int) -> Control:
 
 	var btn := Button.new()
 	btn.name = "GearSlot_accessories"
-	btn.custom_minimum_size = Vector2(96, 96)
+	btn.custom_minimum_size = Vector2(82, 82)
 	btn.text = ""
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_make_chamfer_btn(
@@ -2840,8 +2722,8 @@ func _make_accessories_slot_card(acc_cnt: int) -> Control:
 		FontNunitoBold,
 		18,
 		Color.WHITE,
-		14.0,
-		6
+		12.0,
+		5
 	)
 	btn.pressed.connect(_on_open_inventory_pressed)
 
@@ -2851,7 +2733,7 @@ func _make_accessories_slot_card(acc_cnt: int) -> Control:
 	btn.add_child(cc)
 
 	var tex_r := TextureRect.new()
-	tex_r.custom_minimum_size = Vector2(58, 58)
+	tex_r.custom_minimum_size = Vector2(50, 50)
 	tex_r.texture = load(LordModelScript.icon_path_for("ring"))
 	tex_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -2884,48 +2766,15 @@ func _diff_key_for_map(m_idx: int) -> String:
 
 
 func _update_map_selector_ui() -> void:
-	if _map_title_lbl == null:
-		return
 	_selected_map = clampi(_selected_map, _unlocked_map, LordHuntModelScript.TOTAL_MAPS)
-	var mdef: Dictionary = LordHuntModelScript.get_map_def(_selected_map)
-	var m_name := tr(str(mdef.get("name_key", "hunt.map.1.name")))
-	_map_title_lbl.text = tr("hunt.map.header_fmt") % [_selected_map, LordHuntModelScript.TOTAL_MAPS, m_name]
 	if _energy_badge_num_lbl != null:
 		_energy_badge_num_lbl.text = "%d/%d" % [_selected_map, LordHuntModelScript.TOTAL_MAPS]
-	var is_locked := _selected_map > _unlocked_map
-	var is_cleared := _selected_map < _unlocked_map
-	if is_cleared:
-		_map_badge_lbl.text = tr("hunt.map.cleared_badge")
-		_map_badge_lbl.show()
-	else:
-		_map_badge_lbl.text = ""
-		_map_badge_lbl.hide()
-
-	if is_locked:
-		_map_boss_lbl.hide()
-		_map_diff_lbl.hide()
-		_map_sub_lbl.text = tr("hunt.map.locked_req") % (_selected_map - 1)
-		_map_sub_lbl.show()
-		if _enter_content_hb != null:
-			_enter_content_hb.hide()
-		_enter_btn.text = "🔒 " + (tr("hunt.map.locked_req") % (_selected_map - 1))
-	else:
-		var boss_type := str(mdef.get("boss_type", "boss_skeleton_commander"))
-		var boss_key := str((LordHuntModelScript.ENEMY_DEFS.get(boss_type, {}) as Dictionary).get("name_key", "hunt.enemy.dark_knight"))
-		_map_boss_lbl.text = "💎 " + (tr("hunt.lobby.boss_chip_fmt") % [tr(boss_key), float(mdef.get("gem_mult", 1.0))])
-		_map_boss_lbl.show()
-		var d_key := _diff_key_for_map(_selected_map)
-		_map_diff_lbl.text = "🛡 " + (tr("hunt.lobby.diff_fmt") % tr(d_key))
-		_map_diff_lbl.show()
-		_map_sub_lbl.hide()
+	if _enter_btn != null:
 		_enter_btn.text = ""
-		if _enter_content_hb != null:
-			_enter_content_hb.show()
-			_enter_cta_lbl.text = tr("hunt.lobby.enter_cta")
-			_enter_cost_lbl.text = "⚡ " + (tr("hunt.lobby.energy_cost_fmt") % LordHuntModelScript.ENTRY_COST)
-
-	_map_prev_btn.disabled = (_selected_map <= _unlocked_map)
-	_map_next_btn.disabled = (_selected_map >= LordHuntModelScript.TOTAL_MAPS)
+	if _enter_content_hb != null:
+		_enter_content_hb.show()
+		_enter_cta_lbl.text = tr("hunt.lobby.enter_cta")
+		_enter_cost_lbl.text = "⚡ " + (tr("hunt.lobby.energy_cost_fmt") % LordHuntModelScript.ENTRY_COST)
 	_refresh_campaign_map()
 
 
@@ -2972,7 +2821,7 @@ func _refresh_lobby() -> void:
 	for si_i in range(stat_items.size()):
 		if si_i > 0:
 			var sep := ColorRect.new()
-			sep.custom_minimum_size = Vector2(1, 44)
+			sep.custom_minimum_size = Vector2(1, 34)
 			sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			sep.color = Color(0.86, 0.68, 0.30, 0.28)
 			_stats_grid.add_child(sep)
@@ -2980,23 +2829,23 @@ func _refresh_lobby() -> void:
 		var svb := VBoxContainer.new()
 		svb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		svb.alignment = BoxContainer.ALIGNMENT_CENTER
-		svb.add_theme_constant_override("separation", 2)
+		svb.add_theme_constant_override("separation", 1)
 		var top_st := HBoxContainer.new()
 		top_st.alignment = BoxContainer.ALIGNMENT_CENTER
 		top_st.add_theme_constant_override("separation", 4)
 		svb.add_child(top_st)
 		var ic_l := Label.new()
 		ic_l.text = str(si[0])
-		_style_label_outline(ic_l, Color(0.68, 0.78, 0.90), 16, FontNunitoBold)
+		_style_label_outline(ic_l, Color(0.68, 0.78, 0.90), 14, FontNunitoBold)
 		top_st.add_child(ic_l)
 		var k_l := Label.new()
 		k_l.text = str(si[1])
-		_style_label_outline(k_l, Color(0.80, 0.86, 0.96), 16, FontNunitoBold)
+		_style_label_outline(k_l, Color(0.80, 0.86, 0.96), 14, FontNunitoBold)
 		top_st.add_child(k_l)
 		var v_l := Label.new()
 		v_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v_l.text = str(si[2])
-		_style_label_outline(v_l, Color.WHITE, 26, FontNunitoBold)
+		_style_label_outline(v_l, Color.WHITE, 22, FontNunitoBold)
 		svb.add_child(v_l)
 		_stats_grid.add_child(svb)
 
@@ -3005,6 +2854,7 @@ func _refresh_lobby() -> void:
 	var low_e := int(_current_status.get("energy", 0)) < LordHuntModelScript.ENTRY_COST
 	_lobby_toast_lbl.add_theme_color_override("font_color", Color(1.0, 0.54, 0.42))
 	_lobby_toast_lbl.text = tr("hunt.err.insufficient_energy") if low_e else ""
+	_lobby_toast_lbl.visible = not _lobby_toast_lbl.text.is_empty()
 
 
 func _update_energy_labels_tick() -> void:
@@ -3020,11 +2870,13 @@ func _update_energy_labels_tick() -> void:
 	if _refill_energy_btn != null:
 		_refill_energy_btn.visible = e < mx
 	if e >= mx or rem <= 0:
-		_energy_regen_lbl.text = tr("hunt.energy_full")
+		_energy_regen_lbl.text = ""
+		_energy_regen_lbl.visible = false
 	else:
 		var mins := int(rem / 60)
 		var secs := rem % 60
-		_energy_regen_lbl.text = tr("hunt.energy_regen_fmt") % [mins, secs]
+		_energy_regen_lbl.text = "%02d:%02d" % [mins, secs]
+		_energy_regen_lbl.visible = true
 
 
 func _on_enter_hunt_pressed() -> void:
@@ -3035,6 +2887,7 @@ func _on_enter_hunt_pressed() -> void:
 	if not bool(res.get("ok", false)):
 		_lobby_toast_lbl.add_theme_color_override("font_color", Color(1.0, 0.44, 0.38))
 		_lobby_toast_lbl.text = str(res.get("error", tr("hunt.err.insufficient_energy")))
+		_lobby_toast_lbl.visible = true
 		_refresh_lobby()
 		if not bool(res.get("locked_map", false)):
 			_open_refill_overlay()

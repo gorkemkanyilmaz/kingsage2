@@ -723,16 +723,18 @@ func _run_all() -> void:
 	await process_frame
 	_check(dash1 and dash_cd_after > 0.0 and not dash2 and dash_moved_fast and volley1 and volley_cd_after > 0.0 and not volley2 and (projs_after - projs_before) >= 5 and has_lord_anchor and has_enemy_anchor, "31. Aktif Atıl (Dash), 5-ok Yaylım (Volley) bekleme süreleri ve ekran üzeri HP bar projeksiyonu çalışıyor")
 
-	# 32. Sefer haritası (10 aşama), Lobi/Sefer sekmeleri, Savaş küreleri ve Canlı 3D Yetenek Seçimi kamerası
+	# 32. Tek Ekranda Birlesik Lobi + 10 Bolum Sefer Haritasi, Savas Kureleri ve Canli 3D Yetenek Kamerasi
 	var modal5 := LordHuntModalScript.new()
 	root.add_child(modal5)
 	await process_frame
 	modal5.open_modal()
 	await process_frame
+	var hero_bg5 := modal5.find_child("HeroStageBg", true, false) as Control
 	var camp_panel := modal5.find_child("CampaignMapPanel", true, false) as Control
-	var nav_camp := modal5.find_child("BtnNavCampaign", true, false) as Button
-	var nav_lob := modal5.find_child("BtnNavLobby", true, false) as Button
-	var play_camp := modal5.find_child("BtnCampaignPlay", true, false) as Button
+	var callout5 := modal5.find_child("CampaignActiveCallout", true, false) as Control
+	var enter_b5 := modal5.find_child("BtnEnterHunt", true, false) as Button
+	var inv_b5 := modal5.find_child("BtnHuntInventory", true, false) as Button
+	var forge_b5 := modal5.find_child("BtnOpenForge", true, false) as Button
 	var dash_btn := modal5.find_child("BtnHuntDash", true, false) as Button
 	var volley_btn := modal5.find_child("BtnHuntVolley", true, false) as Button
 	var confirm_sk := modal5.find_child("BtnConfirmSkill", true, false) as Button
@@ -740,10 +742,7 @@ func _run_all() -> void:
 	for s_i in range(1, 11):
 		if modal5.find_child("CampaignStageBtn_%d" % s_i, true, false) == null:
 			stages_ok = false
-	modal5.call("_set_lobby_tab", true)
-	var camp_shown := camp_panel != null and camp_panel.is_visible_in_tree()
-	modal5.call("_set_lobby_tab", false)
-	var camp_hidden := camp_panel != null and not camp_panel.visible
+	var unified_vis_ok := (hero_bg5 != null and hero_bg5.is_visible_in_tree() and camp_panel != null and camp_panel.is_visible_in_tree() and callout5 != null and callout5.is_visible_in_tree())
 	var ctrl5 := modal5.get("_arena_ctrl") as Node3D
 	var ren5 := ctrl5.get("arena_renderer") as Node3D if ctrl5 != null else null
 	var sk_cam_ok := false
@@ -753,10 +752,10 @@ func _run_all() -> void:
 		ren5.call("set_skill_camera_mode", false, Vector3.ZERO)
 		var cam_off := not bool(ren5.get("skill_camera_active"))
 		sk_cam_ok = cam_on and cam_off
-	var nodes32_ok := (camp_panel != null and nav_camp != null and nav_lob != null and play_camp != null and dash_btn != null and volley_btn != null and confirm_sk != null)
+	var nodes32_ok := (enter_b5 != null and inv_b5 != null and forge_b5 != null and dash_btn != null and volley_btn != null and confirm_sk != null)
 	modal5.queue_free()
 	await process_frame
-	_check(nodes32_ok and stages_ok and camp_shown and camp_hidden and sk_cam_ok, "32. Sefer Haritası (1-10), Lobi/Sefer navigasyonu, Atıl/Yaylım küreleri ve Canlı 3D Yetenek Kamerası doğrulandı")
+	_check(nodes32_ok and stages_ok and unified_vis_ok and sk_cam_ok, "32. Birlesik Lobi + 10 Bolum Sefer Haritasi, Atil/Yaylim kureleri ve Canli 3D Yetenek Kamerasi dogrulandi")
 
 	# 33. Lobi siyah film seridinin kaldirilmasi + Dynamic Island guvenli ust/alt bosluk kontrolu
 	var gc33 := root.get_node_or_null("GameConfig")
@@ -776,12 +775,10 @@ func _run_all() -> void:
 			if ch33 is ColorRect and (ch33 as ColorRect).anchor_top >= 0.5:
 				has_dark_strip = true
 	var main_vb33 := modal33.get("_lobby_main_vb") as Control
-	var camp_hdr33 := modal33.get("_campaign_hdr_bar") as Control
 	var arena_hdr33 := modal33.get("_arena_hud_panel") as Control
 	var boss_box33 := modal33.get("_boss_bar_box") as Control
 	var safe_top_ok := (
-		main_vb33 != null and main_vb33.offset_top >= 166.0
-		and camp_hdr33 != null and camp_hdr33.offset_top >= 166.0
+		main_vb33 != null and main_vb33.offset_top >= 164.0
 		and arena_hdr33 != null and arena_hdr33.offset_top >= 162.0
 		and boss_box33 != null and boss_box33.offset_top >= arena_hdr33.offset_bottom
 	)
@@ -844,8 +841,9 @@ func _run_all() -> void:
 	modal35.open_modal()
 	await process_frame
 	var sel_m35 := int(modal35.get("_selected_map"))
-	var prev_btn35 := modal35.find_child("BtnPrevMap", true, false) as Button
-	var c35_btn := (prev_btn35 != null and prev_btn35.disabled)
+	var st1_btn35 := modal35.find_child("CampaignStageBtn_1", true, false) as Button
+	var st1_star35 := st1_btn35.find_child("StageStarLbl", true, false) as Label if st1_btn35 != null else null
+	var c35_btn := (st1_star35 != null and st1_star35.text == "★★★")
 	var Rig35 := preload("res://scripts/hunt/HuntRig3D.gd")
 	var Arena35 := preload("res://scripts/hunt/HuntArena3D.gd")
 	var ual_cache: Dictionary = Rig35._ual_remapped_cache
@@ -983,4 +981,125 @@ func _run_all() -> void:
 	_check(
 		upg_fit_ok and lord_fit_ok,
 		"39. Gelistirme & Lord ekranlari 1080px genislige sigiyor ve kapatma tuslari gorunur (upg=%s lord=%s)" % [upg_fit_ok, lord_fit_ok]
+	)
+
+	# 40. Karanlik Elf Okcu (goblin_archer) uzaktan veya yakin duvarda buga girmeden yaklasip ok atiyor
+	var a40 := HuntArenaCtrlScript.new()
+	root.add_child(a40)
+	await process_frame
+	a40.start_run("run_archer_fix_40", stats38, 4040, 1)
+	a40._clear_enemies()
+	var arch_far := a40.spawn_enemy("goblin_archer", Vector2(220.0, 260.0), false)
+	arch_far["cooldown_t"] = 0.2
+	var start_d40: float = (arch_far["pos"] as Vector2).distance_to(a40.lord_pos)
+	var far_fired := false
+	for _t40 in range(110):
+		a40.lord_shot_timer = 10.0
+		a40.lord_invuln_t = 10.0
+		a40.step_simulation(0.05)
+		for pr in a40.vfx.projectiles:
+			if bool((pr as Dictionary).get("enemy", false)):
+				far_fired = true
+	var end_d40: float = (arch_far["pos"] as Vector2).distance_to(a40.lord_pos)
+	var close_fired := false
+	a40._clear_enemies()
+	var arch_close := a40.spawn_enemy("goblin_archer", Vector2(460.0, 960.0), false)
+	arch_close["cooldown_t"] = 0.2
+	for _t40c in range(60):
+		a40.lord_shot_timer = 10.0
+		a40.lord_invuln_t = 10.0
+		a40.step_simulation(0.05)
+		for pr in a40.vfx.projectiles:
+			if bool((pr as Dictionary).get("enemy", false)):
+				close_fired = true
+	a40.stop_run()
+	a40.queue_free()
+	await process_frame
+	_check(
+		far_fired and close_fired and end_d40 < start_d40,
+		"40. Okcu Lorda yaklasip saldiriyor ve etrafinda yuvarlak buga girmiyor (far=%s close=%s dist=%.1f->%.1f)" % [far_fired, close_fired, start_d40, end_d40]
+	)
+
+	# 41. Zemin ve ucan canavarlar engellerin icine asla girmiyor
+	var a41 := HuntArenaCtrlScript.new()
+	root.add_child(a41)
+	await process_frame
+	a41.start_run("run_obs_fix_41", stats38, 4141, 1)
+	a41._clear_enemies()
+	var g_types := ["goblin_archer", "skeleton_warrior", "troll"]
+	var f_types := ["crypt_wraith", "crimson_drake"]
+	var spawned_ground: Array[Dictionary] = []
+	var spawned_fly: Array[Dictionary] = []
+	for wr_raw in a41._walk_rects:
+		if wr_raw is Rect2:
+			var wr: Rect2 = wr_raw
+			for gt in g_types:
+				spawned_ground.append(a41.spawn_enemy(gt, wr.get_center(), false))
+	for pr_raw in a41._proj_rects:
+		if pr_raw is Rect2:
+			var pr_r: Rect2 = pr_raw
+			for ft in f_types:
+				spawned_fly.append(a41.spawn_enemy(ft, pr_r.get_center(), false))
+	for _t41 in range(30):
+		a41.lord_shot_timer = 10.0
+		a41.lord_invuln_t = 10.0
+		a41.step_simulation(0.05)
+	var ground_clip := false
+	for gen in spawned_ground:
+		var gp: Vector2 = gen["pos"] as Vector2
+		var gr: float = float(gen["radius"])
+		for wr_raw in a41._walk_rects:
+			if wr_raw is Rect2 and (wr_raw as Rect2).grow(gr - 1.0).has_point(gp):
+				ground_clip = true
+	var fly_clip := false
+	for fen in spawned_fly:
+		var fp: Vector2 = fen["pos"] as Vector2
+		var fr: float = float(fen["radius"])
+		for pr_raw in a41._proj_rects:
+			if pr_raw is Rect2 and (pr_raw as Rect2).grow(fr - 1.0).has_point(fp):
+				fly_clip = true
+	a41.stop_run()
+	a41.queue_free()
+	await process_frame
+	_check(
+		not ground_clip and not fly_clip and spawned_ground.size() > 0,
+		"41. Tum canavarlar engellerin disinda tutuluyor (ground_clip=%s fly_clip=%s g=%d f=%d)" % [ground_clip, fly_clip, spawned_ground.size(), spawned_fly.size()]
+	)
+
+	# 42. Elit Elf/Golge Suikastci (shadow_assassin) uzaktan 3lu ok firlatiyor & Berserker atilma yapiyor
+	var a42 := HuntArenaCtrlScript.new()
+	root.add_child(a42)
+	await process_frame
+	a42.start_run("run_elf_triple_42", stats38, 4242, 7)
+	a42._clear_enemies()
+	var sh42 := a42.spawn_enemy("shadow_assassin", Vector2(460.0, 620.0), false)
+	sh42["cooldown_t"] = 0.1
+	var arrow_cnt := 0
+	for _t42 in range(50):
+		a42.lord_shot_timer = 10.0
+		a42.lord_invuln_t = 10.0
+		a42.step_simulation(0.05)
+		var cur_arrows := 0
+		for pr in a42.vfx.projectiles:
+			var pd := pr as Dictionary
+			if bool(pd.get("enemy", false)) and str(pd.get("kind", "")) == "arrow":
+				cur_arrows += 1
+		arrow_cnt = maxi(arrow_cnt, cur_arrows)
+	a42._clear_enemies()
+	var bz42 := a42.spawn_enemy("barbarian_berserker", Vector2(460.0, 880.0), false)
+	bz42["cooldown_t"] = 0.05
+	var bz_dashed := false
+	for _tb42 in range(30):
+		a42.lord_shot_timer = 10.0
+		a42.lord_invuln_t = 10.0
+		a42.step_simulation(0.05)
+		if str(bz42.get("pending_action", "")) == "dash" or str(bz42.get("state", "")) == "dash":
+			bz_dashed = true
+			break
+	a42.stop_run()
+	a42.queue_free()
+	await process_frame
+	_check(
+		arrow_cnt >= 3 and bz_dashed,
+		"42. shadow_assassin uzaktan 3lu ok firlatiyor (%d>=3) & barbarian_berserker atilma yapiyor (%s)" % [arrow_cnt, bz_dashed]
 	)

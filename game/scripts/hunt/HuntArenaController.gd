@@ -1168,7 +1168,7 @@ func _step_enemies(delta: float) -> void:
 			elif act == "dash" or act == "leap" or act == "triple_charge":
 				var dlen := 290.0 if bool(edef.get("is_boss", false)) else 220.0
 				vfx.telegraphs.append({"kind": "line", "from": ep, "to": ep + (en["dash_dir"] as Vector2) * dlen, "width": 38.0 if bool(edef.get("is_boss", false)) else 26.0, "progress": rig.windup_ratio})
-			elif act == "shoot_aim":
+			elif act == "shoot_aim" or act == "triple_arrow_fan":
 				vfx.telegraphs.append({"kind": "line", "from": ep, "to": ep + (en["dash_dir"] as Vector2) * 520.0, "width": 5.0, "progress": rig.windup_ratio})
 			elif act == "laser":
 				vfx.telegraphs.append({"kind": "line", "from": ep, "to": ep + (en["dash_dir"] as Vector2) * 1050.0, "width": 20.0, "progress": rig.windup_ratio})
@@ -1198,12 +1198,14 @@ func _step_enemies(delta: float) -> void:
 				var min_d := float(edef.get("preferred_min_dist", 0.0))
 				var blocked_los := (not is_fly) and _segment_hits_pillar(ep, lord_pos)
 				var blocked_walk := (not is_fly) and _segment_hits_walk_rect(ep, lord_pos, erad + 6.0)
-				if beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb", "poison_fan", "drake_breath", "ice_web_shot", "void_spiral"]:
-					if dist < min_d:
+				if beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb", "poison_fan", "drake_breath", "ice_web_shot", "void_spiral", "assassin_blink"]:
+					var approach_dist := atk_r * 0.78 if beh == "assassin_blink" else (atk_r * 0.72 if (beh in ["kite_archer", "spearman_throw"] or min_d <= 0.0) else atk_r)
+					var can_retreat := (min_d > 0.0 and dist < min_d and float(en["cooldown_t"]) > 0.45 and not blocked_los)
+					if can_retreat and (is_fly or not _segment_hits_walk_rect(ep, ep - dir_to_lord * 64.0, erad + 4.0)):
 						_move_enemy_smart(en, -dir_to_lord, spd, delta, is_fly)
 						ep = en["pos"] as Vector2
 						rig.set_anim("walk")
-					elif dist > atk_r or blocked_los:
+					elif dist > approach_dist or blocked_los:
 						var nav_r := _get_nav_dir(ep, lord_pos, is_fly, erad)
 						en["facing"] = nav_r
 						_move_enemy_smart(en, nav_r, spd, delta, is_fly)
@@ -1211,7 +1213,7 @@ func _step_enemies(delta: float) -> void:
 						rig.set_anim("walk")
 					else:
 						rig.set_anim("idle")
-				elif (beh == "assassin_blink" or beh == "boss_shadow_sovereign") and float(en["cooldown_t"]) <= 0.0 and dist > 110.0 and dist < 440.0 and not blocked_walk:
+				elif beh == "boss_shadow_sovereign" and float(en["cooldown_t"]) <= 0.0 and dist > 110.0 and dist < 440.0 and not blocked_walk:
 					en["stealth_t"] = float(en["stealth_t"]) - delta
 					if float(en["stealth_t"]) <= 0.0:
 						en["stealth_t"] = float(edef.get("stealth_cooldown", 5.0))
@@ -1239,7 +1241,7 @@ func _step_enemies(delta: float) -> void:
 					rig.set_anim("idle")
 
 				# Hazırsa hazırlık (windup) başlat
-				var shot_clear := (not blocked_los) if (beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb", "poison_fan", "drake_breath", "ice_web_shot", "void_spiral"] or bool(edef.get("is_boss", false))) else (not blocked_walk)
+				var shot_clear := (not blocked_los) if (beh in ["kite_archer", "mage_homing", "spearman_throw", "necromancer_summon", "bomber_lob", "flame_zone", "flying_shooter", "laser_beam", "bouncing_scythe", "frost_split_bomb", "poison_fan", "drake_breath", "ice_web_shot", "void_spiral", "assassin_blink"] or bool(edef.get("is_boss", false))) else (not blocked_walk)
 				if float(en["cooldown_t"]) <= 0.0 and dist <= atk_r + 16.0 and shot_clear and not bool(en.get("is_stealthed", false)):
 					_begin_enemy_windup(en, edef, dir_to_lord, dist)
 
@@ -1284,8 +1286,10 @@ func _begin_enemy_windup(en: Dictionary, edef: Dictionary, dir_to_lord: Vector2,
 			en["pending_action"] = "scythe"
 		"mage_homing", "necromancer_summon", "flying_shooter":
 			en["pending_action"] = "cast_orb"
-		"barbarian_berserker":
+		"berserker_dash":
 			en["pending_action"] = "dash" if dist > 95.0 else "melee"
+		"assassin_blink":
+			en["pending_action"] = "melee" if dist <= 88.0 else "triple_arrow_fan"
 		"wolf_pounce":
 			en["pending_action"] = "leap" if dist > 82.0 else "melee"
 		"frost_pounce":
@@ -1508,6 +1512,15 @@ func _execute_enemy_action(en: Dictionary, edef: Dictionary) -> void:
 			var pdir: Vector2 = (en["dash_dir"] as Vector2).normalized()
 			vfx.add_muzzle_flash(ep + pdir * 22.0, Color(1.0, 0.36, 0.28))
 			_spawn_enemy_projectile(ep + pdir * 20.0, pdir, float(edef.get("proj_speed", 420.0)), dmg, str(edef.get("proj_kind", "arrow")), false, 0)
+			en["state"] = "idle"
+			en["cooldown_t"] = cd
+
+		"triple_arrow_fan":
+			var base_d := (lord_pos - ep).normalized()
+			vfx.add_muzzle_flash(ep + base_d * 22.0, Color(0.86, 0.44, 1.0))
+			for deg_a in [-16.0, 0.0, 16.0]:
+				var adir := base_d.rotated(deg_to_rad(float(deg_a)))
+				_spawn_enemy_projectile(ep + adir * 22.0, adir, float(edef.get("proj_speed", 420.0)), dmg * 0.78, str(edef.get("proj_kind", "arrow")), false, 0)
 			en["state"] = "idle"
 			en["cooldown_t"] = cd
 
@@ -2243,7 +2256,10 @@ func _get_nav_dir(from_pos: Vector2, target_pos: Vector2, is_flying: bool, rad: 
 	var raw := target_pos - from_pos
 	if raw.length() <= 1.0:
 		return Vector2.DOWN
-	if is_flying or not _segment_hits_walk_rect(from_pos, target_pos, rad + 8.0):
+	if is_flying:
+		if not _segment_hits_pillar(from_pos, target_pos):
+			return raw.normalized()
+	elif not _segment_hits_walk_rect(from_pos, target_pos, rad + 8.0):
 		return raw.normalized()
 
 	var cell := _pos_to_cell(from_pos)
@@ -2264,7 +2280,8 @@ func _get_nav_dir(from_pos: Vector2, target_pos: Vector2, is_flying: bool, rad: 
 	var target_cell := best_cell
 	if next_cell != best_cell:
 		var wp2 := Vector2((float(next_cell.x) + 0.5) * NAV_CELL, (float(next_cell.y) + 0.5) * NAV_CELL)
-		if not _segment_hits_walk_rect(from_pos, wp2, rad + 4.0):
+		var next_clear := (not _segment_hits_pillar(from_pos, wp2)) if is_flying else (not _segment_hits_walk_rect(from_pos, wp2, rad + 4.0))
+		if next_clear:
 			target_cell = next_cell
 
 	var wp := Vector2((float(target_cell.x) + 0.5) * NAV_CELL, (float(target_cell.y) + 0.5) * NAV_CELL)
@@ -2279,11 +2296,8 @@ func _move_enemy_smart(en: Dictionary, move_dir: Vector2, spd: float, delta: flo
 	if want_step <= 0.01:
 		return
 	var dir_n := move_dir.normalized() if move_dir.length() > 0.01 else Vector2.DOWN
-	if is_fly:
-		en["pos"] = _resolve_enemy_pos(ep + dir_n * want_step, rad, true)
-		return
 
-	var cand := _resolve_enemy_pos(ep + dir_n * want_step, rad, false)
+	var cand := _resolve_enemy_pos(ep + dir_n * want_step, rad, is_fly)
 	var moved := (cand - ep).length()
 	if moved >= want_step * 0.62:
 		en["pos"] = cand
@@ -2296,6 +2310,8 @@ func _move_enemy_smart(en: Dictionary, move_dir: Vector2, spd: float, delta: flo
 	var cur_fd := _flow_dist[c_cell.y * NAV_COLS + c_cell.x] if c_cell.y * NAV_COLS + c_cell.x < _flow_dist.size() else 999999
 	var prev_sign := float(en.get("slide_sign", 0.0))
 	var slide_active := float(en.get("slide_t", 0.0)) > 0.0
+	var to_lord_n := (lord_pos - ep).normalized() if (lord_pos - ep).length() > 1.0 else Vector2.DOWN
+	var use_flow_bonus := (dir_n.dot(to_lord_n) > -0.1)
 
 	var probes := [
 		[1.0, (perp_l * 0.88 + dir_n * 0.25).normalized()],
@@ -2312,14 +2328,16 @@ func _move_enemy_smart(en: Dictionary, move_dir: Vector2, spd: float, delta: flo
 	for pr in probes:
 		var sgn := float(pr[0])
 		var tdir := pr[1] as Vector2
-		var p2 := _resolve_enemy_pos(ep + tdir * want_step, rad, false)
+		var p2 := _resolve_enemy_pos(ep + tdir * want_step, rad, is_fly)
 		var sl := (p2 - ep).length()
 		if sl < want_step * 0.30:
 			continue
-		var nc := _pos_to_cell(p2 + tdir * 18.0)
-		var nidx := nc.y * NAV_COLS + nc.x
-		var nfd := _flow_dist[nidx] if nidx >= 0 and nidx < _flow_dist.size() else 999999
-		var score := sl + float(cur_fd - nfd) * 14.0
+		var score := sl
+		if use_flow_bonus:
+			var nc := _pos_to_cell(p2 + tdir * 18.0)
+			var nidx := nc.y * NAV_COLS + nc.x
+			var nfd := _flow_dist[nidx] if nidx >= 0 and nidx < _flow_dist.size() else 999999
+			score += float(cur_fd - nfd) * 14.0
 		if slide_active and absf(prev_sign) > 0.5 and sgn == prev_sign:
 			score += 9.0
 		if score > best_score:
@@ -2346,7 +2364,7 @@ func _point_segment_dist(p: Vector2, a: Vector2, b: Vector2) -> float:
 	return p.distance_to(a + ab * t)
 
 
-func _clamp_to_arena(pos: Vector2, rad: float, allow_north_gate: bool = false) -> Vector2:
+func _clamp_arena_walls(pos: Vector2, rad: float, allow_north_gate: bool = false) -> Vector2:
 	var min_x := rad + ARENA_WALL_PAD_X
 	var max_x := LordHuntModelScript.ARENA_WIDTH - rad - ARENA_WALL_PAD_X
 	var min_y := rad + ARENA_WALL_PAD_TOP
@@ -2356,37 +2374,67 @@ func _clamp_to_arena(pos: Vector2, rad: float, allow_north_gate: bool = false) -
 		var g_rect: Rect2 = arena_renderer.get_gate_rect()
 		if cx >= g_rect.position.x + rad * 0.35 and cx <= g_rect.end.x - rad * 0.35:
 			min_y = rad + 10.0
-	var cy := clampf(pos.y, min_y, max_y)
-	var res := Vector2(cx, cy)
+	return Vector2(cx, clampf(pos.y, min_y, max_y))
+
+
+func _clamp_to_arena(pos: Vector2, rad: float, allow_north_gate: bool = false) -> Vector2:
+	var res := _clamp_arena_walls(pos, rad, allow_north_gate)
 	if arena_renderer != null and arena_renderer.has_method("clamp_arena_pos_to_screen"):
 		var sc: Vector2 = arena_renderer.call("clamp_arena_pos_to_screen", res, allow_north_gate) as Vector2
-		res.x = clampf(sc.x, min_x, max_x)
-		res.y = clampf(sc.y, min_y, max_y)
+		res = _clamp_arena_walls(sc, rad, allow_north_gate)
 	return res
 
 
+func _push_out_of_rects(pos: Vector2, rad: float, rects: Array) -> Vector2:
+	var p := pos
+	var eff_rad := rad + 4.0
+	for _pass in range(3):
+		for pr_raw in rects:
+			if not (pr_raw is Rect2):
+				continue
+			var r: Rect2 = pr_raw
+			var closest := Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
+			var diff := p - closest
+			var d := diff.length()
+			if d < eff_rad:
+				if d > 0.001:
+					p = closest + (diff / d) * eff_rad
+				else:
+					# Nokta dikdörtgenin içindeyse en yakın kenardan dışarı it
+					var dl := p.x - r.position.x
+					var dr := r.end.x - p.x
+					var dt := p.y - r.position.y
+					var db := r.end.y - p.y
+					var m_edge := minf(minf(dl, dr), minf(dt, db))
+					if m_edge == dl:
+						p.x = r.position.x - eff_rad
+					elif m_edge == dr:
+						p.x = r.end.x + eff_rad
+					elif m_edge == dt:
+						p.y = r.position.y - eff_rad
+					else:
+						p.y = r.end.y + eff_rad
+	return p
+
+
 func _resolve_enemy_pos(pos: Vector2, rad: float, is_flying: bool) -> Vector2:
-	if is_flying:
-		return _clamp_to_arena(pos, rad, false)
-	return _resolve_arena_and_pillars(pos, rad, false)
+	if not is_flying:
+		return _resolve_arena_and_pillars(pos, rad, false)
+	var p := _clamp_to_arena(pos, rad, false)
+	var f_rects := _proj_rects if not _proj_rects.is_empty() else _cached_pillars
+	for _it in range(3):
+		p = _push_out_of_rects(p, rad, f_rects)
+		p = _clamp_arena_walls(p, rad, false)
+	return p
 
 
 func _resolve_arena_and_pillars(pos: Vector2, rad: float, allow_north_gate: bool = false) -> Vector2:
 	var p := _clamp_to_arena(pos, rad, allow_north_gate)
 	var rects := _walk_rects if not _walk_rects.is_empty() else _cached_pillars
-	for pr_raw in rects:
-		if not (pr_raw is Rect2):
-			continue
-		var r: Rect2 = pr_raw
-		var closest := Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
-		var diff := p - closest
-		var d := diff.length()
-		if d < rad:
-			if d > 0.001:
-				p = closest + (diff / d) * rad
-			else:
-				p.y = r.position.y - rad
-	return _clamp_to_arena(p, rad, allow_north_gate)
+	for _it in range(3):
+		p = _push_out_of_rects(p, rad, rects)
+		p = _clamp_arena_walls(p, rad, allow_north_gate)
+	return p
 
 
 func _is_out_of_bounds_or_pillar(pos: Vector2, rad: float) -> Vector2:

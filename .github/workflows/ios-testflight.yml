@@ -14,7 +14,7 @@ on:
       build_number:
         description: "TestFlight Build Number (e.g. 1, 2, 3, 4, 5, 6)"
         required: true
-        default: "62"
+        default: "63"
       runner:
         description: "GitHub macOS Runner"
         required: true
@@ -34,7 +34,7 @@ jobs:
       GODOT_VERSION: "4.7.2-stable"
       APP_BUNDLE_ID: "com.tahtkilic.kingsage2"
       APPLE_TEAM_ID: "H2TTF8894Z"
-      DEFAULT_BUILD_NUMBER: "62"
+      DEFAULT_BUILD_NUMBER: "63"
 
     steps:
       - name: Checkout repository
