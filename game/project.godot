@@ -35,6 +35,7 @@ VillageBackgroundCache="*res://autoload/VillageBackgroundCache.gd"
 TutorialManager="*res://autoload/TutorialManager.gd"
 QuestManager="*res://autoload/QuestManager.gd"
 NotificationManager="*res://autoload/NotificationManager.gd"
+UpdateManager="*res://autoload/UpdateManager.gd"
 
 [display]
 

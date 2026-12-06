@@ -507,6 +507,7 @@ class RegisterPushTokenRequest(BaseModel):
     platform: str = Field("ios", max_length=20)
     token: str = Field(..., min_length=16, max_length=512)
     sandbox: bool = False
+    locale: str = Field("tr", max_length=12)
 
 
 class UnregisterPushTokenRequest(BaseModel):
@@ -691,6 +692,7 @@ def health():
                 cursor.execute("SET LOCAL statement_timeout = '4000'")
             ensure_cloud_saves_table(cursor, conn.is_pg)
             _ensure_world_reset_epoch(cursor, now)
+            _ensure_account_purges(cursor, conn.is_pg, now)
             _ensure_world1_bots_seeded(cursor, now)
             cursor.execute("SELECT COUNT(*) FROM users")
             u_count = _row_first_int(cursor.fetchone())
@@ -726,7 +728,45 @@ def health():
     }
 
 
+@app.get("/api/app/version")
+def app_version_check(platform: str = Query("ios")):
+    now = int(time.time())
+    app_id = os.getenv("IOS_APP_STORE_ID", "6835198115").strip() or "6835198115"
+    min_ver = os.getenv("MIN_IOS_VERSION", "1.1.0").strip() or "1.1.0"
+    try:
+        min_build = int(os.getenv("MIN_IOS_BUILD", "0").strip() or 0)
+    except Exception:
+        min_build = 0
+    env_latest_ver = os.getenv("LATEST_IOS_VERSION", "").strip()
+    try:
+        latest_build = int(os.getenv("LATEST_IOS_BUILD", str(min_build)).strip() or min_build)
+    except Exception:
+        latest_build = min_build
+    store_ver = _fetch_app_store_latest_version(app_id, now)
+    latest_ver = _max_semver(_max_semver(min_ver, env_latest_ver), store_ver)
+    # If App Store has a strictly newer marketing version published, require update automatically
+    effective_min_ver = _max_semver(min_ver, store_ver) if store_ver else min_ver
+    force_enabled = os.getenv("FORCE_UPDATE_ENABLED", "1").strip() not in ("0", "false", "False", "no")
+    store_url = os.getenv("APP_STORE_URL", f"https://apps.apple.com/app/id{app_id}").strip()
+    native_url = os.getenv("APP_STORE_NATIVE_URL", f"itms-apps://itunes.apple.com/app/id{app_id}").strip()
+    return {
+        "ok": True,
+        "platform": str(platform or "ios").lower(),
+        "app_store_id": app_id,
+        "min_version": effective_min_ver,
+        "min_build": min_build,
+        "latest_version": latest_ver,
+        "latest_build": latest_build,
+        "force_update": force_enabled,
+        "app_store_url": store_url,
+        "app_store_native_url": native_url,
+        "server_time_unix": now,
+    }
+
+
 WORLD_RESET_EPOCH = 5
+ACCOUNT_PURGE_EPOCH = 1
+PURGE_TARGET_PLAYERS: Tuple[str, ...] = ("Lord Gorgi", "Lord Aurelia Vane")
 MARCH_SPEED_BOOST = 1.5
 MAX_REAL_PLAYERS_PER_WORLD = 100
 WORLDS_COUNT = 10
@@ -943,7 +983,151 @@ def _bandit_template_py(lvl: int) -> Dict[str, Any]:
 
 
 ABANDON_INACTIVE_SECONDS = 30 * 86400
+ABANDON_WARNING_DAYS = 5
+
+# Hesap silinmeden önceki son 5 gün için günlük hatırlatma metinleri.
+# Türkçe metin ürün gereksinimidir; diğer diller birebir çevirileridir.
+_ABANDON_WARNING_LOCALES: Dict[str, Tuple[str, str]] = {
+    "tr": (
+        "👑 Baş Vezir: Hesabınız Silinecek!",
+        "Selamlar Lordum,\n"
+        "Yönettiğiniz hükümdarlık belirsiz bir geleceğe doğru ilerliyor, Vatandaşlar ve askerleriniz huzursuz sizin geri dönmenizi bekliyor. "
+        "Önümüzdeki %d gün içinde oyuna girmezseniz hesabınız silinecek ve tüm ilerlemenizi kaybedeceksiniz.",
+    ),
+    "en": (
+        "👑 Grand Vizier: Your Account Will Be Deleted!",
+        "Greetings, my Lord,\n"
+        "The realm you rule is drifting toward an uncertain future. Your citizens and soldiers are restless, waiting for your return. "
+        "If you do not enter the game within the next %d days, your account will be deleted and you will lose all your progress.",
+    ),
+    "de": (
+        "👑 Großwesir: Euer Konto wird gelöscht!",
+        "Seid gegrüßt, mein Lord,\n"
+        "Das Reich, das Ihr regiert, treibt einer ungewissen Zukunft entgegen. Eure Bürger und Soldaten sind unruhig und warten auf Eure Rückkehr. "
+        "Wenn Ihr Euch nicht innerhalb der nächsten %d Tage im Spiel anmeldet, wird Euer Konto gelöscht und Ihr verliert all Euren Fortschritt.",
+    ),
+    "fr": (
+        "👑 Grand Vizir : Votre compte sera supprimé !",
+        "Salutations, mon Seigneur,\n"
+        "Le royaume que vous gouvernez avance vers un avenir incertain. Vos citoyens et soldats sont agités et attendent votre retour. "
+        "Si vous ne vous connectez pas au jeu dans les %d prochains jours, votre compte sera supprimé et vous perdrez toute votre progression.",
+    ),
+}
+
 BANDIT_LEVEL_POOL = [1, 2, 1, 2, 3, 1, 2, 4, 3, 5, 6, 7, 8, 9, 10, 4]
+
+
+def _normalize_locale_code(raw: Any) -> str:
+    code = str(raw or "").strip().lower().replace("_", "-").split("-", 1)[0]
+    return code if code in _ABANDON_WARNING_LOCALES else "tr"
+
+
+def _abandon_warning_text(locale: str, days_left: int) -> Tuple[str, str]:
+    title, body = _ABANDON_WARNING_LOCALES[_normalize_locale_code(locale)]
+    return title, (body % max(1, int(days_left)))
+
+
+_INCOMING_ATTACK_LOCALES: Dict[str, Tuple[str, str, str, str]] = {
+    "tr": (
+        "🚨 Baş Vezir: SALDIRI ALTINDASINIZ!",
+        "Lordum, {att} ordusu {tv} köyünüze doğru yola çıktı! Varışa ~{eta} dk var — hemen oyuna girip savunmanızı hazırlayın!",
+        "🕵️ Baş Vezir: CASUS SALDIRISI!",
+        "Lordum, {att} casusları {tv} köyünüze doğru yola çıktı! Varışa ~{eta} dk var — hemen savunmanızı kontrol edin!",
+    ),
+    "en": (
+        "🚨 Grand Vizier: UNDER ATTACK!",
+        "My Lord, {att}'s army is marching toward {tv}! Arrival in ~{eta} min — enter now and prepare your defense!",
+        "🕵️ Grand Vizier: SPY INCOMING!",
+        "My Lord, {att}'s scouts are approaching {tv}! Arrival in ~{eta} min — inspect your defenses now!",
+    ),
+    "de": (
+        "🚨 Großwesir: IHR WERDET ANGEGRIFFEN!",
+        "Mein Lord, das Heer von {att} marschiert auf {tv} zu! Ankunft in ~{eta} Min. — bereitet sofort die Verteidigung vor!",
+        "🕵️ Großwesir: SPÄHER UNTERWEGS!",
+        "Mein Lord, Späher von {att} nähern sich {tv}! Ankunft in ~{eta} Min. — prüft Eure Verteidigung!",
+    ),
+    "fr": (
+        "🚨 Grand Vizir : VOUS ÊTES ATTAQUÉ !",
+        "Mon Seigneur, l'armée de {att} marche sur {tv} ! Arrivée dans ~{eta} min — préparez votre défense sans attendre !",
+        "🕵️ Grand Vizir : ESPION EN APPROCHE !",
+        "Mon Seigneur, les éclaireurs de {att} approchent de {tv} ! Arrivée dans ~{eta} min — vérifiez vos défenses !",
+    ),
+}
+
+
+def _resolve_player_push_locale(cursor, target_name: str) -> str:
+    variants = [v for v in _name_variants(target_name) if v]
+    if not variants:
+        return "tr"
+    try:
+        ph = ", ".join(["LOWER(?)"] * len(variants))
+        cursor.execute(
+            f"SELECT locale FROM device_push_tokens WHERE LOWER(display_name) IN ({ph}) ORDER BY updated_unix DESC LIMIT 1",
+            tuple(variants),
+        )
+        row = cursor.fetchone()
+        if row:
+            loc_v = row["locale"] if isinstance(row, dict) else row[0]
+            return _normalize_locale_code(str(loc_v or "tr"))
+    except Exception:
+        pass
+    return "tr"
+
+
+def _incoming_attack_text(locale: str, att_name: str, tv_name: str, eta_min: int, is_spy: bool) -> Tuple[str, str]:
+    loc = _normalize_locale_code(locale)
+    atk_t, atk_b, spy_t, spy_b = _INCOMING_ATTACK_LOCALES[loc]
+    title = spy_t if is_spy else atk_t
+    tmpl = spy_b if is_spy else atk_b
+    return title, tmpl.format(att=att_name, tv=tv_name, eta=max(1, int(eta_min)))
+
+
+_ITUNES_LOOKUP_CACHE: Dict[str, Any] = {"version": "", "checked_at": 0}
+
+
+def _fetch_app_store_latest_version(app_id: str, now: int) -> str:
+    if os.getenv("DISABLE_ITUNES_LOOKUP", "").strip() == "1":
+        return str(_ITUNES_LOOKUP_CACHE.get("version") or "")
+    cached_u = int(_ITUNES_LOOKUP_CACHE.get("checked_at") or 0)
+    if cached_u > 0 and (now - cached_u) < 600:
+        return str(_ITUNES_LOOKUP_CACHE.get("version") or "")
+    _ITUNES_LOOKUP_CACHE["checked_at"] = now
+    try:
+        req = urllib.request.Request(
+            f"https://itunes.apple.com/lookup?id={urllib.parse.quote(app_id)}",
+            headers={"User-Agent": "TahtVeKilicBackend/1.0"},
+        )
+        with urllib.request.urlopen(req, timeout=2.5) as resp:
+            raw = resp.read().decode("utf-8", errors="ignore")
+        parsed = json.loads(raw)
+        results = parsed.get("results") or []
+        if isinstance(results, list) and results and isinstance(results[0], dict):
+            ver = str(results[0].get("version") or "").strip()
+            if ver:
+                _ITUNES_LOOKUP_CACHE["version"] = ver
+    except Exception:
+        pass
+    return str(_ITUNES_LOOKUP_CACHE.get("version") or "")
+
+
+def _parse_semver_tuple(ver_str: str) -> Tuple[int, ...]:
+    nums = []
+    for part in re.findall(r"\d+", str(ver_str or "")):
+        try:
+            nums.append(int(part))
+        except Exception:
+            nums.append(0)
+    return tuple(nums) if nums else (0,)
+
+
+def _max_semver(a: str, b: str) -> str:
+    sa = str(a or "").strip()
+    sb = str(b or "").strip()
+    if not sa:
+        return sb
+    if not sb:
+        return sa
+    return sa if _parse_semver_tuple(sa) >= _parse_semver_tuple(sb) else sb
 
 
 def _build_world1_bot_villages(now: int) -> List[Dict[str, Any]]:
@@ -1141,7 +1325,11 @@ def _is_abandoned_village(v: Any) -> bool:
     if bool(v.get("is_abandoned", False)) or bool(v.get("is_barbarian", False)):
         return True
     owner = _norm_p_name(str(v.get("owner", ""))).lower()
-    return owner in ("", "barbar", "terk edilmiş", "terk edilmis", "terk edilmiş köy")
+    return owner in (
+        "", "barbar",
+        "terk edilmiş", "terk edilmis", "terk edilmiş köy",
+        "terkedilmiş", "terkedilmis", "terkedilmiş köy",
+    )
 
 
 def _convert_village_to_abandoned(v: Dict[str, Any], now: int) -> None:
@@ -1150,7 +1338,7 @@ def _convert_village_to_abandoned(v: Dict[str, Any], now: int) -> None:
     v["is_bot"] = False
     v["is_bandit"] = False
     v["owner"] = ""
-    v["name"] = "Terk Edilmiş Köy"
+    v["name"] = "Terkedilmiş Köy"
     v["alliance"] = ""
     v["protection_until"] = 0
     v["protection_until_unix"] = 0
@@ -1243,7 +1431,12 @@ def _is_real_player_village(v: Any) -> bool:
         not bool(v.get("is_bot", False))
         and not bool(v.get("is_barbarian", False))
         and not bool(v.get("is_abandoned", False))
-        and owner.lower() not in ("", "barbar", "terk edilmiş", "terk edilmis", "terk edilmiş köy", "soyguncular", "usta")
+        and owner.lower() not in (
+            "", "barbar",
+            "terk edilmiş", "terk edilmis", "terk edilmiş köy",
+            "terkedilmiş", "terkedilmis", "terkedilmiş köy",
+            "soyguncular", "usta",
+        )
     )
 
 
@@ -3089,6 +3282,7 @@ def ensure_cloud_saves_table(cursor, is_pg: bool) -> None:
         platform TEXT NOT NULL DEFAULT 'ios',
         token TEXT NOT NULL,
         sandbox INTEGER NOT NULL DEFAULT 0,
+        locale TEXT NOT NULL DEFAULT 'tr',
         updated_unix {1} NOT NULL,
         UNIQUE(user_id, platform, token)
     )""".format(pk_auto, bigint_t))
@@ -3108,6 +3302,20 @@ def ensure_cloud_saves_table(cursor, is_pg: bool) -> None:
     try:
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_pending_notif_name_deliv ON pending_notifications (display_name, delivered_unix)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_pending_notif_dedup ON pending_notifications (dedup_key)")
+    except Exception:
+        pass
+    # Eski veritabanlarında bildirim dili sütunu yoksa ekle (TR/EN/DE/FR).
+    try:
+        if is_pg:
+            cursor.execute("ALTER TABLE device_push_tokens ADD COLUMN IF NOT EXISTS locale TEXT NOT NULL DEFAULT 'tr'")
+        else:
+            cursor.execute("PRAGMA table_info(device_push_tokens)")
+            push_cols = {
+                str((r["name"] if isinstance(r, dict) else r[1])).lower()
+                for r in cursor.fetchall()
+            }
+            if "locale" not in push_cols:
+                cursor.execute("ALTER TABLE device_push_tokens ADD COLUMN locale TEXT NOT NULL DEFAULT 'tr'")
     except Exception:
         pass
     _ensure_users_store_columns(cursor, is_pg)
@@ -3354,12 +3562,16 @@ def _sweep_inactive_players_in_world(w_data: Dict[str, Any], cursor, now: int, a
         o_low = own.lower()
         if acting_player and _matches_player(own, acting_player):
             continue
+        # ÖNEMLİ: last_resource_unix kullanılmaz. Sunucu, başka oyuncuların
+        # kayıtlarında bile kaynak üretimini ilerlettiği için bu damga sürekli
+        # güncellenir ve gerçek hareketsizliği maskeler. Yalnızca oyuncunun
+        # gerçekten oyuna giriş/aksiyon zamanı esas alınır.
         v_seen = max(
             int(v.get("last_active_unix", 0) or 0),
-            int(v.get("last_resource_unix", 0) or 0),
-            int(v.get("created_unix", 0) or 0),
             last_seen_by_low.get(o_low, 0),
         )
+        if v_seen <= 0:
+            v_seen = int(v.get("created_unix", 0) or 0)
         if v_seen > 0 and (now - v_seen) >= ABANDON_INACTIVE_SECONDS:
             owners_to_abandon[o_low] = own
 
@@ -3373,7 +3585,7 @@ def _sweep_inactive_players_in_world(w_data: Dict[str, Any], cursor, now: int, a
                 cursor.execute(
                     """
                     UPDATE villages
-                    SET user_id = NULL, owner = '', name = 'Terk Edilmiş Köy', is_bot = 0, is_barbarian = 1,
+                    SET user_id = NULL, owner = '', name = 'Terkedilmiş Köy', is_bot = 0, is_barbarian = 1,
                         protection_until_unix = 0, conquest_protection_until_unix = 0
                     WHERE LOWER(owner) = LOWER(?) AND is_bot = 0
                     """,
@@ -3386,35 +3598,59 @@ def _sweep_inactive_players_in_world(w_data: Dict[str, Any], cursor, now: int, a
 
 
 def _dispatch_inactivity_push_reminders(cursor, now: int) -> int:
+    """Son 5 günde günde bir kez 'hesabınız silinecek' uyarısı gönderir.
+
+    30 günlük hareketsizlik süresinin son 5 günü = 25..29. günler. Uyarı
+    metni oyuncunun kayıtlı diline (TR/EN/DE/FR) çevrilir. Bildirim bir kez
+    üretildikten sonra aynı gün için dedup anahtarıyla tekrar gönderilmez.
+    """
     sent_cnt = 0
+    warning_window_start = int(now) - (ABANDON_INACTIVE_SECONDS - ABANDON_WARNING_DAYS * 86400)
     try:
-        cutoff = int(now) - 86400
         cursor.execute(
             """
-            SELECT DISTINCT u.id, u.display_name, u.last_login_unix
+            SELECT u.id, u.display_name, u.last_login_unix, MAX(d.locale) AS locale
             FROM users u
             INNER JOIN device_push_tokens d ON (d.user_id = u.id OR LOWER(d.display_name) = LOWER(u.display_name))
             WHERE u.last_login_unix > 0 AND u.last_login_unix <= ?
+            GROUP BY u.id, u.display_name, u.last_login_unix
             """,
-            (cutoff,),
+            (warning_window_start,),
         )
         rows = cursor.fetchall() or []
         for r in rows:
-            rd = dict(r) if isinstance(r, dict) else {"id": r[0], "display_name": r[1], "last_login_unix": r[2]}
-            uid = str(rd.get("id") or "")
+            rd = dict(r) if isinstance(r, dict) else {
+                "id": r[0], "display_name": r[1], "last_login_unix": r[2], "locale": r[3] if len(r) > 3 else "tr"
+            }
+            uid = str(rd.get("id") or "").strip()
             dname = str(rd.get("display_name") or "").strip()
             last_l = int(rd.get("last_login_unix") or 0)
             if not dname or last_l <= 0:
                 continue
-            day_bucket = max(1, (int(now) - last_l) // 86400)
-            dedup_k = f"idle24h:{uid}:{day_bucket}"
+            elapsed = int(now) - last_l
+            if elapsed >= ABANDON_INACTIVE_SECONDS:
+                # Köyü bu turda terk edilmişe çevrilecek; ayrıca uyarı gönderme.
+                continue
+            if elapsed < (ABANDON_INACTIVE_SECONDS - ABANDON_WARNING_DAYS * 86400):
+                continue
+            days_left = max(1, min(
+                ABANDON_WARNING_DAYS,
+                int(math.ceil((ABANDON_INACTIVE_SECONDS - elapsed) / 86400.0)),
+            ))
+            title, body = _abandon_warning_text(str(rd.get("locale") or "tr"), days_left)
+            dedup_k = f"abandon_warn:{uid}:{days_left}"
             if _queue_player_notification(
                 cursor,
                 dname,
                 "inactivity_reminder",
-                "👑 Baş Vezir: Köyün Seni Bekliyor!",
-                "Lordum, köyün seni bekliyor! Hammadde depoların doluyor, ordun emirlerini bekliyor.",
-                {"route": "village", "type": "inactivity_reminder"},
+                title,
+                body,
+                {
+                    "route": "village",
+                    "type": "inactivity_reminder",
+                    "days_left": days_left,
+                    "loc_key": "notification.inactivity_warning.body",
+                },
                 dedup_k,
                 now,
             ):
@@ -3468,12 +3704,8 @@ def _dispatch_world_save_notifications(
         att_name = _norm_p_name(str(m.get("owner") or (fv.get("owner") if fv else "") or acting_player or "Düşman Lord"))
         tv_name = str(tv.get("name") or "Köyünüz")
         eta_min = max(1, int(round(float(arrive_u - now) / 60.0)))
-        if is_visible_spy:
-            title = "🕵️ Baş Vezir: CASUS SALDIRISI!"
-            body = f"Lordum, {att_name} casusları {tv_name} köyünüze doğru yola çıktı! Varışa ~{eta_min} dk var — hemen savunmanızı kontrol edin!"
-        else:
-            title = "🚨 Baş Vezir: SALDIRI ALTINDASINIZ!"
-            body = f"Lordum, {att_name} ordusu {tv_name} köyünüze doğru yola çıktı! Varışa ~{eta_min} dk var — hemen oyuna girip savunmanızı hazırlayın!"
+        def_loc = _resolve_player_push_locale(cursor, target_owner)
+        title, body = _incoming_attack_text(def_loc, att_name, tv_name, eta_min, is_visible_spy)
         payload = {
             "type": "incoming_attack",
             "route": "village",
@@ -3646,6 +3878,7 @@ def _serialize_server_village(v_row) -> Optional[Dict[str, Any]]:
 
 def _fetch_cloud_and_village_with_worlds(cursor, user_id: str, display_name: str, run_bot_sim: bool = False, user_row: Optional[Dict[str, Any]] = None):
     now = int(time.time())
+    _ensure_account_purges(cursor, getattr(cursor, "is_pg", False), now)
     _ensure_world1_bots_seeded(cursor, now)
     _migrate_legacy_cloud_saves_to_world_states(cursor, now)
 
@@ -4312,6 +4545,7 @@ def get_world_map(world_id: int):
             cursor.execute("SET LOCAL statement_timeout = '8000'; SET LOCAL lock_timeout = '3000'")
         ensure_cloud_saves_table(cursor, conn.is_pg)
         _ensure_world_reset_epoch(cursor, now)
+        _ensure_account_purges(cursor, conn.is_pg, now)
         if world_id == 1:
             _ensure_world1_bots_seeded(cursor, now)
         cursor.execute("""
@@ -4510,12 +4744,14 @@ def action_send_troops(req: SendTroopsRequest, user: Dict[str, Any] = Depends(ge
         if req.type in ("attack", "raid") and int(to_v["is_bot"] or 0) == 0 and not _matches_player(str(to_v["owner"] or ""), user["display_name"]):
             ensure_cloud_saves_table(cursor, conn.is_pg)
             eta_min = max(1, int(round(duration / 60.0)))
+            def_loc = _resolve_player_push_locale(cursor, str(to_v["owner"]))
+            atk_title, atk_body = _incoming_attack_text(def_loc, str(user["display_name"]), str(to_v["name"]), eta_min, str(req.type).lower() == "spy")
             _queue_player_notification(
                 cursor,
                 str(to_v["owner"]),
                 "incoming_attack",
-                "🚨 Baş Vezir: SALDIRI ALTINDASINIZ!",
-                f"Lordum, {user['display_name']} ordusu {to_v['name']} köyünüze yola çıktı! Varışa ~{eta_min} dk var — hemen oyuna girip savunmanızı hazırlayın!",
+                atk_title,
+                atk_body,
                 {"type": "incoming_attack", "route": "village", "village_id": int(req.to_village_id), "attacker": user["display_name"], "arrive_unix": arrival_unix},
                 f"atk:{from_v['world_id']}:{req.to_village_id}:{req.from_village_id}:{arrival_unix}",
                 now,
@@ -4848,7 +5084,8 @@ def cron_tick():
         cursor.execute("UPDATE movements SET status = 'completed' WHERE id = ?", (m_id,))
         resolved_count += 1
 
-    # 30 günlük hareketsiz oyuncuları terkedilmiş köye çevir ve 24+ saatlik yokluk bildirimlerini gönder
+    # 30 günlük hareketsiz oyuncuları terkedilmiş köye çevir ve son 5 günde
+    # günde 1 hesap silme uyarısı gönder.
     try:
         cursor.execute("SELECT world_id, state_json FROM world_states ORDER BY world_id ASC")
         for ws in (cursor.fetchall() or []):
@@ -5716,7 +5953,7 @@ def oauth_poll(session: str = Query(...)):
     return {"ok": True, "status": row["status"], "provider": row["provider"], "data": data}
 
 
-def _wipe_player_from_world_state(w_data: Dict[str, Any], norm_p: str, now: Optional[int] = None) -> Dict[str, Any]:
+def _wipe_player_from_world_state(w_data: Dict[str, Any], norm_p: str, now: Optional[int] = None, remove_villages: bool = False) -> Dict[str, Any]:
     if not isinstance(w_data, dict):
         return w_data
     state = w_data.get("state")
@@ -5732,6 +5969,8 @@ def _wipe_player_from_world_state(w_data: Dict[str, Any], norm_p: str, now: Opti
                 owned_vids.add(int(v.get("id", 0) or 0))
             except Exception:
                 pass
+            if remove_villages:
+                continue
             _convert_village_to_abandoned(v, cur_now)
             kept_villages.append(v)
             continue
@@ -5846,12 +6085,12 @@ def notifications_register(req: RegisterPushTokenRequest, user: Dict[str, Any] =
         cursor.execute("DELETE FROM device_push_tokens WHERE platform = ? AND token = ?", (plat, tok))
         cursor.execute(
             """
-            INSERT INTO device_push_tokens (user_id, display_name, platform, token, sandbox, updated_unix)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO device_push_tokens (user_id, display_name, platform, token, sandbox, locale, updated_unix)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (uid, dname, plat, tok, 1 if req.sandbox else 0, now),
+            (uid, dname, plat, tok, 1 if req.sandbox else 0, _normalize_locale_code(req.locale), now),
         )
-    return {"ok": True, "platform": plat, "updated_unix": now}
+    return {"ok": True, "platform": plat, "locale": _normalize_locale_code(req.locale), "updated_unix": now}
 
 
 @app.post("/api/notifications/unregister")
@@ -5951,7 +6190,7 @@ def delete_account(user: Dict[str, Any] = Depends(get_current_user)):
         cursor.execute(
             """
             UPDATE villages
-            SET user_id = NULL, owner = '', name = 'Terk Edilmiş Köy', is_bot = 0, is_barbarian = 1,
+            SET user_id = NULL, owner = '', name = 'Terkedilmiş Köy', is_bot = 0, is_barbarian = 1,
                 protection_until_unix = 0, conquest_protection_until_unix = 0
             WHERE user_id = ? AND is_bot = 0
             """,
@@ -5965,7 +6204,7 @@ def delete_account(user: Dict[str, Any] = Depends(get_current_user)):
             cursor.execute(
                 """
                 UPDATE villages
-                SET user_id = NULL, owner = '', name = 'Terk Edilmiş Köy', is_bot = 0, is_barbarian = 1,
+                SET user_id = NULL, owner = '', name = 'Terkedilmiş Köy', is_bot = 0, is_barbarian = 1,
                     protection_until_unix = 0, conquest_protection_until_unix = 0
                 WHERE LOWER(owner) = LOWER(?) AND is_bot = 0
                 """,
@@ -6015,6 +6254,108 @@ def delete_account(user: Dict[str, Any] = Depends(get_current_user)):
         _sync_worlds_table_from_states(cursor, now)
 
     return {"ok": True, "deleted": True}
+
+
+def _purge_player_account_completely(cursor, is_pg: bool, target_name: str, now: int) -> Dict[str, Any]:
+    """Bir oyuncunun hesabını, tüm köylerini ve dünya verilerini tamamen siler."""
+    norm_p = _norm_p_name(target_name)
+    name_variants = [v for v in _name_variants(norm_p) if v] or ([norm_p] if norm_p else [])
+    u_rows = _resolve_target_user_rows(cursor, norm_p)
+    uids = [str(r["id"]) for r in u_rows if r.get("id")]
+    for r in u_rows:
+        dn = str(r.get("display_name") or "").strip()
+        if dn and dn not in name_variants:
+            name_variants.append(dn)
+
+    deleted_villages = 0
+    for uid in uids:
+        cursor.execute("DELETE FROM cloud_saves WHERE user_id = ?", (uid,))
+        cursor.execute("DELETE FROM queues WHERE user_id = ?", (uid,))
+        cursor.execute("DELETE FROM movements WHERE user_id = ?", (uid,))
+        cursor.execute("DELETE FROM villages WHERE user_id = ? AND is_bot = 0", (uid,))
+        deleted_villages += max(0, int(cursor.rowcount or 0))
+        cursor.execute("DELETE FROM iap_transactions WHERE user_id = ?", (uid,))
+        cursor.execute("DELETE FROM device_push_tokens WHERE user_id = ?", (uid,))
+        cursor.execute("DELETE FROM pending_notifications WHERE user_id = ?", (uid,))
+
+    for nm in name_variants:
+        cursor.execute("DELETE FROM villages WHERE LOWER(owner) = LOWER(?) AND is_bot = 0", (nm,))
+        deleted_villages += max(0, int(cursor.rowcount or 0))
+        cursor.execute("DELETE FROM reports WHERE LOWER(user_name) = LOWER(?)", (nm,))
+        cursor.execute("DELETE FROM messages WHERE LOWER(from_name) = LOWER(?) OR LOWER(to_name) = LOWER(?)", (nm, nm))
+        cursor.execute("DELETE FROM alliance_invitations WHERE LOWER(user_name) = LOWER(?) OR LOWER(invited_by) = LOWER(?)", (nm, nm))
+        cursor.execute("DELETE FROM alliance_members WHERE LOWER(user_name) = LOWER(?)", (nm,))
+        cursor.execute("DELETE FROM device_push_tokens WHERE LOWER(display_name) = LOWER(?)", (nm,))
+        cursor.execute("DELETE FROM pending_notifications WHERE LOWER(display_name) = LOWER(?)", (nm,))
+
+    if name_variants:
+        cursor.execute("SELECT id, leader_name, founder_name FROM alliances")
+        for ar in (cursor.fetchall() or []):
+            ar_d = dict(ar)
+            if _matches_player(str(ar_d.get("leader_name") or ""), norm_p) or _matches_player(str(ar_d.get("founder_name") or ""), norm_p):
+                aid = ar_d["id"]
+                cursor.execute("SELECT user_name FROM alliance_members WHERE alliance_id = ? ORDER BY joined_unix ASC LIMIT 1", (aid,))
+                next_m = cursor.fetchone()
+                if next_m:
+                    next_leader = str(dict(next_m)["user_name"])
+                    cursor.execute("UPDATE alliances SET leader_name = ? WHERE id = ?", (next_leader, aid))
+                    cursor.execute("UPDATE alliance_members SET rank = 'leader' WHERE alliance_id = ? AND user_name = ?", (aid, next_leader))
+                else:
+                    cursor.execute("DELETE FROM alliance_invitations WHERE alliance_id = ?", (aid,))
+                    cursor.execute("DELETE FROM alliances WHERE id = ?", (aid,))
+
+    cursor.execute("SELECT world_id, state_json FROM world_states ORDER BY world_id ASC")
+    for ws in (cursor.fetchall() or []):
+        wid = int(ws["world_id"])
+        try:
+            w_data = json.loads(ws["state_json"])
+        except Exception:
+            continue
+        cleaned_w = _wipe_player_from_world_state(w_data, norm_p, now, remove_villages=True)
+        cleaned_w["last_saved_unix"] = now
+        cursor.execute(
+            "UPDATE world_states SET state_json = ?, updated_unix = ? WHERE world_id = ?",
+            (json.dumps(cleaned_w, ensure_ascii=False), now, wid),
+        )
+
+    ensure_lord_hunt_tables(cursor, is_pg)
+    for uid in uids:
+        cursor.execute("DELETE FROM lord_hunt_runs WHERE user_id = ?", (str(uid),))
+        cursor.execute("DELETE FROM lord_hunt_profiles WHERE user_id = ?", (str(uid),))
+        cursor.execute("DELETE FROM users WHERE id = ?", (uid,))
+
+    return {"target": norm_p, "deleted_users": len(uids), "deleted_villages": deleted_villages}
+
+
+def _ensure_account_purges(cursor, is_pg: bool, now: int) -> List[Dict[str, Any]]:
+    global _PG_PURGE_EPOCH_VERIFIED
+    if is_pg and globals().get("_PG_PURGE_EPOCH_VERIFIED", False):
+        return []
+    cursor.execute("SELECT v FROM server_meta WHERE k = ?", ("account_purge_epoch",))
+    row = cursor.fetchone()
+    current_epoch = 0
+    if row:
+        try:
+            raw_v = row["v"] if isinstance(row, dict) else row[0]
+            current_epoch = int(str(raw_v) or 0)
+        except Exception:
+            current_epoch = 0
+    if current_epoch >= ACCOUNT_PURGE_EPOCH:
+        if is_pg:
+            globals()["_PG_PURGE_EPOCH_VERIFIED"] = True
+        return []
+    results: List[Dict[str, Any]] = []
+    for p_name in PURGE_TARGET_PLAYERS:
+        results.append(_purge_player_account_completely(cursor, is_pg, p_name, now))
+    _sync_worlds_table_from_states(cursor, now)
+    val_str = str(ACCOUNT_PURGE_EPOCH)
+    if row:
+        cursor.execute("UPDATE server_meta SET v = ? WHERE k = ?", (val_str, "account_purge_epoch"))
+    else:
+        cursor.execute("INSERT INTO server_meta (k, v) VALUES (?, ?)", ("account_purge_epoch", val_str))
+    if is_pg:
+        globals()["_PG_PURGE_EPOCH_VERIFIED"] = True
+    return results
 
 
 # =============================================================================

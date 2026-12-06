@@ -81,6 +81,10 @@ func _connect_signals() -> void:
 			"building_started",
 			"building_completed",
 			"building_torn_down",
+			"research_started",
+			"research_completed",
+			"unit_training_started",
+			"unit_trained",
 			"army_sent",
 			"movement_cancelled",
 			"state_changed",
@@ -310,6 +314,15 @@ static func _building_tr_name(key: String) -> String:
 	return TranslationServer.translate(str(DEFAULT_FALLBACK_NAMES.get(key, key.capitalize())))
 
 
+static func _unit_tr_name(key: String) -> String:
+	var gd = Engine.get_main_loop().root.get_node_or_null("GameData") if Engine.get_main_loop() is SceneTree else null
+	if gd != null and gd.has_method("get_unit_name"):
+		var n := str(gd.call("get_unit_name", key)).strip_edges()
+		if not n.is_empty() and n != key:
+			return n
+	return TranslationServer.translate(key.capitalize())
+
+
 static func _fmt_cap_num(val: int) -> String:
 	if absi(val) < 1000:
 		return str(val)
@@ -358,14 +371,15 @@ static func compute_local_notifications(state: Dictionary, now_unix: int, storag
 	if player_vids.is_empty():
 		return items
 
-	# 1) İnşaat Tamamlanma Bildirimleri
+	# 1) İnşaat, Araştırma ve Asker Eğitimi Tamamlanma Bildirimleri
 	var queues_raw = state.get("queues", [])
 	var queues_arr: Array = queues_raw if typeof(queues_raw) == TYPE_ARRAY else []
 	for q_item in queues_arr:
 		if typeof(q_item) != TYPE_DICTIONARY:
 			continue
 		var q := q_item as Dictionary
-		if str(q.get("type", "")) != "build":
+		var q_type := str(q.get("type", ""))
+		if not (q_type in ["build", "research", "train"]):
 			continue
 		var q_vid := int(q.get("village_id", -1))
 		if not player_vids.has(q_vid):
@@ -376,19 +390,45 @@ static func compute_local_notifications(state: Dictionary, now_unix: int, storag
 			continue
 		var vd := player_vids[q_vid] as Dictionary
 		var v_name := str(vd.get("name", TranslationServer.translate("Köyünüz")))
-		var b_key := str(q.get("key", ""))
-		var b_name := _building_tr_name(b_key)
-		var tgt_lvl := int(q.get("target_level", 1))
-		items.append({
-			"id": "tvk_build_%d_%s_%d" % [q_vid, b_key, tgt_lvl],
-			"type": "build_complete",
-			"trigger_unix": finish_u,
-			"delay_seconds": delay_s,
-			"title": TranslationServer.translate("📜 Baş Vezir: İnşaat Tamamlandı!"),
-			"body": TranslationServer.translate("Lordum, %s köyündeki %s (Sv. %d) yükseldi! Ustalarınız yeni inşaat emri bekliyor — hemen tahtınıza dönün!") % [v_name, b_name, tgt_lvl],
-			"route": "village",
-			"village_id": q_vid,
-		})
+		var q_key := str(q.get("key", ""))
+		if q_type == "build":
+			var b_name := _building_tr_name(q_key)
+			var tgt_lvl := int(q.get("target_level", 1))
+			items.append({
+				"id": "tvk_build_%d_%s_%d" % [q_vid, q_key, tgt_lvl],
+				"type": "build_complete",
+				"trigger_unix": finish_u,
+				"delay_seconds": delay_s,
+				"title": TranslationServer.translate("📜 Baş Vezir: İnşaat Tamamlandı!"),
+				"body": TranslationServer.translate("Lordum, %s köyündeki %s (Sv. %d) yükseldi! Ustalarınız yeni inşaat emri bekliyor — hemen tahtınıza dönün!") % [v_name, b_name, tgt_lvl],
+				"route": "village",
+				"village_id": q_vid,
+			})
+		elif q_type == "research":
+			var u_name_r := _unit_tr_name(q_key)
+			items.append({
+				"id": "tvk_research_%d_%s_%d" % [q_vid, q_key, finish_u],
+				"type": "research_complete",
+				"trigger_unix": finish_u,
+				"delay_seconds": delay_s,
+				"title": TranslationServer.translate("notification.research_complete.title"),
+				"body": TranslationServer.translate("notification.research_complete.body") % [v_name, u_name_r],
+				"route": "village",
+				"village_id": q_vid,
+			})
+		elif q_type == "train":
+			var u_name_t := _unit_tr_name(q_key)
+			var cnt := maxi(1, int(q.get("count", q.get("total_count", 1))))
+			items.append({
+				"id": "tvk_train_%d_%s_%d" % [q_vid, q_key, finish_u],
+				"type": "train_complete",
+				"trigger_unix": finish_u,
+				"delay_seconds": delay_s,
+				"title": TranslationServer.translate("notification.train_complete.title"),
+				"body": TranslationServer.translate("notification.train_complete.body") % [v_name, cnt, u_name_t],
+				"route": "village",
+				"village_id": q_vid,
+			})
 
 	# 2) Saldırı Karşı Köye Ulaştığında (Rapor Oluştuğunda) Bildirim
 	var movs_raw = state.get("movements", [])
@@ -490,36 +530,74 @@ static func compute_local_notifications(state: Dictionary, now_unix: int, storag
 				"cap": cap,
 			})
 
-	# 4) 24 saat boyunca köye girilmezse her 24 saatte bir tekrarlanan hatırlatma bildirimi
+	# 4) Hesap silme uyarıları: 30 günlük hareketsizliğin SON 5 GÜNÜNDE,
+	#    günde tam 1 bildirim. Sunucu push'u ile aynı metin/dil kullanılır.
+	#    Oyuncu oyuna her dönüşünde bu bildirimler yeniden ileri tarihe kurulur.
 	var active_vid := int(state.get("active_village_id", -1))
-	var active_v_name := ""
-	if active_vid > 0 and player_vids.has(active_vid):
-		active_v_name = str((player_vids[active_vid] as Dictionary).get("name", TranslationServer.translate("Köyünüz")))
-	else:
+	if active_vid <= 0 or not player_vids.has(active_vid):
 		for pv_k in player_vids.keys():
 			active_vid = int(pv_k)
-			active_v_name = str((player_vids[pv_k] as Dictionary).get("name", TranslationServer.translate("Köyünüz")))
 			break
-	if active_vid > 0:
-		if active_v_name.is_empty():
-			active_v_name = TranslationServer.translate("Başkent")
-		items.append({
-			"id": "tvk_idle_24h",
-			"type": "inactivity_reminder",
-			"trigger_unix": now_unix + 86400,
-			"delay_seconds": 86400,
-			"repeats": true,
-			"title": TranslationServer.translate("👑 Baş Vezir: Köyün Seni Bekliyor!"),
-			"body": TranslationServer.translate("Lordum, %s köyün seni bekliyor! Hammadde depoların doluyor, ordun emirlerini bekliyor.") % active_v_name,
-			"route": "village",
-			"village_id": active_vid,
-		})
+	var last_active_u := int(player_dict.get("last_active_unix", 0))
+	for pv_k in player_vids.keys():
+		last_active_u = maxi(last_active_u, int((player_vids[pv_k] as Dictionary).get("last_active_unix", 0)))
+	if last_active_u <= 0:
+		last_active_u = now_unix
+	var abandon_after_s := 30 * 86400
+	var warning_days := 5
+	var idle_elapsed := now_unix - last_active_u
+	for cb_def in [
+		{"id": "tvk_comeback_24h", "secs": 86400, "tkey": "notification.comeback_24h.title", "bkey": "notification.comeback_24h.body"},
+		{"id": "tvk_comeback_72h", "secs": 259200, "tkey": "notification.comeback_72h.title", "bkey": "notification.comeback_72h.body"},
+	]:
+		var cb_trig := last_active_u + int(cb_def["secs"])
+		var cb_delay := cb_trig - now_unix
+		if cb_delay > 1:
+			var cb_item := {
+				"id": str(cb_def["id"]),
+				"type": "inactivity_comeback",
+				"trigger_unix": cb_trig,
+				"delay_seconds": cb_delay,
+				"title": TranslationServer.translate(str(cb_def["tkey"])),
+				"body": TranslationServer.translate(str(cb_def["bkey"])),
+				"route": "village",
+			}
+			if active_vid > 0:
+				cb_item["village_id"] = active_vid
+			items.append(cb_item)
+
+	if idle_elapsed < abandon_after_s:
+		var warn_title := str(TranslationServer.translate("notification.inactivity_warning.title")).strip_edges()
+		if warn_title.is_empty() or warn_title == "notification.inactivity_warning.title":
+			warn_title = TranslationServer.translate("👑 Baş Vezir: Hesabınız Silinecek!")
+		var warn_body_fmt := str(TranslationServer.translate("notification.inactivity_warning.body")).strip_edges()
+		if warn_body_fmt.is_empty() or warn_body_fmt == "notification.inactivity_warning.body":
+			warn_body_fmt = TranslationServer.translate("Selamlar Lordum,\nYönettiğiniz hükümdarlık belirsiz bir geleceğe doğru ilerliyor, Vatandaşlar ve askerleriniz huzursuz sizin geri dönmenizi bekliyor. Önümüzdeki %d gün içinde oyuna girmezseniz hesabınız silinecek ve tüm ilerlemenizi kaybedeceksiniz.")
+		for d_left in range(warning_days, 0, -1):
+			var trigger_u := last_active_u + abandon_after_s - (d_left * 86400)
+			var delay_s := trigger_u - now_unix
+			if delay_s <= 1:
+				continue
+			var body_txt := warn_body_fmt % d_left if warn_body_fmt.contains("%d") else warn_body_fmt
+			var warn_item := {
+				"id": "tvk_abandon_warn_%d" % d_left,
+				"type": "inactivity_reminder",
+				"trigger_unix": trigger_u,
+				"delay_seconds": delay_s,
+				"title": warn_title,
+				"body": body_txt,
+				"route": "village",
+				"days_left": d_left,
+			}
+			if active_vid > 0:
+				warn_item["village_id"] = active_vid
+			items.append(warn_item)
 
 	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.get("delay_seconds", 0)) < int(b.get("delay_seconds", 0))
 	)
-	if items.size() > 40:
-		items.resize(40)
+	if items.size() > 48:
+		items.resize(48)
 	return items
 
 
@@ -892,7 +970,13 @@ func _current_push_reg_key() -> String:
 	var u_name := str(auth.get("display_name")).strip_edges()
 	if u_name.is_empty():
 		return ""
-	return "%s:%s:%s" % [u_name, apns_token, str(apns_sandbox)]
+	return "%s:%s:%s:%s" % [u_name, apns_token, str(apns_sandbox), _current_locale_code()]
+
+
+func _current_locale_code() -> String:
+	var loc := str(TranslationServer.get_locale()).strip_edges().to_lower().replace("-", "_")
+	var base := str(loc.split("_")[0])
+	return base if base in ["tr", "en", "de", "fr"] else "tr"
 
 
 func _try_register_push_token_on_server() -> void:
@@ -911,6 +995,7 @@ func _try_register_push_token_on_server() -> void:
 		"platform": "ios",
 		"token": apns_token,
 		"sandbox": apns_sandbox,
+		"locale": _current_locale_code(),
 	}, func(ok: bool, _res: Dictionary):
 		if is_instance_valid(self):
 			_register_in_flight = false

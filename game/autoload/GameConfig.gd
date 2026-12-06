@@ -15,6 +15,26 @@ const CONFIG_PATH := "user://taht_ve_kilic_config.json"
 ## Hazır dünya profilleri (TR / EN) veri dosyası.
 const PROFILES_PATH := "res://data/world-profiles.json"
 
+const APP_STORE_ID := "6835198115"
+const APP_STORE_URL := "https://apps.apple.com/app/id6835198115"
+const APP_STORE_NATIVE_URL := "itms-apps://itunes.apple.com/app/id6835198115"
+const CLIENT_APP_VERSION := "1.1.0"
+const CLIENT_BUILD_NUMBER := 67
+
+
+static func compare_semver(a: String, b: String) -> int:
+	var pa := a.strip_edges().split(".")
+	var pb := b.strip_edges().split(".")
+	var n := maxi(pa.size(), pb.size())
+	for i in range(n):
+		var va := int(pa[i].to_int()) if i < pa.size() else 0
+		var vb := int(pb[i].to_int()) if i < pb.size() else 0
+		if va < vb:
+			return -1
+		if va > vb:
+			return 1
+	return 0
+
 # --- Hız / üretim -----------------------------------------------------------
 
 ## İlk 7 gün hız artışı (7 × 86400 saniye, ×2 hız çarpanı).

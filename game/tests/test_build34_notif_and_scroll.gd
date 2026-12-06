@@ -58,6 +58,7 @@ func _run_all() -> void:
 	await _test_storage_full_single_shot(gs, nm, gc)
 	_test_apns_registration_wiring(nm, auth, net)
 	await _test_barracks_train_scroll_restore(gs)
+	await _test_all_6_notifications_and_forced_update(gs, nm)
 
 	wm.call("wipe_all_local_data")
 	print("\n=== TestBuild34NotifAndScroll: %d BASARILI, %d BASARISIZ ===" % [_passed, _failed])
@@ -211,3 +212,120 @@ func _test_barracks_train_scroll_restore(gs: Node) -> void:
 	current_scene = prev_scene
 	v_node.queue_free()
 	await _tick(2)
+
+
+func _test_all_6_notifications_and_forced_update(gs: Node, nm: Node) -> void:
+	print("\n-- 4) Tum 6 Bildirim Tetikleyicisi & Zorunlu Guncelleme Ekrani --")
+	var loc := root.get_node_or_null("LocalizationManager")
+	var upd := root.get_node_or_null("UpdateManager")
+	var gd := root.get_node_or_null("GameData")
+	_assert(upd != null, "UpdateManager autoload hazir")
+
+	var pv: Dictionary = gs.call("get_active_village")
+	var vid: int = int(pv.get("id", 1))
+	pv["name"] = "Altın Kale"
+	pv["buildings"] = {"main": 5, "wood": 5, "stone": 5, "iron": 5, "storage": 1, "farm": 5, "barracks": 2}
+	pv["resources"] = {"wood": 999.0, "stone": 999.0, "iron": 500.0}
+	var now: int = 1760000000
+	gs.player["last_active_unix"] = now
+	pv["last_active_unix"] = now
+
+	var st_full := {
+		"player": gs.player,
+		"villages": [pv],
+		"queues": [
+			{"id": 1, "village_id": vid, "type": "build", "key": "wall", "target_level": 3, "start_unix": now, "finish_unix": now + 180},
+			{"id": 2, "village_id": vid, "type": "research", "key": "sword", "start_unix": now, "finish_unix": now + 240},
+			{"id": 3, "village_id": vid, "type": "train", "key": "bow", "count": 12, "start_unix": now, "finish_unix": now + 300},
+		],
+		"movements": [
+			{"id": 55, "from_village_id": vid, "to_village_id": 2, "type": "attack", "state": "outgoing", "arrive_unix": now + 420},
+		],
+	}
+
+	var all_locales_ok := true
+	var counts_by_type: Dictionary = {}
+	for lc in ["tr", "en", "de", "fr"]:
+		if loc != null:
+			loc.call("set_locale", lc, false)
+		var arr: Array = NotificationManagerScript.compute_local_notifications(st_full, now, {})
+		var seen: Dictionary = {}
+		for it in arr:
+			if typeof(it) == TYPE_DICTIONARY:
+				var d := it as Dictionary
+				var t := str(d.get("type", ""))
+				seen[t] = int(seen.get(t, 0)) + 1
+				var body := str(d.get("body", ""))
+				var title := str(d.get("title", ""))
+				if title.is_empty() or body.is_empty() or title.begins_with("notification.") or body.begins_with("notification.") or "%" in body:
+					all_locales_ok = false
+		if lc == "tr":
+			counts_by_type = seen
+		for req_t in ["build_complete", "research_complete", "train_complete", "attack_report", "storage_full", "inactivity_comeback", "inactivity_reminder"]:
+			if int(seen.get(req_t, 0)) <= 0:
+				all_locales_ok = false
+	if loc != null:
+		loc.call("set_locale", "tr", false)
+	_assert(
+		all_locales_ok
+		and int(counts_by_type.get("build_complete", 0)) == 1
+		and int(counts_by_type.get("research_complete", 0)) == 1
+		and int(counts_by_type.get("train_complete", 0)) == 1
+		and int(counts_by_type.get("storage_full", 0)) == 1
+		and int(counts_by_type.get("inactivity_comeback", 0)) == 2
+		and int(counts_by_type.get("inactivity_reminder", 0)) == 5,
+		"Insaat, arastirma, asker egitimi, saldiri, 100%% depo, 24h/72h donus ve 25-29g uyari bildirimleri 4 dilde uretiliyor (%s)" % str(counts_by_type)
+	)
+
+	# Yalnızca Oyuncu Arkaplandayken Bildirim (ios_native_auth_bridge.mm UIApplicationStateActive engeli kontrolü)
+	var mm_txt := FileAccess.get_file_as_string("c:/Users/Gorkem/Desktop/kingsage2/tools/ios_native_auth_bridge.mm")
+	var fg_suppressed := ("UIApplicationStateActive" in mm_txt and "completionHandler((UNNotificationPresentationOptions)0)" in mm_txt)
+	_assert(fg_suppressed, "iOS native koprusu oyuncu oyundayken bildirimi gizliyor, arka plandayken gosteriyor")
+
+	# Zorunlu Guncelleme Denetimi (kapatma tusu yok, App Store sayfasi acar, guncel surumde acilmaz)
+	var UpdateScript := preload("res://autoload/UpdateManager.gd")
+	var GameConfigScript := preload("res://autoload/GameConfig.gd")
+	var cur_no_upd: bool = bool(UpdateScript.is_update_required({"min_version": GameConfigScript.CLIENT_APP_VERSION, "min_build": GameConfigScript.CLIENT_BUILD_NUMBER, "force_update": true}, GameConfigScript.CLIENT_APP_VERSION, GameConfigScript.CLIENT_BUILD_NUMBER))
+	var old_ver_upd: bool = bool(UpdateScript.is_update_required({"min_version": "1.2.0", "latest_version": "1.2.0", "min_build": 67, "force_update": true}, "1.1.0", 67))
+	var old_bld_upd: bool = bool(UpdateScript.is_update_required({"min_version": "1.1.0", "min_build": 68, "force_update": true}, "1.1.0", 67))
+	_assert((not cur_no_upd) and old_ver_upd and old_bld_upd, "Zorunlu guncelleme versiyon ve build karsilastirmasi dogru")
+
+	var trig: bool = bool(upd.call("apply_remote_version_info", {
+		"ok": true,
+		"min_version": "1.2.0",
+		"latest_version": "1.2.0",
+		"min_build": 99,
+		"force_update": true,
+		"app_store_url": "https://apps.apple.com/app/id6835198115",
+		"app_store_native_url": "itms-apps://itunes.apple.com/app/id6835198115",
+	}))
+	await _tick(2)
+	var ov := upd.find_child("ForceUpdateOverlay", true, false) as Control
+	var ubtn := upd.find_child("BtnForceUpdate", true, false) as Button
+	var close_btns := 0
+	if ov != null:
+		for b in ov.find_children("*", "Button", true, false):
+			if (b as Button).name != "BtnForceUpdate":
+				close_btns += 1
+	if ubtn != null:
+		ubtn.pressed.emit()
+	await _tick(1)
+	var opened_store := ("6835198115" in str(upd.get("last_opened_store_url")))
+	var ui_upd_i18n := true
+	for lc2 in ["tr", "en", "de", "fr"]:
+		if loc != null:
+			loc.call("set_locale", lc2, false)
+		for uk in ["update.force.title", "update.force.desc", "update.force.btn"]:
+			if tr(uk) == uk:
+				ui_upd_i18n = false
+	if loc != null:
+		loc.call("set_locale", "tr", false)
+	# Capture visibility before resetting overlay state cleanly
+	var ov_was_visible := (ov != null and ov.visible)
+	upd.set("is_blocking_update", false)
+	if ov != null:
+		ov.hide()
+	_assert(
+		trig and bool(int(upd.get("layer")) == 250) and ov != null and ov_was_visible and close_btns == 0 and ubtn != null and opened_store and ui_upd_i18n,
+		"Zorunlu guncelleme ekrani kapatmasiz aciliyor ve App Store id6835198115 sayfasini aciyor (%s,%s,%d,%s,%s)" % [trig, ov_was_visible, close_btns, opened_store, ui_upd_i18n]
+	)
