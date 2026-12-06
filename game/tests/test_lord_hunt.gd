@@ -148,6 +148,10 @@ func _run_all() -> void:
 	ld_clean["hunt_energy_updated_unix"] = 1760000000
 	ld_clean["hunt_gems"] = 0
 	ld_clean["hunt_claimed_runs"] = []
+	ld_clean["hunt_boss_kills"] = 0
+	ld_clean["hunt_unlocked_map"] = 1
+	ld_clean["hunt_selected_map"] = 1
+	ld_clean["hunt_first_craft_done"] = false
 
 	# 2 & 17 & 3: Enerji sistemi (100 -> start 80 -> +60 dk regen -> 100)
 	var t0 := 1760000000
@@ -1112,6 +1116,10 @@ func _run_all() -> void:
 	await process_frame
 	var c_canvas := m43.get("_campaign_canvas") as Control
 	var c_scroll := m43.get("_campaign_scroll") as ScrollContainer
+	if c_scroll != null:
+		# Başlangıç konumu ne olursa olsun testi deterministik yap.
+		c_scroll.scroll_vertical = 0
+		await process_frame
 	var scroll_before := c_scroll.scroll_vertical if c_scroll != null else 0
 	var rect_m := c_scroll.get_global_rect() if c_scroll != null else Rect2(0, 900, 1080, 600)
 	var ev_touch := InputEventScreenTouch.new()
@@ -1121,7 +1129,7 @@ func _run_all() -> void:
 	m43._input(ev_touch)
 	var ev_drag := InputEventScreenDrag.new()
 	ev_drag.index = 0
-	ev_drag.position = rect_m.get_center() + Vector2(0, 180)
+	ev_drag.position = rect_m.get_center() + Vector2(0, -320)
 	m43._input(ev_drag)
 	var scroll_after := c_scroll.scroll_vertical if c_scroll != null else 0
 	var ev_rel := InputEventScreenTouch.new()
@@ -1130,7 +1138,15 @@ func _run_all() -> void:
 	ev_rel.position = ev_drag.position
 	m43._input(ev_rel)
 	await process_frame
-	var scroll_ok := c_canvas != null and c_canvas.mouse_filter == Control.MOUSE_FILTER_PASS and (scroll_after != scroll_before or scroll_before == 0)
+	var scroll_final := c_scroll.scroll_vertical if c_scroll != null else 0
+	# Parmak kalktıktan ve lobi yenilendikten sonra konum korunmalı (geri sıçramamalı).
+	m43.call("_refresh_lobby")
+	await process_frame
+	var scroll_persist := c_scroll.scroll_vertical if c_scroll != null else 0
+	var scroll_ok := c_canvas != null and c_canvas.mouse_filter == Control.MOUSE_FILTER_PASS \
+		and scroll_after > scroll_before \
+		and absi(scroll_final - scroll_after) <= 1 \
+		and absi(scroll_persist - scroll_final) <= 1
 
 	var d43 := m43.find_child("BtnHuntDash", true, false) as Button
 	var v43 := m43.find_child("BtnHuntVolley", true, false) as Button
@@ -1192,3 +1208,12 @@ func _run_all() -> void:
 		scroll_ok and skill_btns_ok and shown_5 and opened_mkt_ok and updated_30 and revived_43_ok and declined_ok and rev_i18n_ok,
 		"43. Harita dokunmatik kaydirma, buyuk skill tuslari ve 20 Elmas canlanma + pazar akisi (%s,%s,%s,%s,%s,%s,%s,%s)" % [scroll_ok, skill_btns_ok, shown_5, opened_mkt_ok, updated_30, revived_43_ok, declined_ok, rev_i18n_ok]
 	)
+
+	# 44. Ilk tas birlestirmede %100 garanti taki cikisi
+	var ld44: Dictionary = lm.call("ensure_lord_state")
+	ld44["hunt_first_craft_done"] = false
+	ld44["hunt_gems"] = 10
+	var fc_res: Dictionary = lm.call("craft_hunt_accessory") as Dictionary
+	var ld44_after: Dictionary = lm.call("get_lord_state")
+	var fc_ok := bool(fc_res.get("ok", false)) and bool(fc_res.get("success", false)) and bool(fc_res.get("first_craft_guaranteed", false)) and bool(ld44_after.get("hunt_first_craft_done", false))
+	_check(fc_ok, "44. Ilk tas birlestirmede %%100 garanti taki cikiyor ve hunt_first_craft_done islendi (%s)" % fc_ok)

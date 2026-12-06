@@ -46,11 +46,16 @@ enum Step {
 	LORD_CLOSE_AND_OPEN_MAP = 19,
 	LORD_BANDIT_MAP_TOUR = 20,
 	RETURN_FROM_BANDIT_MAP = 21,
-	QUEST_BAR_TOUR = 22,
-	GRADUATION_MODAL = 23,
+	LORD_HUNT_OPEN = 22,
+	LORD_HUNT_CAMPAIGN_TOUR = 23,
+	LORD_HUNT_ENERGY_TOUR = 24,
+	LORD_HUNT_PLAY_FIRST_RUN = 25,
+	LORD_HUNT_FORGE_ACCESSORY = 26,
+	QUEST_BAR_TOUR = 27,
+	GRADUATION_MODAL = 28,
 }
 
-const TOTAL_VISIBLE_STEPS := 23
+const TOTAL_VISIBLE_STEPS := 28
 const TRACKED_SCENES := ["Village.tscn", "WorldMap.tscn", "Alliance.tscn"]
 
 ## Testler tarafından headless modda öğreticiyi açmak için kullanılır.
@@ -110,6 +115,8 @@ var _tut_preview_seen: bool = false
 var _tut_gift_fx_played: bool = false
 var _bandit_tour_focused: bool = false
 var _quest_tour_collapsed_once: bool = false
+var _hunt_tut_run_started: bool = false
+var _hunt_tut_runs_before: int = 0
 
 
 func is_quest_bar_tour_step() -> bool:
@@ -703,6 +710,13 @@ func start_tutorial() -> void:
 	_victory_reward_granted = false
 	_tut_preview_seen = false
 	_tut_gift_fx_played = false
+	_hunt_tut_run_started = false
+	_hunt_tut_runs_before = 0
+	var lm_st := _lord_mgr()
+	if lm_st != null and lm_st.has_method("ensure_lord_state"):
+		var ld_st: Dictionary = lm_st.call("ensure_lord_state")
+		ld_st["hunt_first_craft_done"] = false
+		ld_st["hunt_tutorial_done"] = false
 	_active = true
 	_idle_check_accum = 0.0
 	set_process(true)
@@ -1070,6 +1084,20 @@ func _advance_to(next_step: int, gs: Node, scene_node: Node = null) -> void:
 		if scene_node != null and scene_node.has_method("focus_nearest_bandit_village_for_tutorial"):
 			scene_node.call("focus_nearest_bandit_village_for_tutorial")
 			_bandit_tour_focused = true
+	elif _current_step == Step.LORD_HUNT_PLAY_FIRST_RUN:
+		_hunt_tut_run_started = false
+		var lm_hp := _lord_mgr()
+		if lm_hp != null and lm_hp.has_method("ensure_lord_state"):
+			var ld_hp: Dictionary = lm_hp.call("ensure_lord_state")
+			_hunt_tut_runs_before = (ld_hp.get("hunt_claimed_runs", []) as Array).size()
+			if int(ld_hp.get("hunt_energy", 0)) < 20:
+				ld_hp["hunt_energy"] = 20
+	elif _current_step == Step.LORD_HUNT_FORGE_ACCESSORY:
+		var lm_hf := _lord_mgr()
+		if lm_hf != null and lm_hf.has_method("ensure_lord_state"):
+			var ld_hf: Dictionary = lm_hf.call("ensure_lord_state")
+			if not bool(ld_hf.get("hunt_first_craft_done", false)) and int(ld_hf.get("hunt_gems", 0)) < 10:
+				ld_hf["hunt_gems"] = 10
 	elif _current_step == Step.QUEST_BAR_TOUR:
 		_quest_tour_collapsed_once = false
 		var qm_adv := _qm()
@@ -1149,7 +1177,7 @@ func _evaluate_progression(scene_node: Node, scene_name: String, gs: Node) -> vo
 			_advance_to(Step.LORD_CLOSE_AND_OPEN_MAP, gs, scene_node)
 			return
 		elif _current_step == Step.RETURN_FROM_BANDIT_MAP:
-			_advance_to(Step.QUEST_BAR_TOUR, gs, scene_node)
+			_advance_to(Step.LORD_HUNT_OPEN, gs, scene_node)
 			return
 
 	match _current_step:
@@ -1277,7 +1305,44 @@ func _evaluate_progression(scene_node: Node, scene_name: String, gs: Node) -> vo
 
 		Step.RETURN_FROM_BANDIT_MAP:
 			if scene_name == "Village.tscn":
-				_advance_to(Step.QUEST_BAR_TOUR, gs, scene_node)
+				_advance_to(Step.LORD_HUNT_OPEN, gs, scene_node)
+
+		Step.LORD_HUNT_OPEN:
+			if scene_name == "Village.tscn" and _get_hunt_modal(scene_node) != null:
+				_advance_to(Step.LORD_HUNT_CAMPAIGN_TOUR, gs, scene_node)
+
+		Step.LORD_HUNT_PLAY_FIRST_RUN:
+			var lm_p := _lord_mgr()
+			var hmod_p := _get_hunt_modal(scene_node)
+			if hmod_p != null and bool(hmod_p.get("_in_arena")):
+				_hunt_tut_run_started = true
+			if lm_p != null:
+				var ld_p: Dictionary = lm_p.call("ensure_lord_state")
+				if (hmod_p == null or not _is_hunt_in_combat_or_popup(hmod_p)) and int(ld_p.get("hunt_energy", 0)) < 20:
+					ld_p["hunt_energy"] = 20
+					if hmod_p != null and hmod_p.has_method("_refresh_lobby"):
+						hmod_p.call("_refresh_lobby")
+				var claimed_now := (ld_p.get("hunt_claimed_runs", []) as Array).size()
+				if hmod_p != null and not _is_hunt_in_combat_or_popup(hmod_p) and (_hunt_tut_run_started or claimed_now > _hunt_tut_runs_before):
+					if int(ld_p.get("hunt_gems", 0)) < 10:
+						ld_p["hunt_gems"] = 10
+						if lm_p.has_method("_persist_and_notify"):
+							lm_p.call("_persist_and_notify", false)
+					if hmod_p.has_method("_refresh_lobby"):
+						hmod_p.call("_refresh_lobby")
+					_advance_to(Step.LORD_HUNT_FORGE_ACCESSORY, gs, scene_node)
+
+		Step.LORD_HUNT_FORGE_ACCESSORY:
+			var lm_f := _lord_mgr()
+			var hmod_f := _get_hunt_modal(scene_node)
+			if lm_f != null:
+				var ld_f: Dictionary = lm_f.call("ensure_lord_state")
+				if not bool(ld_f.get("hunt_first_craft_done", false)) and int(ld_f.get("hunt_gems", 0)) < 10:
+					ld_f["hunt_gems"] = 10
+					if hmod_f != null and hmod_f.has_method("_refresh_lobby"):
+						hmod_f.call("_refresh_lobby")
+				if bool(ld_f.get("hunt_first_craft_done", false)) and hmod_f == null and scene_name == "Village.tscn":
+					_advance_to(Step.QUEST_BAR_TOUR, gs, scene_node)
 
 		Step.QUEST_BAR_TOUR:
 			if scene_name == "Village.tscn" and not _quest_tour_collapsed_once:
@@ -1344,6 +1409,16 @@ func _compute_substate(scene_node: Node, scene_name: String, gs: Node) -> String
 		lord_sub = "|L:%d,%d,%d,%d,%d:%s,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d" % [
 			l_open, u_open, gift_open, det_open, pk_open, det_id, cf_open, kit_g, sel_id, p_slot, pv_act, pv_seen, sc_l, eq_sw, eq_bt, eq_er, sw_p, 1 if bool(gs.player.get("tutorial_scroll_taught", false)) else 0
 		]
+	elif _current_step >= Step.LORD_HUNT_OPEN and _current_step <= Step.LORD_HUNT_FORGE_ACCESSORY:
+		var lm_h := _lord_mgr()
+		var hmod_h := _get_hunt_modal(scene_node)
+		var ld_h: Dictionary = lm_h.call("ensure_lord_state") if lm_h != null else {}
+		var h_open := 1 if hmod_h != null else 0
+		var h_cbt := 1 if (hmod_h != null and _is_hunt_in_combat_or_popup(hmod_h)) else 0
+		var h_frg := 1 if (hmod_h != null and _is_hunt_forge_open(hmod_h)) else 0
+		var fc_d := 1 if bool(ld_h.get("hunt_first_craft_done", false)) else 0
+		var g_ok := 1 if int(ld_h.get("hunt_gems", 0)) >= 10 else 0
+		lord_sub = "|H:%d,%d,%d,%d,%d" % [h_open, h_cbt, h_frg, fc_d, g_ok]
 	elif _current_step == Step.QUEST_BAR_TOUR:
 		var qm_sub := _qm()
 		var q_exp := 1 if (qm_sub != null and qm_sub.has_method("is_expanded") and bool(qm_sub.call("is_expanded"))) else 0
@@ -2140,12 +2215,130 @@ func _get_step_copy(scene_node: Node, _scene_name: String, gs: Node) -> Dictiona
 
 		Step.RETURN_FROM_BANDIT_MAP:
 			return {
-				"chapter": "BÖLÜM 8/8 • GÖREV SİSTEMİ",
-				"title": "Köyünüze Dönün",
-				"dialogue": "[b][color=#FFD86B]Lordum,[/color][/b] haydut köylerini ve ganimet kurallarını öğrendiniz! Şimdi alt menüden [b]Köy[/b] sekmesine dönüp size vereceğim Kraliyet Görevleri çubuğunu inceleyelim.",
+				"chapter": "tut.hunt.chapter",
+				"title": "auto.tutorialmanager.koyunuze_donun",
+				"dialogue": "tut.hunt.return_bandit_dialogue",
 				"objective": "Alt menüdeki 'Köy' butonuna dokunun.",
 				"next_text": "",
 				"hint": "Köye Dön"
+			}
+
+		Step.LORD_HUNT_OPEN:
+			return {
+				"chapter": "tut.hunt.chapter",
+				"title": "tut.hunt.open_title",
+				"dialogue": "tut.hunt.open_dialogue",
+				"objective": "tut.hunt.open_obj",
+				"next_text": "",
+				"hint": "tut.hunt.open_hint"
+			}
+
+		Step.LORD_HUNT_CAMPAIGN_TOUR:
+			if _get_hunt_modal(scene_node) == null:
+				return {
+					"chapter": "tut.hunt.chapter",
+					"title": "tut.hunt.open_title",
+					"dialogue": "tut.hunt.open_dialogue",
+					"objective": "tut.hunt.open_obj",
+					"next_text": "",
+					"hint": "tut.hunt.open_hint"
+				}
+			return {
+				"chapter": "tut.hunt.chapter",
+				"title": "tut.hunt.campaign_title",
+				"dialogue": "tut.hunt.campaign_dialogue",
+				"objective": "tut.hunt.campaign_obj",
+				"next_text": "tutorialmanager.devam_et",
+				"hint": "tut.hunt.campaign_hint"
+			}
+
+		Step.LORD_HUNT_ENERGY_TOUR:
+			if _get_hunt_modal(scene_node) == null:
+				return {
+					"chapter": "tut.hunt.chapter",
+					"title": "tut.hunt.open_title",
+					"dialogue": "tut.hunt.open_dialogue",
+					"objective": "tut.hunt.open_obj",
+					"next_text": "",
+					"hint": "tut.hunt.open_hint"
+				}
+			return {
+				"chapter": "tut.hunt.chapter",
+				"title": "tut.hunt.energy_title",
+				"dialogue": "tut.hunt.energy_dialogue",
+				"objective": "tut.hunt.energy_obj",
+				"next_text": "tutorialmanager.devam_et",
+				"hint": "tut.hunt.energy_hint"
+			}
+
+		Step.LORD_HUNT_PLAY_FIRST_RUN:
+			if _get_hunt_modal(scene_node) == null:
+				return {
+					"chapter": "tut.hunt.chapter",
+					"title": "tut.hunt.open_title",
+					"dialogue": "tut.hunt.open_dialogue",
+					"objective": "tut.hunt.open_obj",
+					"next_text": "",
+					"hint": "tut.hunt.open_hint"
+				}
+			return {
+				"chapter": "tut.hunt.chapter",
+				"title": "tut.hunt.play_title",
+				"dialogue": "tut.hunt.play_dialogue",
+				"objective": "tut.hunt.play_obj",
+				"next_text": "",
+				"hint": "tut.hunt.play_hint"
+			}
+
+		Step.LORD_HUNT_FORGE_ACCESSORY:
+			var hmod_copy := _get_hunt_modal(scene_node)
+			var lm_copy := _lord_mgr()
+			var ld_copy: Dictionary = lm_copy.call("ensure_lord_state") if lm_copy != null else {}
+			var fc_done := bool(ld_copy.get("hunt_first_craft_done", false))
+			if hmod_copy == null:
+				if not fc_done:
+					return {
+						"chapter": "tut.hunt.chapter",
+						"title": "tut.hunt.open_title",
+						"dialogue": "tut.hunt.open_dialogue",
+						"objective": "tut.hunt.open_obj",
+						"next_text": "",
+						"hint": "tut.hunt.open_hint"
+					}
+			elif not fc_done:
+				if _is_hunt_forge_open(hmod_copy):
+					return {
+						"chapter": "tut.hunt.chapter",
+						"title": "tut.hunt.forge_craft_title",
+						"dialogue": "tut.hunt.forge_craft_dialogue",
+						"objective": "tut.hunt.forge_craft_obj",
+						"next_text": "",
+						"hint": "tut.hunt.forge_craft_hint"
+					}
+				return {
+					"chapter": "tut.hunt.chapter",
+					"title": "tut.hunt.forge_open_title",
+					"dialogue": "tut.hunt.forge_open_dialogue",
+					"objective": "tut.hunt.forge_open_obj",
+					"next_text": "",
+					"hint": "tut.hunt.forge_open_hint"
+				}
+			elif _is_hunt_forge_open(hmod_copy):
+				return {
+					"chapter": "tut.hunt.chapter",
+					"title": "tut.hunt.forge_close_title",
+					"dialogue": "tut.hunt.forge_close_dialogue",
+					"objective": "tut.hunt.forge_close_obj",
+					"next_text": "",
+					"hint": "tut.hunt.forge_close_hint"
+				}
+			return {
+				"chapter": "tut.hunt.chapter",
+				"title": "tut.hunt.lobby_close_title",
+				"dialogue": "tut.hunt.lobby_close_dialogue",
+				"objective": "tut.hunt.lobby_close_obj",
+				"next_text": "",
+				"hint": "tut.hunt.lobby_close_hint"
 			}
 
 		Step.QUEST_BAR_TOUR:
@@ -2524,6 +2717,45 @@ func _resolve_target_control(scene_node: Node, scene_name: String, gs: Node) -> 
 		Step.RETURN_FROM_BANDIT_MAP:
 			return _bottom_nav_btn(scene_node, "BtnVillage")
 
+		Step.LORD_HUNT_OPEN:
+			return scene_node.find_child("BtnLordHunt", true, false) as Control if scene_node != null else null
+
+		Step.LORD_HUNT_CAMPAIGN_TOUR:
+			var hm_c := _get_hunt_modal(scene_node)
+			if hm_c == null:
+				return scene_node.find_child("BtnLordHunt", true, false) as Control if scene_node != null else null
+			return hm_c.find_child("CampaignMapPanel", true, false) as Control
+
+		Step.LORD_HUNT_ENERGY_TOUR:
+			var hm_e := _get_hunt_modal(scene_node)
+			if hm_e == null:
+				return scene_node.find_child("BtnLordHunt", true, false) as Control if scene_node != null else null
+			var eb_t := hm_e.find_child("HeaderEnergyBox", true, false) as Control
+			return eb_t if eb_t != null else hm_e.find_child("HeaderDiamondsBar", true, false) as Control
+
+		Step.LORD_HUNT_PLAY_FIRST_RUN:
+			var hm_p := _get_hunt_modal(scene_node)
+			if hm_p == null:
+				return scene_node.find_child("BtnLordHunt", true, false) as Control if scene_node != null else null
+			if _is_hunt_in_combat_or_popup(hm_p):
+				return null
+			return hm_p.find_child("BtnEnterHunt", true, false) as Control
+
+		Step.LORD_HUNT_FORGE_ACCESSORY:
+			var hm_f := _get_hunt_modal(scene_node)
+			var lm_rt := _lord_mgr()
+			var ld_rt: Dictionary = lm_rt.call("ensure_lord_state") if lm_rt != null else {}
+			var fc_rt := bool(ld_rt.get("hunt_first_craft_done", false))
+			if hm_f == null:
+				return scene_node.find_child("BtnLordHunt", true, false) as Control if (scene_node != null and not fc_rt) else null
+			if not fc_rt:
+				if _is_hunt_forge_open(hm_f):
+					return hm_f.find_child("BtnForgeCraft", true, false) as Control
+				return hm_f.find_child("BtnOpenForge", true, false) as Control
+			if _is_hunt_forge_open(hm_f):
+				return hm_f.find_child("BtnCloseForge", true, false) as Control
+			return hm_f.find_child("BtnCloseLobby", true, false) as Control
+
 		Step.QUEST_BAR_TOUR:
 			var qm_t := _qm()
 			if qm_t != null:
@@ -2651,6 +2883,38 @@ func _get_lord_modal(scene_node: Node) -> CanvasLayer:
 	return null
 
 
+func _get_hunt_modal(scene_node: Node = null) -> CanvasLayer:
+	if scene_node != null:
+		var m := scene_node.find_child("LordHuntModal", true, false)
+		if m is CanvasLayer and is_instance_valid(m) and not m.is_queued_for_deletion() and (m as CanvasLayer).visible:
+			return m as CanvasLayer
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree and (loop as SceneTree).root != null:
+		var m2 := (loop as SceneTree).root.find_child("LordHuntModal", true, false)
+		if m2 is CanvasLayer and is_instance_valid(m2) and not m2.is_queued_for_deletion() and (m2 as CanvasLayer).visible:
+			return m2 as CanvasLayer
+	return null
+
+
+func _is_hunt_in_combat_or_popup(hmod: CanvasLayer) -> bool:
+	if hmod == null or not is_instance_valid(hmod):
+		return false
+	if bool(hmod.get("_in_arena")):
+		return true
+	for ov_key in ["_pause_overlay", "_confirm_exit_overlay", "_room_clear_overlay", "_skill_overlay", "_revive_overlay", "_result_overlay"]:
+		var ov = hmod.get(ov_key)
+		if ov != null and is_instance_valid(ov) and ov is Control and (ov as Control).visible:
+			return true
+	return false
+
+
+func _is_hunt_forge_open(hmod: CanvasLayer) -> bool:
+	if hmod == null or not is_instance_valid(hmod):
+		return false
+	var cov = hmod.get("_craft_overlay")
+	return cov != null and is_instance_valid(cov) and cov is Control and (cov as Control).visible
+
+
 func _get_lord_upgrade_modal(scene_node: Node) -> CanvasLayer:
 	if scene_node == null:
 		return null
@@ -2711,7 +2975,21 @@ func _update_visual_animations(delta: float, scene_node: Node, scene_name: Strin
 	var spd_modal := _get_speedup_modal(scene_node)
 	var lord_modal := _get_lord_modal(scene_node)
 	var upg_modal := _get_lord_upgrade_modal(scene_node)
-	var modal_open := (mkt_modal != null or spd_modal != null or lord_modal != null or upg_modal != null)
+	var hunt_modal := _get_hunt_modal(scene_node)
+	if _current_step == Step.LORD_HUNT_PLAY_FIRST_RUN and hunt_modal != null and _is_hunt_in_combat_or_popup(hunt_modal):
+		_vizier_card.hide()
+		_dim_top.hide()
+		_dim_bottom.hide()
+		_dim_left.hide()
+		_dim_right.hide()
+		_target_fx.has_target = false
+		_target_fx.queue_redraw()
+		_hand_sprite.hide()
+		_hand_hint_pill.hide()
+		return
+	elif not _vizier_card.visible:
+		_vizier_card.show()
+	var modal_open := (mkt_modal != null or spd_modal != null or lord_modal != null or upg_modal != null or hunt_modal != null)
 	layer = 170 if modal_open else 110
 
 	var target_ctrl := _resolve_target_control(scene_node, scene_name, gs)
@@ -2740,11 +3018,17 @@ func _update_visual_animations(delta: float, scene_node: Node, scene_name: Strin
 	var card_w := roundf(clampf(vp_size.x - 36.0, 560.0, 1044.0))
 	_vizier_card.custom_minimum_size = Vector2(card_w, 0.0)
 	var min_card_h := _vizier_card.get_combined_minimum_size().y
-	var card_h := roundf(clampf(min_card_h, 250.0, 390.0))
+	var card_h := roundf(clampf(min_card_h, 250.0, 465.0))
 	_vizier_card.size = Vector2(card_w, card_h)
 
 	var dock_bottom := false
-	if modal_open:
+	if _current_step == Step.LORD_HUNT_CAMPAIGN_TOUR or _current_step == Step.LORD_HUNT_PLAY_FIRST_RUN:
+		dock_bottom = (hunt_modal == null)
+	elif _current_step == Step.LORD_HUNT_ENERGY_TOUR:
+		dock_bottom = (hunt_modal != null)
+	elif _current_step == Step.LORD_HUNT_FORGE_ACCESSORY and hunt_modal != null:
+		dock_bottom = (target_ctrl != null and (target_ctrl.name == "BtnCloseForge" or target_ctrl.name == "BtnCloseLobby"))
+	elif modal_open:
 		if has_target and target_ctrl != _btn_next and target_ctrl != _btn_speedup:
 			dock_bottom = (t_rect.get_center().y < vp_size.y * 0.56)
 		else:
@@ -2785,7 +3069,7 @@ func _update_visual_animations(delta: float, scene_node: Node, scene_name: Strin
 		if b_rect.size.x > 10.0 and b_rect.size.y > 10.0:
 			has_target = true
 			spotlight_rect = _snap_rect(b_rect)
-	if _current_step in [Step.WELCOME_INTRO, Step.RESOURCE_BAR_TOUR, Step.WORLD_MAP_TOUR, Step.ALLIANCE_TOUR, Step.LORD_BANDIT_MAP_TOUR] and _btn_next != null and _btn_next.visible:
+	if _current_step in [Step.WELCOME_INTRO, Step.RESOURCE_BAR_TOUR, Step.WORLD_MAP_TOUR, Step.ALLIANCE_TOUR, Step.LORD_BANDIT_MAP_TOUR, Step.LORD_HUNT_CAMPAIGN_TOUR, Step.LORD_HUNT_ENERGY_TOUR] and _btn_next != null and _btn_next.visible:
 		finger_ctrl = _btn_next
 		t_rect = _snap_rect(_btn_next.get_global_rect())
 	elif _current_step == Step.QUEST_BAR_TOUR and _btn_next != null and _btn_next.visible:
@@ -2794,7 +3078,7 @@ func _update_visual_animations(delta: float, scene_node: Node, scene_name: Strin
 
 	var rbar := scene_node.get_node_or_null("ResourceBar") as Control if scene_node != null else null
 	var target_in_rbar := (target_ctrl != null and rbar != null and (target_ctrl == rbar or rbar.is_ancestor_of(target_ctrl)))
-	var target_in_modal := (target_ctrl != null) and ((mkt_modal != null and mkt_modal.is_ancestor_of(target_ctrl)) or (spd_modal != null and spd_modal.is_ancestor_of(target_ctrl)) or (lord_modal != null and lord_modal.is_ancestor_of(target_ctrl)) or (upg_modal != null and upg_modal.is_ancestor_of(target_ctrl)))
+	var target_in_modal := (target_ctrl != null) and ((mkt_modal != null and mkt_modal.is_ancestor_of(target_ctrl)) or (spd_modal != null and spd_modal.is_ancestor_of(target_ctrl)) or (lord_modal != null and lord_modal.is_ancestor_of(target_ctrl)) or (upg_modal != null and upg_modal.is_ancestor_of(target_ctrl)) or (hunt_modal != null and hunt_modal.is_ancestor_of(target_ctrl)))
 	var target_in_self := (target_ctrl != null and _root_ctrl != null and _root_ctrl.is_ancestor_of(target_ctrl))
 	var qm_chk := _qm()
 	var target_in_quest := (target_ctrl != null and qm_chk != null and (target_ctrl == qm_chk or qm_chk.is_ancestor_of(target_ctrl)))
@@ -2869,7 +3153,7 @@ func _update_visual_animations(delta: float, scene_node: Node, scene_name: Strin
 	# Hedef çizici & Yanıp Sönen Parmak Eldiveni
 	var finger_rect := _snap_rect(t_rect) if (finger_ctrl != null and finger_ctrl.is_inside_tree() and finger_ctrl.visible) else Rect2()
 	var finger_in_rbar := (finger_ctrl != null and rbar != null and (finger_ctrl == rbar or rbar.is_ancestor_of(finger_ctrl)))
-	var finger_in_modal := (finger_ctrl != null) and ((mkt_modal != null and mkt_modal.is_ancestor_of(finger_ctrl)) or (spd_modal != null and spd_modal.is_ancestor_of(finger_ctrl)) or (lord_modal != null and lord_modal.is_ancestor_of(finger_ctrl)) or (upg_modal != null and upg_modal.is_ancestor_of(finger_ctrl)))
+	var finger_in_modal := (finger_ctrl != null) and ((mkt_modal != null and mkt_modal.is_ancestor_of(finger_ctrl)) or (spd_modal != null and spd_modal.is_ancestor_of(finger_ctrl)) or (lord_modal != null and lord_modal.is_ancestor_of(finger_ctrl)) or (upg_modal != null and upg_modal.is_ancestor_of(finger_ctrl)) or (hunt_modal != null and hunt_modal.is_ancestor_of(finger_ctrl)))
 	var finger_in_self := (finger_ctrl != null and _root_ctrl != null and _root_ctrl.is_ancestor_of(finger_ctrl))
 	if not finger_in_rbar and not finger_in_modal and not finger_in_self and finger_rect.end.y > top_bar_bottom + 12.0 and finger_rect.position.y < top_bar_bottom:
 		var old_end_y := finger_rect.end.y
@@ -2900,14 +3184,12 @@ func _update_visual_animations(delta: float, scene_node: Node, scene_name: Strin
 		_hand_sprite.modulate = Color(flash, flash, 0.78 + 0.22 * blink_wave, 0.72 + 0.28 * blink_wave)
 		_hand_sprite.show()
 
-		# Sağ kenardaki butonlarda (Elmas Pazarı, İttifak vb.) eldivenin sola kayıp komşu butonun üzerine
-		# binmesini önlemek için flip_h kullanmadan doğrudan buton merkezi/sol-orta noktasına işaret et.
-		_hand_sprite.flip_h = false
-		var clamped_aim_x := clampf(aim_pt.x, finger_rect.position.x + 14.0, minf(finger_rect.end.x - 14.0, vp_size.x - 96.0))
-		var effective_aim := Vector2(clamped_aim_x, aim_pt.y)
-		var tip_offset := Vector2(10.0, 11.0)
-		var poke_dir := Vector2(0.707, 0.707)
-		var hand_pos := (effective_aim - tip_offset) + poke_dir * poke
+		# Sağ kenara çok yakın butonlarda (✕ kapatma vb.) eldiveni yatay çevir ki işaret parmağı tam merkeze değsin.
+		var flip_r := aim_pt.x > vp_size.x - 104.0
+		_hand_sprite.flip_h = flip_r
+		var tip_offset := Vector2(88.0, 11.0) if flip_r else Vector2(10.0, 11.0)
+		var poke_dir := Vector2(-0.707, 0.707) if flip_r else Vector2(0.707, 0.707)
+		var hand_pos := (aim_pt - tip_offset) + poke_dir * poke
 		hand_pos.x = clampf(hand_pos.x, 4.0, vp_size.x - 100.0)
 		hand_pos.y = clampf(hand_pos.y, 4.0, vp_size.y - 100.0)
 		_hand_sprite.position = hand_pos
@@ -2991,6 +3273,10 @@ func _on_next_pressed() -> void:
 			_advance_to(Step.RETURN_FROM_ALLIANCE, gs, scene_node)
 		Step.LORD_BANDIT_MAP_TOUR:
 			_advance_to(Step.RETURN_FROM_BANDIT_MAP, gs, scene_node)
+		Step.LORD_HUNT_CAMPAIGN_TOUR:
+			_advance_to(Step.LORD_HUNT_ENERGY_TOUR, gs, scene_node)
+		Step.LORD_HUNT_ENERGY_TOUR:
+			_advance_to(Step.LORD_HUNT_PLAY_FIRST_RUN, gs, scene_node)
 		Step.QUEST_BAR_TOUR:
 			_advance_to(Step.GRADUATION_MODAL, gs, scene_node)
 		_:

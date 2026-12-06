@@ -476,9 +476,75 @@ func _run_tests() -> void:
 
 	village = await _swap_scene("res://scenes/Village.tscn")
 	await _tick(3)
-	_check(int(tm.call("get_current_step")) == 22, "Köy'e dönünce Adım 22 (QUEST_BAR_TOUR) geçildi")
+	_check(int(tm.call("get_current_step")) == 22, "Köy'e dönünce Adım 22 (LORD_HUNT_OPEN) geçildi")
+	var btn_hunt_tut := village.find_child("BtnLordHunt", true, false) as BaseButton
+	_check(btn_hunt_tut != null and tm.call("_resolve_target_control", village, "Village.tscn", gs) == btn_hunt_tut, "Adım 22 haydut/takı ayrımını anlatıp BtnLordHunt butonunu hedefliyor")
+	if btn_hunt_tut != null:
+		_press_button(btn_hunt_tut)
+		await _tick(3)
+	var hmod_tut := village.find_child("LordHuntModal", true, false) as CanvasLayer
+	_check(hmod_tut != null and hmod_tut.visible, "BtnLordHunt basılınca LordHuntModal açıldı")
+	_check(int(tm.call("get_current_step")) == 23, "LordHuntModal açılınca Adım 23 (LORD_HUNT_CAMPAIGN_TOUR) geçildi")
+	var camp_panel := hmod_tut.find_child("CampaignMapPanel", true, false) as Control if hmod_tut != null else null
+	_check(camp_panel != null and tm.call("_resolve_target_control", village, "Village.tscn", gs) == camp_panel, "Adım 23 Sefer Haritasını (CampaignMapPanel) hedefliyor")
+	_press_button(btn_next)
+	await _tick(2)
+	_check(int(tm.call("get_current_step")) == 24, "Adım 24 (LORD_HUNT_ENERGY_TOUR) geçildi")
+	var e_box := hmod_tut.find_child("HeaderEnergyBox", true, false) as Control if hmod_tut != null else null
+	_check(e_box != null and tm.call("_resolve_target_control", village, "Village.tscn", gs) == e_box, "Adım 24 Enerji çubuğunu (HeaderEnergyBox) hedefliyor")
+	_press_button(btn_next)
+	await _tick(2)
+	_check(int(tm.call("get_current_step")) == 25, "Adım 25 (LORD_HUNT_PLAY_FIRST_RUN) geçildi")
+	var enter_hunt_btn := hmod_tut.find_child("BtnEnterHunt", true, false) as BaseButton if hmod_tut != null else null
+	_check(enter_hunt_btn != null and tm.call("_resolve_target_control", village, "Village.tscn", gs) == enter_hunt_btn, "Adım 25 ODYA GİR (BtnEnterHunt) butonunu hedefliyor")
+	if enter_hunt_btn != null:
+		_press_button(enter_hunt_btn)
+		await _tick(3)
+	var vcard_tut := tm.get("_vizier_card") as Control
+	_check(bool(hmod_tut.get("_in_arena")) and bool(hmod_tut.get("_tut_active")) and vcard_tut != null and not vcard_tut.visible, "Arenaya girince oyun içi tutorial açıldı ve Vezir kartı gizlendi")
+	var ac_tut = hmod_tut.get("_arena_ctrl")
+	if ac_tut != null:
+		ac_tut.set("input_move_vec", Vector2.RIGHT)
+		hmod_tut.call("_advance_tutorial", 0.5)
+		ac_tut.set("input_move_vec", Vector2.ZERO)
+		ac_tut.set("lord_shots_fired", int(ac_tut.get("lord_shots_fired")) + 2)
+		hmod_tut.call("_advance_tutorial", 0.1)
+	_check(not bool(hmod_tut.get("_tut_active")) and bool((lm.call("get_hunt_status") as Dictionary).get("tutorial_done", false)), "Oyun içi ilk oynanış tutorialı tamamlandı ve kalıcı işaretlendi")
+	hmod_tut.call("_on_arena_run_finished", "victory", 5, 10)
+	await _tick(2)
+	var btn_res_ret := hmod_tut.find_child("BtnResultReturn", true, false) as BaseButton if hmod_tut != null else null
+	if btn_res_ret != null:
+		_press_button(btn_res_ret)
+		await _tick(3)
+	_check(int(lm.call("get_hunt_gems")) >= 10 and int(tm.call("get_current_step")) == 26, "İlk oyun sonrası en az 10 Taş sağlandı ve Adım 26 (LORD_HUNT_FORGE_ACCESSORY) geçildi")
+	var btn_forge_open := hmod_tut.find_child("BtnOpenForge", true, false) as BaseButton if hmod_tut != null else null
+	_check(btn_forge_open != null and tm.call("_resolve_target_control", village, "Village.tscn", gs) == btn_forge_open, "Adım 26 önce Taş Birleştir (BtnOpenForge) butonunu hedefliyor")
+	if btn_forge_open != null:
+		_press_button(btn_forge_open)
+		await _tick(2)
+	var btn_forge_craft := hmod_tut.find_child("BtnForgeCraft", true, false) as BaseButton if hmod_tut != null else null
+	_check(btn_forge_craft != null and tm.call("_resolve_target_control", village, "Village.tscn", gs) == btn_forge_craft, "Ocak açılınca 10 Taş Birleştir (BtnForgeCraft) hedefleniyor")
+	if btn_forge_craft != null:
+		_press_button(btn_forge_craft)
+		await _tick(3)
+	var ld_after_fc: Dictionary = lm.call("get_lord_state")
+	_check(bool(ld_after_fc.get("hunt_first_craft_done", false)) and (ld_after_fc.get("inventory", []) as Array).size() >= 4, "İlk taş birleştirme %100 başarıyla takı üretti")
+	var btn_close_forge := hmod_tut.find_child("BtnCloseForge", true, false) as BaseButton if hmod_tut != null else null
+	_check(btn_close_forge != null and tm.call("_resolve_target_control", village, "Village.tscn", gs) == btn_close_forge, "Takı üretilince Ocak Kapat (BtnCloseForge) hedefleniyor")
+	if btn_close_forge != null:
+		_press_button(btn_close_forge)
+		await _tick(2)
+	var btn_close_lobby := hmod_tut.find_child("BtnCloseLobby", true, false) as BaseButton if hmod_tut != null else null
+	_check(btn_close_lobby != null and tm.call("_resolve_target_control", village, "Village.tscn", gs) == btn_close_lobby, "Ocak kapanınca Lord'un Avı Kapat (BtnCloseLobby) hedefleniyor")
+	var hand_sp := tm.get("_hand_sprite") as TextureRect
+	_check(hand_sp != null and hand_sp.flip_h, "Sağ kenar kapatma butonunda işaret parmağı flip_h ile tam merkeze dönük")
+	if btn_close_lobby != null:
+		_press_button(btn_close_lobby)
+		await _tick(3)
+	_check(int(tm.call("get_current_step")) == 27, "Lord'un Avı kapanınca Adım 27 (QUEST_BAR_TOUR) geçildi")
+
 	var qm := root.get_node_or_null("QuestManager")
-	_check(qm != null and bool(qm.call("is_quest_hud_visible")), "Görevler barı Adım 22'de görünür oldu")
+	_check(qm != null and bool(qm.call("is_quest_hud_visible")), "Görevler barı Adım 27'de görünür oldu")
 	var q_hdr_btn := qm.call("get_header_button") as BaseButton
 	_check(q_hdr_btn != null and tm.call("_resolve_target_control", village, "Village.tscn", gs) == q_hdr_btn, "Sol üst GÖREVLER barı parmakla hedefleniyor")
 	_press_button(q_hdr_btn)
@@ -488,7 +554,18 @@ func _run_tests() -> void:
 	_check(btn_finish_q != null and btn_finish_q.visible, "Görevler barı açılınca Eğitimi Tamamla butonu göründü")
 	_press_button(btn_finish_q)
 	await _tick(3)
-	_check(int(tm.call("get_current_step")) == 23, "Adım 23 (GRADUATION_MODAL) geçildi")
+	_check(int(tm.call("get_current_step")) == 28, "Adım 28 (GRADUATION_MODAL) geçildi")
+
+	var hunt_tut_i18n_ok := true
+	var loc_tut := root.get_node_or_null("LocalizationManager")
+	if loc_tut != null:
+		for lc_t in ["tr", "en", "de", "fr"]:
+			loc_tut.call("set_locale", lc_t, false)
+			for tk_t in ["tut.hunt.chapter", "tut.hunt.open_title", "tut.hunt.campaign_title", "tut.hunt.energy_title", "tut.hunt.play_title", "tut.hunt.forge_craft_dialogue", "hunt.forge.desc_first_guaranteed", "hunt.tut.step1_cue", "hunt.tut.step2_cue"]:
+				if tr(tk_t) == tk_t:
+					hunt_tut_i18n_ok = false
+		loc_tut.call("set_locale", "tr", false)
+	_check(hunt_tut_i18n_ok, "Lord'un Avı tutorial & ilk birleştirme anahtarları TR/EN/DE/FR tam çevrildi")
 
 	var vmodal := tm.get("_victory_modal") as Control
 	_check(vmodal != null and vmodal.visible, "Mezuniyet ödül penceresi göründü")

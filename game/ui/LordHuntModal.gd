@@ -110,6 +110,7 @@ var _map_touch_idx: int = -1
 var _map_touch_start_y: float = 0.0
 var _map_touch_scroll_start: int = 0
 var _map_touch_dragged: bool = false
+var _map_drag_release_msec: int = 0
 
 var _tut_overlay: Control
 var _tut_card: PanelContainer
@@ -118,6 +119,8 @@ var _tut_title_lbl: Label
 var _tut_desc_lbl: Label
 var _tut_skip_btn: Button
 var _tut_hand_rect: TextureRect
+var _tut_fx_draw: Control
+var _tut_progress_bar: ProgressBar
 var _tut_active: bool = false
 var _tut_step: int = 0
 var _tut_move_accum: float = 0.0
@@ -348,6 +351,10 @@ func _apply_safe_area_insets() -> void:
 	if _boss_bar_box != null:
 		_boss_bar_box.offset_top = arena_top + 150.0
 		_boss_bar_box.offset_bottom = arena_top + 240.0
+	if _tut_card != null and _arena_hud_panel != null:
+		var tt_top := _arena_hud_panel.offset_bottom + 14.0
+		_tut_card.offset_top = tt_top
+		_tut_card.offset_bottom = tt_top + 186.0
 
 
 func open_modal() -> void:
@@ -757,25 +764,30 @@ func _build_lobby_ui() -> void:
 	dhb.add_theme_constant_override("separation", 8)
 	top_res_vb.add_child(dhb)
 
+	var energy_box := HBoxContainer.new()
+	energy_box.name = "HeaderEnergyBox"
+	energy_box.add_theme_constant_override("separation", 8)
+	dhb.add_child(energy_box)
+
 	var e_bolt := Label.new()
 	e_bolt.text = "⚡"
 	_style_label_outline(e_bolt, Color(1.0, 0.84, 0.20), 23, FontNunitoBold)
-	dhb.add_child(e_bolt)
+	energy_box.add_child(e_bolt)
 
 	_energy_title_lbl = Label.new()
 	_energy_title_lbl.visible = false
 	_energy_title_lbl.text = tr("hunt.energy_label")
-	dhb.add_child(_energy_title_lbl)
+	energy_box.add_child(_energy_title_lbl)
 
 	_energy_badge_num_lbl = Label.new()
 	_energy_badge_num_lbl.visible = false
 	_energy_badge_num_lbl.text = "1/10"
-	dhb.add_child(_energy_badge_num_lbl)
+	energy_box.add_child(_energy_badge_num_lbl)
 
 	_energy_val_lbl = Label.new()
 	_energy_val_lbl.text = "100/100"
 	_style_label_outline(_energy_val_lbl, Color.WHITE, 23, FontNunitoBold)
-	dhb.add_child(_energy_val_lbl)
+	energy_box.add_child(_energy_val_lbl)
 
 	_refill_energy_btn = Button.new()
 	_refill_energy_btn.name = "BtnRefillEnergy"
@@ -784,14 +796,14 @@ func _build_lobby_ui() -> void:
 	_refill_energy_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_make_chamfer_btn(_refill_energy_btn, Color(0.18, 0.64, 0.34), Color(0.10, 0.40, 0.20), Color(0.58, 0.96, 0.66), Color(0.86, 1.0, 0.92), FontNunitoBold, 22, Color.WHITE, 7.0, 4)
 	_refill_energy_btn.pressed.connect(_open_refill_overlay)
-	dhb.add_child(_refill_energy_btn)
+	energy_box.add_child(_refill_energy_btn)
 
 	_energy_regen_lbl = Label.new()
 	_energy_regen_lbl.clip_text = true
 	_energy_regen_lbl.custom_minimum_size = Vector2(58, 0)
 	_energy_regen_lbl.text = ""
 	_style_label_outline(_energy_regen_lbl, Color(0.68, 0.84, 0.96), 14, FontNunitoBold)
-	dhb.add_child(_energy_regen_lbl)
+	energy_box.add_child(_energy_regen_lbl)
 
 	var top_sp := Control.new()
 	top_sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1195,7 +1207,7 @@ func _build_campaign_map_panel(parent_vb: VBoxContainer) -> void:
 			sbtn.add_theme_stylebox_override(st, emp_sb)
 		var idx_cap := stage_idx
 		sbtn.pressed.connect(func():
-			if _map_touch_dragged:
+			if _map_touch_dragged or (Time.get_ticks_msec() - _map_drag_release_msec) < 350:
 				return
 			if idx_cap == _unlocked_map:
 				_selected_map = idx_cap
@@ -1311,6 +1323,9 @@ func _set_lobby_tab(_show_campaign: bool) -> void:
 	if _campaign_panel != null:
 		_campaign_panel.visible = true
 	_refresh_campaign_map()
+	# Yalnızca sekme açılışında aktif aşamaya kaydır. Büyüme/satın alma gibi
+	# arka plan yenilemeleri oyuncunun elle kaydırdığı konumu bozmamalı.
+	call_deferred("_scroll_campaign_to_active")
 
 
 func _scroll_campaign_to_active() -> void:
@@ -1374,7 +1389,6 @@ func _refresh_campaign_map() -> void:
 			_campaign_callout_title.text = "%s: %s" % [tr("hunt.campaign.stage_fmt") % _unlocked_map, mname]
 		if _campaign_callout_sub != null:
 			_campaign_callout_sub.text = "· Boss: %s" % bname
-	call_deferred("_scroll_campaign_to_active")
 
 
 func _draw_lobby_fx() -> void:
@@ -1750,12 +1764,19 @@ func _build_tutorial_overlay() -> void:
 	_tut_overlay.hide()
 	_arena_panel.add_child(_tut_overlay)
 
+	_tut_fx_draw = Control.new()
+	_tut_fx_draw.name = "HuntTutFX"
+	_tut_fx_draw.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_tut_fx_draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tut_fx_draw.draw.connect(_draw_hunt_tutorial_fx)
+	_tut_overlay.add_child(_tut_fx_draw)
+
 	_tut_card = PanelContainer.new()
 	_tut_card.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_tut_card.offset_left = 44
 	_tut_card.offset_right = -44
-	_tut_card.offset_top = 208
-	_tut_card.offset_bottom = 398
+	_tut_card.offset_top = 196
+	_tut_card.offset_bottom = 412
 	_tut_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tut_card.add_theme_stylebox_override("panel", _make_glass_panel_sb(Color(0.06, 0.08, 0.14, 0.94), Color(0.96, 0.76, 0.30, 0.96), 2, 20))
 	_tut_overlay.add_child(_tut_card)
@@ -1789,7 +1810,7 @@ func _build_tutorial_overlay() -> void:
 	_tut_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tut_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tut_title_lbl.text = tr("hunt.tut.step1_title")
-	_style_label_outline(_tut_title_lbl, Color(1.0, 0.92, 0.52), 28, FontNunitoBold)
+	_style_label_outline(_tut_title_lbl, Color(1.0, 0.92, 0.52), 27, FontNunitoBold)
 	tvb.add_child(_tut_title_lbl)
 
 	_tut_desc_lbl = Label.new()
@@ -1800,10 +1821,22 @@ func _build_tutorial_overlay() -> void:
 	_style_label_outline(_tut_desc_lbl, Color(0.96, 0.97, 1.0), 21, FontNunitoBold)
 	tvb.add_child(_tut_desc_lbl)
 
+	_tut_progress_bar = ProgressBar.new()
+	_tut_progress_bar.custom_minimum_size = Vector2(0, 10)
+	_tut_progress_bar.max_value = 100.0
+	_tut_progress_bar.value = 0.0
+	_tut_progress_bar.show_percentage = false
+	_tut_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tpb_bg := StyleBoxFlat.new(); tpb_bg.bg_color = Color(0.14, 0.16, 0.24, 0.95); tpb_bg.set_corner_radius_all(5)
+	var tpb_fl := StyleBoxFlat.new(); tpb_fl.bg_color = Color(0.98, 0.78, 0.24, 1.0); tpb_fl.set_corner_radius_all(5)
+	_tut_progress_bar.add_theme_stylebox_override("background", tpb_bg)
+	_tut_progress_bar.add_theme_stylebox_override("fill", tpb_fl)
+	tvb.add_child(_tut_progress_bar)
+
 	_tut_hand_rect = TextureRect.new()
 	_tut_hand_rect.texture = TexPointerHand
-	_tut_hand_rect.custom_minimum_size = Vector2(72, 72)
-	_tut_hand_rect.size = Vector2(72, 72)
+	_tut_hand_rect.custom_minimum_size = Vector2(92, 92)
+	_tut_hand_rect.size = Vector2(92, 92)
 	_tut_hand_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_tut_hand_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_tut_hand_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2390,6 +2423,7 @@ func _input(event: InputEvent) -> void:
 		elif not st.pressed and st.index == _map_touch_idx:
 			_map_touch_idx = -1
 			if _map_touch_dragged:
+				_map_drag_release_msec = Time.get_ticks_msec()
 				call_deferred("set", "_map_touch_dragged", false)
 				get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
@@ -2413,6 +2447,7 @@ func _input(event: InputEvent) -> void:
 			elif not mb.pressed and _map_touch_idx == 999:
 				_map_touch_idx = -1
 				if _map_touch_dragged:
+					_map_drag_release_msec = Time.get_ticks_msec()
 					call_deferred("set", "_map_touch_dragged", false)
 					get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion:
@@ -3190,6 +3225,49 @@ func _on_enter_hunt_pressed() -> void:
 	_start_tutorial_if_needed()
 
 
+func _joy_tutorial_center() -> Vector2:
+	if _joy_base_draw != null and _tut_overlay != null and _joy_base_draw.size.x > 10.0 and _joy_base_draw.size.y > 10.0:
+		var jr := _joy_base_draw.get_global_rect()
+		return jr.position - _tut_overlay.global_position + Vector2(jr.size.x * 0.5, jr.size.y - 138.0)
+	return Vector2(540.0, 1782.0)
+
+
+func _draw_hunt_tutorial_fx() -> void:
+	if _tut_fx_draw == null or not _tut_active:
+		return
+	var joy_c := _joy_tutorial_center()
+	var pulse := 0.62 + 0.38 * sin(_tut_time * 4.5)
+	var fnt: Font = FontNunitoBold if FontNunitoBold != null else ThemeDB.fallback_font
+	if _tut_step == 1:
+		var ring_r := 92.0 + 10.0 * sin(_tut_time * 4.0)
+		_tut_fx_draw.draw_arc(joy_c, ring_r, 0.0, TAU, 48, Color(1.0, 0.86, 0.28, 0.88 * pulse), 4.0, true)
+		_tut_fx_draw.draw_arc(joy_c, ring_r + 12.0, 0.0, TAU, 48, Color(0.42, 0.88, 1.0, 0.42 * pulse), 2.5, true)
+		var cue := tr("hunt.tut.step1_cue")
+		var pill_w := clampf(float(cue.length()) * 11.5 + 36.0, 260.0, 480.0)
+		var pill_r := Rect2(Vector2(joy_c.x - pill_w * 0.5, joy_c.y - 146.0), Vector2(pill_w, 38.0))
+		_tut_fx_draw.draw_rect(pill_r, Color(0.06, 0.08, 0.14, 0.88), true)
+		_tut_fx_draw.draw_rect(pill_r, Color(1.0, 0.84, 0.34, 0.90), false, 2.0)
+		_tut_fx_draw.draw_string(fnt, Vector2(pill_r.position.x, pill_r.position.y + 26.0), cue, HORIZONTAL_ALIGNMENT_CENTER, pill_w, 19, Color(1.0, 0.94, 0.64))
+	elif _tut_step == 2:
+		var rip := fmod(_tut_time * 1.15, 1.0)
+		var r_rad := 56.0 + rip * 78.0
+		_tut_fx_draw.draw_arc(joy_c, r_rad, 0.0, TAU, 48, Color(0.42, 0.98, 0.62, (1.0 - rip) * 0.90), 4.0, true)
+		var cue2 := tr("hunt.tut.step2_cue")
+		var pill_w2 := clampf(float(cue2.length()) * 11.5 + 36.0, 280.0, 520.0)
+		var pill_r2 := Rect2(Vector2(joy_c.x - pill_w2 * 0.5, joy_c.y - 146.0), Vector2(pill_w2, 38.0))
+		_tut_fx_draw.draw_rect(pill_r2, Color(0.06, 0.12, 0.10, 0.90), true)
+		_tut_fx_draw.draw_rect(pill_r2, Color(0.46, 0.96, 0.64, 0.92), false, 2.0)
+		_tut_fx_draw.draw_string(fnt, Vector2(pill_r2.position.x, pill_r2.position.y + 26.0), cue2, HORIZONTAL_ALIGNMENT_CENTER, pill_w2, 19, Color(0.68, 1.0, 0.78))
+		# Kahramanın ekran konumu etrafında hedef halkası
+		if _arena_vp != null and _arena_vp_container != null and _arena_vp.size.x > 0 and _arena_vp.size.y > 0:
+			var vp_scale := _arena_vp_container.size / Vector2(_arena_vp.size)
+			for hb in _hp_anchors_cache:
+				if bool(hb.get("is_lord", false)):
+					var lsp: Vector2 = (hb.get("screen_pos", Vector2.ZERO) as Vector2) * vp_scale + _arena_vp_container.global_position - _tut_overlay.global_position + Vector2(0, 42.0)
+					_tut_fx_draw.draw_arc(lsp, 52.0 + 6.0 * sin(_tut_time * 5.0), 0.0, TAU, 36, Color(0.46, 0.96, 0.64, 0.75 * pulse), 3.0, true)
+					break
+
+
 func _start_tutorial_if_needed() -> void:
 	if _tut_overlay == null:
 		return
@@ -3208,8 +3286,11 @@ func _start_tutorial_if_needed() -> void:
 	_tut_step_lbl.text = tr("hunt.tut.step_fmt") % 1
 	_tut_title_lbl.text = tr("hunt.tut.step1_title")
 	_tut_desc_lbl.text = tr("hunt.tut.step1_desc")
+	if _tut_progress_bar != null:
+		_tut_progress_bar.value = 0.0
 	_tut_overlay.modulate.a = 1.0
 	_tut_overlay.show()
+	_advance_tutorial(0.0)
 
 
 func _advance_tutorial(dt: float) -> void:
@@ -3220,11 +3301,15 @@ func _advance_tutorial(dt: float) -> void:
 	_tut_time += dt
 	var mv: Vector2 = _arena_ctrl.input_move_vec if _arena_ctrl.input_move_vec.length() > 0.05 else (_arena_ctrl.call("_read_keyboard_vector") as Vector2)
 	var is_moving := mv.length() > 0.10
+	var joy_c := _joy_tutorial_center()
+	var hand_tip_offset := Vector2(9.0, 10.0)
 
 	if _tut_step == 1:
 		if _tut_hand_rect != null:
 			_tut_hand_rect.show()
-			_tut_hand_rect.position = Vector2(165.0 + sin(_tut_time * 3.4) * 56.0, 1730.0 + cos(_tut_time * 2.4) * 20.0)
+			var tip_pos := joy_c + Vector2(cos(_tut_time * 2.8) * 72.0, sin(_tut_time * 2.8) * 44.0)
+			_tut_hand_rect.position = tip_pos - hand_tip_offset
+			_tut_hand_rect.modulate = Color(1.0, 1.0, 1.0, 0.96)
 		if is_moving:
 			_tut_move_accum += dt
 			if _tut_move_accum >= 0.40:
@@ -3233,11 +3318,23 @@ func _advance_tutorial(dt: float) -> void:
 				_tut_step_lbl.text = tr("hunt.tut.step_fmt") % 2
 				_tut_title_lbl.text = tr("hunt.tut.step2_title")
 				_tut_desc_lbl.text = tr("hunt.tut.step2_desc")
+		if _tut_progress_bar != null:
+			_tut_progress_bar.value = clampf(_tut_move_accum / 0.40, 0.0, 1.0) * 100.0 if _tut_step == 1 else 0.0
 	elif _tut_step == 2:
 		if _tut_hand_rect != null:
-			_tut_hand_rect.position = Vector2(540.0 - 36.0, 920.0 + sin(_tut_time * 4.5) * 18.0)
-		if not is_moving and int(_arena_ctrl.lord_shots_fired) >= _tut_shots_base + 2:
+			_tut_hand_rect.show()
+			var lift := fmod(_tut_time * 1.15, 1.0)
+			var tip_lift := joy_c - Vector2(0.0, 12.0 + lift * 95.0)
+			_tut_hand_rect.position = tip_lift - hand_tip_offset
+			_tut_hand_rect.modulate = Color(1.0, 1.0, 1.0, clampf(1.25 - lift * 1.25, 0.25, 1.0))
+		var shots_done := maxi(0, int(_arena_ctrl.lord_shots_fired) - _tut_shots_base)
+		if _tut_progress_bar != null:
+			_tut_progress_bar.value = clampf(float(shots_done) / 2.0, 0.0, 1.0) * 100.0
+		if not is_moving and shots_done >= 2:
 			_finish_tutorial(false)
+			return
+	if _tut_fx_draw != null:
+		_tut_fx_draw.queue_redraw()
 
 
 func _finish_tutorial(skipped: bool) -> void:
@@ -3603,6 +3700,11 @@ func _open_craft_overlay() -> void:
 func _refresh_craft_overlay(last_res: Dictionary = {}) -> void:
 	var lm := _lord_mgr()
 	var gems := int(lm.call("get_hunt_gems")) if lm != null and lm.has_method("get_hunt_gems") else 0
+	var first_done := false
+	if lm != null and lm.has_method("get_lord_state"):
+		first_done = bool((lm.call("get_lord_state") as Dictionary).get("hunt_first_craft_done", false))
+	if _forge_desc_lbl != null:
+		_forge_desc_lbl.text = tr("hunt.forge.desc_first_guaranteed") if not first_done else tr("hunt.forge.desc")
 	_craft_gems_lbl.text = "%d" % gems
 	_craft_btn.disabled = gems < LordHuntModelScript.CRAFT_GEM_COST
 

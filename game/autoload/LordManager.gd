@@ -597,6 +597,7 @@ func get_hunt_status(now_u: int = 0) -> Dictionary:
 		"selected_map": selected_m,
 		"total_maps": LordHuntModelScript.TOTAL_MAPS,
 		"tutorial_done": bool(ld.get("hunt_tutorial_done", false)),
+		"first_craft_done": bool(ld.get("hunt_first_craft_done", false)),
 		"combat": combat,
 		"active_run": (ld.get("hunt_active_run", {}) as Dictionary).duplicate(true),
 	}
@@ -858,12 +859,19 @@ func craft_hunt_accessory(force_roll: int = -1) -> Dictionary:
 	ld["hunt_gems"] = gems - LordHuntModelScript.CRAFT_GEM_COST
 
 	var roll := force_roll
-	if roll < 1 or roll > 100:
-		var rng := RandomNumberGenerator.new()
-		rng.randomize()
-		roll = rng.randi_range(1, 100)
+	var is_manual_test_roll := (roll >= 1 and roll <= 100)
+	var first_guaranteed := false
+	if not is_manual_test_roll:
+		if not bool(ld.get("hunt_first_craft_done", false)):
+			roll = 1
+			first_guaranteed = true
+		else:
+			var rng := RandomNumberGenerator.new()
+			rng.randomize()
+			roll = rng.randi_range(1, 100)
 
 	var success := roll <= LordHuntModelScript.CRAFT_SUCCESS_RATE
+	ld["hunt_first_craft_done"] = true
 	var granted_item: Dictionary = {}
 	if success:
 		var r_rng := RandomNumberGenerator.new()
@@ -892,6 +900,7 @@ func craft_hunt_accessory(force_roll: int = -1) -> Dictionary:
 		"ok": true,
 		"success": success,
 		"roll": roll,
+		"first_craft_guaranteed": first_guaranteed,
 		"gems_spent": LordHuntModelScript.CRAFT_GEM_COST,
 		"gems_left": maxi(0, int(ld.get("hunt_gems", 0))),
 		"item": granted_item,

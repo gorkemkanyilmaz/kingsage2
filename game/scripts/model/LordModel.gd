@@ -161,6 +161,7 @@ static func default_lord_state() -> Dictionary:
 		"hunt_unlocked_map": 1,
 		"hunt_selected_map": 1,
 		"hunt_tutorial_done": false,
+		"hunt_first_craft_done": false,
 		"updated_unix": 0,
 	}
 
@@ -200,6 +201,7 @@ static func ensure_state_dict(raw) -> Dictionary:
 	d["hunt_unlocked_map"] = unlocked_m
 	d["hunt_selected_map"] = clampi(int(src.get("hunt_selected_map", unlocked_m)), 1, unlocked_m)
 	d["hunt_tutorial_done"] = bool(src.get("hunt_tutorial_done", false))
+	d["hunt_first_craft_done"] = bool(src.get("hunt_first_craft_done", false))
 	d["updated_unix"] = maxi(0, int(src.get("updated_unix", 0)))
 
 	var eq := default_equipped_map()
